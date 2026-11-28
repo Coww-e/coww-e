@@ -517,6 +517,9 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .about-art .owner-access-form .about-signin{font-size:12px}
 /* The popup already says what signing in is for */
 #clerkSignIn .cl-signIn-start .cl-header{display:none}
+/* Pure white surface for the Images view only */
+#archiveMain.images-view{background:#fff}
+
 /* Archive interactions: clear tab transitions and image crossfade viewer */
 .grid{transition:opacity 220ms ease,transform 220ms var(--motion-ease)}
 .grid.is-filter-transitioning{opacity:0;transform:translateY(5px)}
@@ -649,7 +652,7 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 <header class="top"><div class="brand-lockup"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><div class="brand"><span id="brandTitle">Archive</span><small>COLLECTED THOUGHTS & IMAGES</small></div></div><div class="topright"><input id="search" class="search" placeholder="Search" aria-label="Search archive"><button class="iconbtn" id="aboutBtn" aria-label="About this archive">About</button></div></header>
 <div class="archive-stage-space" aria-hidden="true"><video class="archive-stage-video" autoplay muted loop playsinline preload="auto" tabindex="-1"><source src="assets/videos/homepage-video.mp4" type="video/mp4"></video></div>
 <nav class="toolbar"><div class="tabs" role="tablist"><button class="tab active" data-filter="images">Images</button><button class="tab" data-filter="music">Music</button><button class="tab" data-filter="notes">Notes</button><button class="tab" data-filter="all">All</button></div><div class="actions"><span class="textbtn" id="sortLabel" aria-label="Entries are always ordered newest first">Newest first</span><button class="add" id="addBtn" hidden>＋ Add to archive</button></div></nav>
-<main><p class="month" id="count">ENTRIES</p><section class="grid" id="grid" aria-live="polite"></section></main>
+<main id="archiveMain"><p class="month" id="count">ENTRIES</p><section class="grid" id="grid" aria-live="polite"></section></main>
 <footer><span>Made by <a href="https://www.instagram.com/cvechz/" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
 <dialog id="aboutDialog" class="about-dialog about-art" aria-labelledby="aboutTitle"><div class="about-content">
@@ -726,6 +729,7 @@ function clearImageFocus(){
 const fitCard=item=>{item.style.gridRowEnd='span '+Math.ceil((item.offsetHeight+parseFloat(getComputedStyle(item).marginBottom))/4)};
 const cardSizes=new ResizeObserver(changes=>changes.forEach(change=>fitCard(change.target)));
 function render(){
+ $('archiveMain').classList.toggle('images-view',filter==='images');
  const q=$('search').value.toLowerCase();
  const list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':filter==='music'?e.kind==='music':e.kind==='image'))&&[e.title,e.artist_name,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
  $('grid').innerHTML=list.length?list.map(e=>{
