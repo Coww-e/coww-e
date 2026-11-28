@@ -239,6 +239,25 @@ html,body{max-width:100%;overflow-x:clip}
  .toolbar{margin-top:14px}
 }
 
+
+/* Balance the archive symbol with the wordmark on phones */
+@media(max-width:760px){
+ .brand-lockup{gap:8px}
+ .brand-mark{width:36px;height:36px;flex:0 0 36px}
+ .brand-mark:before{width:17px;height:21px;left:8px;top:6px}
+ .brand-mark i{width:10px;left:11px;top:13px}
+ .brand-mark b{width:6px;height:6px;right:7px;bottom:7px}
+ .brand{font-size:22px;letter-spacing:-.8px}
+}
+@media(max-width:390px){
+ .brand-lockup{gap:7px}
+ .brand-mark{width:34px;height:34px;flex-basis:34px}
+ .brand-mark:before{width:16px;height:20px;left:7px;top:5px}
+ .brand-mark i{width:9px;left:10px;top:12px}
+ .brand-mark b{width:5px;height:5px;right:7px;bottom:7px}
+ .brand{font-size:21px}
+}
+
 </style>
 </head>
 <body>
