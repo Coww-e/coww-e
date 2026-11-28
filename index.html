@@ -323,6 +323,11 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
  .top .iconbtn{padding:8px 11px}
 }
 
+
+/* Extend the black masthead upward to cover the shell's top padding */
+.top:before{top:-26px}
+@media(max-width:650px){.top:before{top:-19px}}
+
 </style>
 </head>
 <body>
