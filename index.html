@@ -123,7 +123,7 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 .about-content{padding:clamp(22px,5vw,32px);font-family:var(--sans)}
 .about-content .modalhead{margin-bottom:24px}
 .about-content .modalhead h2{font:500 22px/1.2 var(--sans);letter-spacing:-.5px}
-.about-content p{max-width:34em;margin:0 0 14px;color:#66645e;font:400 13px/1.75 var(--sans)}
+.about-content p:not(:where(#clerkSignIn *)){max-width:34em;margin:0 0 14px;color:#66645e;font:400 13px/1.75 var(--sans)}
 .about-foot{margin-top:28px;padding-top:13px;border-top:1px solid var(--line);color:#99978f;font:500 9px/1.4 var(--sans);letter-spacing:1.1px}
 @media(max-width:650px){.about-content{padding:22px}.about-content .modalhead{margin-bottom:20px}}
 
@@ -494,7 +494,7 @@ html,body{overflow-x:hidden}
 
 
 /* Compact About popup: shorter, scrollable, one visual style */
-dialog.about-art{overflow-x:hidden;overflow-y:auto}
+dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 38px) * .94)}
 .about-art::after{display:none}
 .about-art .about-content{padding:22px 24px}
 .about-art .about-heading-row h2{font-size:36px;letter-spacing:-.5px}
@@ -511,7 +511,7 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto}
 .about-art .about-rights p{font-size:12px;line-height:1.6}
 .about-art .owner-access-form .hint{max-width:none;font-size:11px;color:#45443e}
 /* Full-width, darker, normally spaced text so nothing looks squeezed or faint */
-.about-art .about-content p{max-width:none;letter-spacing:0;color:#2b2a26}
+.about-art .about-content p:not(:where(#clerkSignIn *)){max-width:none;letter-spacing:0;color:#2b2a26}
 .about-art .about-owner>p{font-size:13px}
 .about-art .about-edition-copy>span,.about-art .about-owner-head>span:first-child,.about-art .about-rights>span{color:#4a4943;font-size:9.5px}
 .about-art .owner-access-form .about-signin{font-size:12px}
