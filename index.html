@@ -308,8 +308,8 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 /* Full-width dark masthead; keep search and About clear and usable */
 .top{position:relative;isolation:isolate;padding-top:17px;padding-bottom:19px;border-bottom:0;color:#f7f6f2}
 .top:before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:#080909}
-.top .brand{color:#f7f6f2}
-.top .brand small{color:#aaa9a3}
+.top .brand{color:#FFFFFF}
+.top .brand small{color:#FFFFFF}
 .top .brand-mark{border-color:#f7f6f2!important}
 .top .brand-mark:before{border-color:#f7f6f2!important}
 .top .brand-mark i,.top .brand-mark b{background:#f7f6f2!important}
@@ -345,7 +345,7 @@ html,body{overflow-x:hidden}
 
 
 /* Art-directed archive colophon */
-.about-art{width:min(470px,calc(100% - 30px));border:1px solid #d7d5cd;background:#f5f4ef;color:#191916;box-shadow:0 28px 100px rgba(0,0,0,.2)}
+.about-art{width:min(470px,calc(100% - 30px));border:1px solid #d7d5cd;background:#FFFFFF;color:#191916;box-shadow:0 28px 100px rgba(0,0,0,.2)}
 .about-art .about-content{padding:clamp(25px,6vw,38px)}
 .about-rights{margin-top:20px;padding-top:17px;border-top:1px solid #c9c7be}
 .about-rights>span{display:block;margin-bottom:7px;color:#77756d;font:600 8px/1.4 var(--sans);letter-spacing:1.45px}
@@ -645,19 +645,6 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 @keyframes delete-confirm-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#deleteConfirm[open]{animation:none}#deleteConfirm .delete-actions button{transition:none}}
 
-
-/* User-requested pure-white typography in the About panel only */
-#aboutDialog .about-overline,
-#aboutDialog .about-overline span,
-#aboutDialog .modalhead h2,
-#aboutDialog .about-lead,
-#aboutDialog .about-detail > span,
-#aboutDialog .about-detail p,
-#aboutDialog .about-status span,
-#aboutDialog .about-status strong,
-#aboutDialog .about-end,
-#aboutDialog .about-content p,
-#aboutDialog .about-foot{color:#FFFFFF!important}
 
 </style>
 </head>
