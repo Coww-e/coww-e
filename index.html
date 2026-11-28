@@ -126,6 +126,23 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 .about-content p{max-width:34em;margin:0 0 14px;color:#66645e;font:400 13px/1.75 var(--sans)}
 .about-foot{margin-top:28px;padding-top:13px;border-top:1px solid var(--line);color:#99978f;font:500 9px/1.4 var(--sans);letter-spacing:1.1px}
 @media(max-width:650px){.about-content{padding:22px}.about-content .modalhead{margin-bottom:20px}}
+
+.about-dialog{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);border:1px solid #e4e2dc;background:#f7f6f2;box-shadow:0 24px 80px rgba(20,20,18,.16)}
+.about-content{padding:clamp(24px,5vw,34px);font-family:var(--sans)}
+.about-overline{font:500 9px/1.4 var(--sans);letter-spacing:1.45px;color:#89877f;margin-bottom:30px}
+.about-overline span{padding:0 5px;color:#c0beb6}
+.about-content .modalhead{margin-bottom:18px}
+.about-content .modalhead h2{font:500 clamp(22px,5vw,26px)/1.18 var(--sans);letter-spacing:-.85px}
+.about-content .close{font:400 22px/1 var(--sans)}
+.about-content .about-lead{max-width:32em;margin:0;color:#33332f;font:400 15px/1.7 var(--sans);letter-spacing:-.18px}
+.about-rule{height:1px;background:var(--line);margin:25px 0 21px}
+.about-detail{margin:0 0 19px}
+.about-detail>span{display:block;margin-bottom:7px;color:#77756e;font:600 9px/1.4 var(--sans);letter-spacing:1.05px;text-transform:uppercase}
+.about-detail p{max-width:34em;margin:0;color:#68665f;font:400 12px/1.75 var(--sans)}
+.about-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:26px;padding-top:13px;border-top:1px solid var(--line)}
+.about-status span{color:#929087;font:500 8px/1.4 var(--sans);letter-spacing:1.1px}
+.about-status strong{color:#5d5b55;font:500 9px/1.4 var(--sans);letter-spacing:.55px}
+@media(max-width:650px){.about-content{padding:23px}.about-overline{margin-bottom:26px}.about-rule{margin:22px 0 19px}}
 </style>
 </head>
 <body>
@@ -137,7 +154,8 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 <main><p class="month" id="count">YOUR COLLECTION</p><section class="grid" id="grid" aria-live="polite"></section></main>
 <footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
-<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="modalhead"><h2>About</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p>A personal archive for images and notes worth returning to.</p><p>Entries are currently saved in this browser on this device. Cloud backup and private access protection are not set up yet.</p><div class="about-foot">COWW-E / PERSONAL ARCHIVE</div></div></dialog>\n<dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/*"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
+<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline">COWW-E <span> / </span> PERSONAL ARCHIVE</div><div class="modalhead"><h2>About this archive</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A personal space to collect images, notes and small things worth holding on to.</p><div class="about-rule"></div><div class="about-detail"><span>What belongs here</span><p>Photographs, saved references, thoughts, words and everyday fragments. No particular order required.</p></div><div class="about-detail"><span>How it is stored</span><p>Entries are saved in this browser on this device. They do not sync to other devices or have cloud backup.</p></div><div class="about-status"><span>STORAGE</span><strong>LOCAL · THIS DEVICE</strong></div></div></dialog>
+<dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/*"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
 <script>
 const DB='coww-archive-v1';let entries=[],filter='all',newest=true;
 const $=id=>document.getElementById(id);
