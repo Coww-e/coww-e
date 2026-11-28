@@ -219,6 +219,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #aboutBtn{padding:7px 8px;font-size:11px}
 }
 html,body{max-width:100%;overflow-x:clip}
+
+/* Mobile header: keep the mark attached to the wordmark and remove the doubled rule */
+@media(max-width:760px){
+ .brand-lockup{gap:5px;flex:0 1 auto}
+ .brand-mark{width:25px;height:25px;flex-basis:25px}
+ .brand-mark:before{width:11px;height:14px;left:6px;top:5px}
+ .brand-mark i{width:7px;left:8px;top:10px}
+ .brand-mark b{width:4px;height:4px;right:6px;bottom:6px}
+ .brand{font-size:23px;letter-spacing:-.9px}
+ .topright{gap:8px}
+ .toolbar{border-top:0;margin-top:17px;padding-top:12px}
+}
+@media(max-width:390px){
+ .brand-lockup{gap:4px}
+ .brand-mark{width:23px;height:23px;flex-basis:23px}
+ .brand{font-size:21px}
+ .brand small{letter-spacing:.72px}
+ .toolbar{margin-top:14px}
+}
+
 </style>
 </head>
 <body>
