@@ -492,6 +492,27 @@ html,body{overflow-x:hidden}
 #brandTitle.is-changing{opacity:0;transform:translateY(5px);filter:blur(3px)}
 @media(prefers-reduced-motion:reduce){#brandTitle{transition:none!important}#brandTitle.is-changing{filter:none}}
 
+
+/* Compact About popup: shorter, scrollable, one visual style */
+dialog.about-art{overflow-x:hidden;overflow-y:auto}
+.about-art::after{display:none}
+.about-art .about-content{padding:22px 24px}
+.about-art .about-heading-row h2{font-size:34px;letter-spacing:-1.4px}
+.about-art .about-lead{margin:8px 0 16px;font-size:13px}
+.about-art .about-edition{grid-template-columns:40px 1fr;gap:12px;padding:12px 0 13px}
+.about-art .about-edition-index{font-size:26px}
+.about-art .about-edition-copy p{margin-top:5px;font-size:11px;line-height:1.55}
+.about-art .about-owner{margin-top:14px}
+.about-art .about-owner>p{margin:6px 0 10px;overflow-wrap:anywhere}
+.about-art .owner-access-form .about-signin{width:100%;border-radius:2px}
+.about-art .owner-access-form .about-signin[aria-expanded="true"]{background:transparent;color:#33332e;border-color:#c9c7be;margin-bottom:14px}
+.about-art .owner-access-form .modalfoot{margin-top:0}
+.about-art .owner-access-form .modalfoot>*{margin-top:10px}
+.about-art .about-rights{margin:14px 0 0;padding-top:12px}
+.about-art .about-rights p{font-size:10px;line-height:1.55}
+.about-art .owner-access-form .hint{max-width:none}
+/* The popup already says what signing in is for */
+#clerkSignIn .cl-signIn-start .cl-header{display:none}
 </style>
 </head>
 <body>
@@ -514,7 +535,7 @@ html,body{overflow-x:hidden}
 <div class="about-owner">
 <div class="about-owner-head"><span>ACCESS</span><button class="textbtn" id="logoutBtn" type="button" hidden>Sign out</button></div>
 <p id="ownerStatus">Sign in to add, edit, and publish entries.</p>
-<div id="ownerAccessForm" class="owner-access-form"><div id="clerkSignIn"></div><div class="modalfoot"><span class="hint" id="loginHint">Secure sign-in powered by Clerk.</span></div></div>
+<div id="ownerAccessForm" class="owner-access-form"><button class="primary about-signin" id="signInToggle" type="button" aria-expanded="false" aria-controls="clerkSignIn">Sign in</button><div id="clerkSignIn" hidden></div><div class="modalfoot"><span class="hint" id="loginHint" hidden></span></div></div>
 </div>
 <div class="about-detail about-rights"><span>INTELLECTUAL PROPERTY NOTICE</span><p>All original content, design, and code comprising Jaye are the intellectual property of its creator. All rights reserved. Unauthorized reproduction, distribution, or use is prohibited without prior written consent.<br>© 2026 Cvechz. All rights reserved.</p></div>
 </div></dialog>
@@ -526,7 +547,7 @@ html,body{overflow-x:hidden}
 const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj';
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:async()=>window.Clerk?.session?.getToken()??null,auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-let entries=[],filter='images',newest=true,owner=false,currentUser=null;
+let entries=[],filter='images',newest=true,owner=false,currentUser=null,signInOpen=location.hash.startsWith('#/');
 
 const $=id=>document.getElementById(id);
 let brandShowsJaye=false;
@@ -559,14 +580,34 @@ document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,vid
 document.addEventListener('dragstart',ev=>{if(ev.target.closest('img,.music-artwork'))ev.preventDefault()});
 function modal(e){$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';toggleKind();$('editor').showModal()}
 function toggleKind(){const image=$('kind').value==='image';$('fileField').hidden=!image;$('bodyField').hidden=image}
+// Make Clerk's sign-in box use the archive's colours, type and square corners
+const CLERK_APPEARANCE={
+ options:{elevation:'flush'},
+ variables:{colorPrimary:'#171714',colorPrimaryForeground:'#f7f6f1',colorBackground:'#f5f4ef',colorForeground:'#191916',colorMutedForeground:'#77756d',colorInput:'#f5f4ef',colorInputForeground:'#191916',colorNeutral:'#191916',borderRadius:'2px',fontFamily:'var(--sans)',fontFamilyButtons:'var(--sans)',fontSize:'12px',spacing:'0.75rem'},
+ elements:{
+  rootBox:{width:'100%'},
+  cardBox:{width:'100%',maxWidth:'100%',border:'0',borderRadius:'0',boxShadow:'none'},
+  card:{width:'100%',background:'transparent',border:'0',boxShadow:'none',padding:'0',gap:'12px'},
+  formButtonPrimary:{background:'#171714',backgroundImage:'none',boxShadow:'none'},
+  footer:{background:'transparent',backgroundImage:'none','& > div':{background:'transparent',backgroundImage:'none'}}
+ }
+};
+function showSignIn(){
+ const toggle=$('signInToggle');
+ toggle.hidden=!!currentUser;
+ toggle.textContent=signInOpen?'Hide sign-in':'Sign in';
+ toggle.setAttribute('aria-expanded',signInOpen);
+ $('clerkSignIn').hidden=!!currentUser||!signInOpen;
+}
 async function checkOwner(user){
  currentUser=user||null;owner=false;
  if(currentUser){const {data,error}=await client.rpc('archive_owner_status');owner=!error&&data===true}
  $('addBtn').hidden=!owner;
  $('ownerStatus').textContent=owner?'Owner access is active.':currentUser?'Signed in, but owner access is not enabled yet. Clerk user ID: '+currentUser.id:'Sign in to manage the archive.';
  $('ownerAccessForm').hidden=owner;
- $('clerkSignIn').hidden=!!currentUser;
- $('loginHint').textContent=currentUser&&!owner?'Send the Clerk user ID shown above to the site owner to enable access.':'Secure sign-in powered by Clerk.';
+ showSignIn();
+ $('loginHint').textContent='Send the Clerk user ID shown above to the site owner to enable access.';
+ $('loginHint').hidden=!currentUser||owner;
  $('logoutBtn').hidden=!currentUser;
  render();
 }
@@ -635,6 +676,7 @@ $('aboutBtn').onclick=()=>{
  dialog.showModal();
 };
 $('closeAbout').onclick=closeAboutDialog;
+$('signInToggle').onclick=()=>{signInOpen=!signInOpen;showSignIn()};
 $('aboutDialog').addEventListener('cancel',ev=>{ev.preventDefault();closeAboutDialog()});
 $('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))closeAboutDialog()});
 $('aboutDialog').addEventListener('close',()=>{$('aboutDialog').classList.remove('is-closing')});
@@ -645,7 +687,7 @@ async function syncAuth(user){
  if(user===undefined||(user?.id??null)===checkedUserId)return;
  checkedUserId=user?.id??null;
  // Mounting SignIn while signed in makes Clerk redirect to the home URL (this page)
- if(!user&&!signInMounted){window.Clerk.mountSignIn($('clerkSignIn'));signInMounted=true}
+ if(!user&&!signInMounted){window.Clerk.mountSignIn($('clerkSignIn'),{appearance:CLERK_APPEARANCE});signInMounted=true}
  else if(user&&signInMounted){window.Clerk.unmountSignIn($('clerkSignIn'));signInMounted=false}
  await checkOwner(user);
 }
@@ -659,6 +701,7 @@ async function initClerk(){
   console.error('Clerk initialization failed:',error);
   $('ownerStatus').textContent='Sign-in is temporarily unavailable. Please refresh and try again.';
   $('loginHint').textContent='Clerk could not load. Check the connection and refresh.';
+  $('loginHint').hidden=false;$('signInToggle').hidden=true;
  }
 }
 window.addEventListener('load',initClerk,{once:true});
