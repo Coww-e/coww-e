@@ -570,6 +570,15 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 }
 .music-entry{padding:20px 18px;background:#eeede7;border:1px solid #e2e0d9}.music-title{font:22px/1.2 var(--serif);font-weight:400;margin:0 0 16px;overflow-wrap:anywhere}.music-player{display:block;width:100%;height:38px;max-width:100%;accent-color:#292923}@media(max-width:650px){.music-entry{padding:16px 13px}.music-title{font-size:19px}}
  
+/* Music card playback control; preserve the existing card design */
+.music-card-shell{position:relative;break-inside:avoid}
+.music-card-shell .music-entry{padding-right:74px}
+.music-card-play{position:absolute;right:14px;bottom:14px;z-index:2;min-width:52px;padding:8px 10px;border:1px solid #aaa99a88;background:#f7f6f2;color:#24241f;font:500 10px/1 var(--sans);letter-spacing:.35px;transition:background .2s ease,transform .2s ease}
+.music-card-play:hover{background:#fff;transform:translateY(-1px)}
+.music-card-play:active{transform:scale(.97)}
+.music-card-play:focus-visible{outline:1px solid #fff;outline-offset:3px}
+@media(max-width:650px){.music-card-play{right:10px;bottom:10px;min-width:46px;padding:8px}}
+
 /* Music and note archive viewers; image cards remain unchanged */
 .music-entry{width:100%;min-height:148px;padding:22px;background:linear-gradient(135deg,#24241f,#393830);color:#f5f3ec;border:1px solid #555349;text-align:left;display:flex;align-items:center;gap:17px;position:relative;overflow:hidden;transition:transform .25s ease,background .25s ease}
 .music-entry:before{content:"";position:absolute;width:170px;height:170px;border:1px solid #ffffff18;border-radius:50%;right:-48px;top:-72px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05}
@@ -667,7 +676,7 @@ function clearImageFocus(){
 function render(){
  const q=$('search').value.toLowerCase();
  const list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':filter==='music'?e.kind==='music':e.kind==='image'))&&[e.title,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
- $('grid').innerHTML=list.length?list.map(e=>'<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+(e.kind==='image'?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">':e.kind==='music'?'<button class="music-entry music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-mark" aria-hidden="true">♫</span><span class="music-card-copy"><span class="music-eyebrow">AUDIO / ARCHIVE</span><span class="music-title">'+safe(e.title||'Untitled track')+'</span><span class="music-card-hint">Open listening view ↗</span></span><span class="music-card-index">♪</span></button>':'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="note-card-label">NOTE / FRAGMENT</span><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note ↗</span></button>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created_at)+'</span></div>'+(owner?'<div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div>':'')+'</article>').join(''):'<div class="empty">No entries yet.</div>';
+ $('grid').innerHTML=list.length?list.map(e=>'<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+(e.kind==='image'?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">':e.kind==='music'?'<div class="music-card-shell"><button class="music-entry music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-mark" aria-hidden="true">♫</span><span class="music-card-copy"><span class="music-eyebrow">AUDIO / ARCHIVE</span><span class="music-title">'+safe(e.title||'Untitled track')+'</span><span class="music-card-hint">Open listening view ↗</span></span><span class="music-card-index">♪</span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" aria-label="Play '+safe(e.title||'audio track')+'">Play</button></div>':'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="note-card-label">NOTE / FRAGMENT</span><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note ↗</span></button>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created_at)+'</span></div>'+(owner?'<div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div>':'')+'</article>').join(''):'<div class="empty">No entries yet.</div>';
  if(focusedImageId&&!Array.from($('grid').querySelectorAll('.item')).some(item=>item.dataset.entryId===focusedImageId))focusedImageId=null;
  applyImageFocus();
  observeItems();
@@ -759,6 +768,8 @@ document.addEventListener('click',ev=>{
 },true);
 $('grid').onclick=async ev=>{
  if(ev.target.closest('img[data-focus-image]'))return;
+ const play=ev.target.closest('[data-play-entry]');
+ if(play){const entry=entries.find(x=>x.id===play.dataset.playEntry);if(entry)startAudio(entry);return}
  const open=ev.target.closest('[data-open-entry]');
  if(open){const entry=entries.find(x=>x.id===open.dataset.openEntry);if(entry)openEntryViewer(entry);return}
  if(!ev.target.closest('[data-edit],[data-del]'))clearImageFocus();
@@ -773,12 +784,18 @@ $('grid').onclick=async ev=>{
   await load();
  }
 };
+async function startAudio(entry){
+ const audio=$('persistentAudio'),url=audioUrl(entry.audio_path);
+ if(audio.dataset.entryId!==entry.id){audio.pause();audio.src=url;audio.dataset.entryId=entry.id;$('playerTrackTitle').textContent=entry.title||'Untitled track';$('persistentPlayer').hidden=false;audio.load()}
+ else $('persistentPlayer').hidden=false;
+ try{await audio.play()}catch(error){console.error(error);alert('Playback could not start. Use the player controls to try again.')}
+}
 function openEntryViewer(entry){
  $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTE / READING VIEW';
  $('viewerContent').innerHTML=entry.kind==='music'?'<h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay">Play track ↗</button>':'<h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div>';
  $('viewerMeta').textContent=(entry.tags||[]).join(' · ')+(entry.tags?.length?' · ':'')+date(entry.created_at);
  $('entryViewer').showModal();
- if(entry.kind==='music')$('viewerPlay').onclick=async()=>{const audio=$('persistentAudio'),url=audioUrl(entry.audio_path);if(audio.dataset.entryId!==entry.id){audio.pause();audio.src=url;audio.dataset.entryId=entry.id;$('playerTrackTitle').textContent=entry.title||'Untitled track';$('persistentPlayer').hidden=false;audio.load()}try{await audio.play();$('persistentPlayer').hidden=false}catch(error){console.error(error);alert('Playback could not start. Tap play in the player below.')}};
+ if(entry.kind==='music')$('viewerPlay').onclick=()=>startAudio(entry);
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
