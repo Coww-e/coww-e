@@ -589,6 +589,15 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 
 /* Music cards only: reduce rendered and layout size by 7%. */
 .music-entry{zoom:.93}
+/* Artist details and the small active vinyl belong only to music cards. */
+.music-card-copy{display:flex;align-items:center;gap:12px;min-width:0}
+.music-vinyl{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(circle,#252521 0 2px,#4b4a44 3px 4px);position:relative;box-shadow:inset 0 0 0 1px #77756c}
+.music-vinyl:after{content:"";width:7px;height:7px;border-radius:50%;background:#e6e3da;border:1px solid #a6a398}
+.music-entry.is-playing .music-vinyl{animation:music-vinyl-spin 2.2s linear infinite}
+@keyframes music-vinyl-spin{to{transform:rotate(360deg)}}
+.music-copy-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.music-artist{font:10px/1.35 var(--sans);color:#77746c;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.music-entry.is-playing .music-vinyl{animation:none}}
 
 /* Optional archive metadata controls */
 #editor .metadata-options{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:9px}
@@ -621,7 +630,7 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 </div>
 <div class="about-detail about-rights"><span>INTELLECTUAL PROPERTY NOTICE</span><p>All original content, design, and code comprising Jaye are the intellectual property of its creator. All rights reserved. Unauthorized reproduction, distribution, or use is prohibited without prior written consent.<br>© 2026 Cvechz. All rights reserved.</p></div>
 </div></dialog>
-<dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option><option value="music">Music</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-describedby="imageUploadHint"><span class="hint" id="imageUploadHint">JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB</span></label><label class="field" id="audioField" hidden><span>Audio file</span><input id="audioFile" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/flac,audio/x-m4a"><span class="hint">MP3, M4A, AAC, OGG, WAV or FLAC · maximum 30 MB. Upload only audio you own or have permission to share.</span></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="field"><span>Optional details</span><div class="metadata-options"><label><input id="showDate" type="checkbox"> Show upload date</label><label><input id="showKind" type="checkbox"> Show image / audio / note label</label><label><input id="showWatermark" type="checkbox"> Show watermark</label></div></div><label class="field"><span>Watermark text</span><input id="watermark" maxlength="80" placeholder="Leave empty to show nothing"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
+<dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option><option value="music">Music</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-describedby="imageUploadHint"><span class="hint" id="imageUploadHint">JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB</span></label><label class="field" id="audioField" hidden><span>Audio file</span><input id="audioFile" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/flac,audio/x-m4a"><span class="hint">MP3, M4A, AAC, OGG, WAV or FLAC · maximum 30 MB. Upload only audio you own or have permission to share.</span></label><label class="field" id="artistField" hidden><span>Artist name</span><input id="artistName" maxlength="100" placeholder="Enter artist name"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="field"><span>Optional details</span><div class="metadata-options"><label><input id="showDate" type="checkbox"> Show upload date</label><label><input id="showKind" type="checkbox"> Show image / audio / note label</label><label><input id="showWatermark" type="checkbox"> Show watermark</label></div></div><label class="field"><span>Watermark text</span><input id="watermark" maxlength="80" placeholder="Leave empty to show nothing"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
 <dialog id="entryViewer" class="entry-viewer"><div class="viewer-inner"><div class="viewer-head"><span id="viewerType">ARCHIVE ENTRY</span><button type="button" class="close" id="closeViewer" aria-label="Close">×</button></div><div id="viewerContent"></div><div class="viewer-foot" id="viewerMeta"></div></div></dialog>
 <div id="persistentPlayer" class="persistent-player" hidden><div class="player-track"><span class="player-symbol">♫</span><span id="playerTrackTitle">Now playing</span></div><audio id="persistentAudio" controls preload="none"></audio><button type="button" id="closePlayer" aria-label="Close player">×</button></div>
 <script defer crossorigin="anonymous" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js" type="text/javascript"></script>
@@ -682,7 +691,7 @@ const fitCard=item=>{item.style.gridRowEnd='span '+Math.ceil((item.offsetHeight+
 const cardSizes=new ResizeObserver(changes=>changes.forEach(change=>fitCard(change.target)));
 function render(){
  const q=$('search').value.toLowerCase();
- const list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':filter==='music'?e.kind==='music':e.kind==='image'))&&[e.title,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
+ const list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':filter==='music'?e.kind==='music':e.kind==='image'))&&[e.title,e.artist_name,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
  $('grid').innerHTML=list.length?list.map(e=>{
   const kindMeta=e.show_kind?safe(e.kind.toUpperCase()):'';
   const tagMeta=(e.tags||[]).length?safe(e.tags.join(' / ')):'';
@@ -694,7 +703,7 @@ function render(){
   const content=e.kind==='image'
    ?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">'
    :e.kind==='music'
-    ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-title">'+safe(e.title||'Untitled track')+'</span><span class="music-card-hint">Details ↗</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" aria-label="Play '+safe(e.title||'audio track')+'">Play</button></div>'
+    ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl" aria-hidden="true"></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span><span class="music-card-hint">Details ↗</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" aria-label="Play '+safe(e.title||'audio track')+'">Play</button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note ↗</span></button>';
   return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'">Edit</button><button data-del="'+safe(e.id)+'">Delete</button></div>':'')+'</article>';
  }).join(''):'<div class="empty">No entries yet.</div>';
@@ -708,8 +717,8 @@ function render(){
 // Discourage casual copying of archive media without blocking normal text selection.
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,video,.music-artwork'))ev.preventDefault()});
 document.addEventListener('dragstart',ev=>{if(ev.target.closest('img,.music-artwork'))ev.preventDefault()});
-function modal(e){$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('showDate').checked=Boolean(e?.show_date);$('showKind').checked=Boolean(e?.show_kind);$('showWatermark').checked=Boolean(e?.show_watermark);$('watermark').value=e?.watermark||'';$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';$('audioFile').value='';toggleKind();$('editor').showModal()}
-function toggleKind(){const kind=$('kind').value;$('fileField').hidden=kind!=='image';$('audioField').hidden=kind!=='music';$('bodyField').hidden=kind!=='note'}
+function modal(e){$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('artistName').value=e?.artist_name||'';$('showDate').checked=Boolean(e?.show_date);$('showKind').checked=Boolean(e?.show_kind);$('showWatermark').checked=Boolean(e?.show_watermark);$('watermark').value=e?.watermark||'';$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';$('audioFile').value='';toggleKind();$('editor').showModal()}
+function toggleKind(){const kind=$('kind').value;$('fileField').hidden=kind!=='image';$('audioField').hidden=kind!=='music';$('artistField').hidden=kind!=='music';$('bodyField').hidden=kind!=='note'}
 // Make Clerk's sign-in box use the archive's colours, type and square corners
 const CLERK_APPEARANCE={
  options:{elevation:'flush'},
@@ -810,10 +819,13 @@ $('grid').onclick=async ev=>{
 };
 async function startAudio(entry){
  const audio=$('persistentAudio'),url=audioUrl(entry.audio_path);
- if(audio.dataset.entryId!==entry.id){audio.pause();audio.src=url;audio.dataset.entryId=entry.id;$('playerTrackTitle').textContent=entry.title||'Untitled track';$('persistentPlayer').hidden=false;audio.load()}
+ if(audio.dataset.entryId!==entry.id){audio.pause();document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));audio.src=url;audio.dataset.entryId=entry.id;$('playerTrackTitle').textContent=entry.title||'Untitled track';$('persistentPlayer').hidden=false;audio.load()}
  else $('persistentPlayer').hidden=false;
- try{await audio.play()}catch(error){console.error(error);alert('Playback could not start. Use the player controls to try again.')}
+ try{await audio.play();document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));const card=document.querySelector('.item[data-entry-id="'+entry.id+'"] .music-entry');if(card)card.classList.add('is-playing')}
+ catch(error){document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));console.error(error);alert('Playback could not start. Use the player controls to try again.')}
 }
+$('persistentAudio').addEventListener('pause',()=>document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing')));
+$('persistentAudio').addEventListener('ended',()=>document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing')));
 function openEntryViewer(entry){
  $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTE / READING VIEW';
  $('viewerContent').innerHTML=entry.kind==='music'?'<h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay">Play track ↗</button>':'<h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div>';
@@ -868,7 +880,7 @@ $('entryForm').onsubmit=async ev=>{
   if(kind==='music'&&selectedAudio){validateAudio(selectedAudio);newlyUploadedAudioPath=await uploadAudio(selectedAudio);audio_path=newlyUploadedAudioPath}
   if(kind==='image'&&!image_path){alert('Choose an image first.');return}
   if(kind==='music'&&!audio_path){alert('Choose an audio file first.');return}
-  const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:kind==='image'?image_path:null,audio_path:kind==='music'?audio_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),show_date:$('showDate').checked,show_kind:$('showKind').checked,show_watermark:$('showWatermark').checked,watermark:$('watermark').value.trim(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
+  const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:kind==='image'?image_path:null,audio_path:kind==='music'?audio_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),artist_name:kind==='music'?$('artistName').value.trim():null,show_date:$('showDate').checked,show_kind:$('showKind').checked,show_watermark:$('showWatermark').checked,watermark:$('watermark').value.trim(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
   // created_at fixes an entry's place in the archive: set it on upload only.
   const {data:saved,error}=editing?await client.from('archive_entries').update(row).eq('id',id).select('id'):await client.from('archive_entries').insert({...row,created_at:new Date().toISOString()});
   if(error)throw error;
