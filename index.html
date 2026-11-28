@@ -646,6 +646,23 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 @media(prefers-reduced-motion:reduce){#deleteConfirm[open]{animation:none}#deleteConfirm .delete-actions button{transition:none}}
 
 
+
+
+/* Popup contrast fixes: keep CSS inside the stylesheet */
+/* Ensure About popup uses a pure-white surface with black readable typography */
+#aboutDialog.about-art{background:#FFFFFF!important;color:#000000!important;border-color:#DADADA!important}
+#aboutDialog.about-art .about-content,
+#aboutDialog.about-art .about-content :is(h1,h2,h3,p,span,label,strong,small){color:#000000!important}
+
+
+/* Delete confirmation: pure white surface and black readable text */
+#deleteConfirm{background:#FFFFFF!important;color:#000000!important;border-color:#DADADA!important}
+#deleteConfirm .delete-overline,
+#deleteConfirm .delete-mark,
+#deleteConfirm .delete-heading,
+#deleteConfirm .delete-copy{color:#000000!important}
+#deleteConfirm .delete-actions button:not(.delete-accept){color:#000000!important}
+
 </style>
 </head>
 <body>
@@ -1084,17 +1101,3 @@ refreshSession();
 </dialog>
 
 </body></html>
-
-/* Ensure About popup uses a pure-white surface with black readable typography */
-#aboutDialog.about-art{background:#FFFFFF!important;color:#000000!important;border-color:#DADADA!important}
-#aboutDialog.about-art .about-content,
-#aboutDialog.about-art .about-content :is(h1,h2,h3,p,span,label,strong,small){color:#000000!important}
-
-
-/* Delete confirmation: pure white surface and black readable text */
-#deleteConfirm{background:#FFFFFF!important;color:#000000!important;border-color:#DADADA!important}
-#deleteConfirm .delete-overline,
-#deleteConfirm .delete-mark,
-#deleteConfirm .delete-heading,
-#deleteConfirm .delete-copy{color:#000000!important}
-#deleteConfirm .delete-actions button:not(.delete-accept){color:#000000!important}
