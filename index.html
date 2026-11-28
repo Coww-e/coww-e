@@ -622,6 +622,25 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 #editor .metadata-options input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:#252520}
 .entry-watermark{padding:5px 1px 0;color:#8a887f;font:500 8px/1.5 var(--sans);letter-spacing:1.15px;text-transform:uppercase}
 @media(max-width:650px){#editor .metadata-options{gap:10px 14px}}
+
+/* Compact archive delete confirmation */
+#deleteConfirm{width:min(348px,calc(100% - 36px));padding:0;border:1px solid #d9d8d1;border-radius:3px;background:#f7f6f2;color:#20201d;box-shadow:0 24px 80px rgba(20,20,18,.2);overflow:hidden}
+#deleteConfirm::backdrop{background:rgba(20,20,18,.34);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#deleteConfirm .delete-panel{padding:21px 22px 17px}
+#deleteConfirm .delete-overline{display:flex;align-items:center;gap:8px;color:#85837b;font:600 8px/1.4 var(--sans);letter-spacing:1.35px;text-transform:uppercase}
+#deleteConfirm .delete-mark{width:15px;height:15px;display:grid;place-items:center;border:1px solid #b9b7ae;color:#57564f;font:11px/1 var(--sans)}
+#deleteConfirm .delete-heading{margin:20px 0 7px;font:500 20px/1.15 var(--sans);letter-spacing:-.7px}
+#deleteConfirm .delete-copy{margin:0;color:#77756e;font:400 11px/1.65 var(--sans)}
+#deleteConfirm .delete-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:13px;border-top:1px solid #e5e3dc}
+#deleteConfirm .delete-actions button{min-height:32px;padding:0 12px;border:1px solid #d9d7cf;border-radius:2px;background:transparent;color:#5e5c55;font:500 10px/1 var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#deleteConfirm .delete-actions button:hover{background:#eeede7;border-color:#bdbbb2}
+#deleteConfirm .delete-actions button:active{transform:translateY(1px)}
+#deleteConfirm .delete-actions .delete-accept{border-color:#262622;background:#262622;color:#f7f6f2}
+#deleteConfirm .delete-actions .delete-accept:hover{background:#45443e;border-color:#45443e}
+#deleteConfirm[open]{animation:delete-confirm-in .2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes delete-confirm-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#deleteConfirm[open]{animation:none}#deleteConfirm .delete-actions button{transition:none}}
+
 </style>
 </head>
 <body>
@@ -816,6 +835,29 @@ document.addEventListener('click',ev=>{
  const card=ev.target.closest('.item');
  if(!card||!card.querySelector('img.archive-image'))clearImageFocus();
 },true);
+
+function confirmArchiveDelete(){
+ return new Promise(resolve=>{
+  const dialog=$('deleteConfirm');
+  const cancel=$('cancelDelete'),accept=$('acceptDelete');
+  let settled=false;
+  const finish=value=>{
+   if(settled)return;
+   settled=true;
+   dialog.close();
+   cancel.removeEventListener('click',onCancel);
+   accept.removeEventListener('click',onAccept);
+   dialog.removeEventListener('cancel',onNativeCancel);
+   resolve(value);
+  };
+  const onCancel=()=>finish(false),onAccept=()=>finish(true),onNativeCancel=ev=>{ev.preventDefault();finish(false)};
+  cancel.addEventListener('click',onCancel);
+  accept.addEventListener('click',onAccept);
+  dialog.addEventListener('cancel',onNativeCancel);
+  dialog.showModal();
+ });
+}
+
 $('grid').onclick=async ev=>{
  if(ev.target.closest('img[data-focus-image]'))return;
  const play=ev.target.closest('[data-play-entry]');
@@ -825,7 +867,7 @@ $('grid').onclick=async ev=>{
  if(!ev.target.closest('[data-edit],[data-del]'))clearImageFocus();
  const edit=ev.target.dataset.edit,del=ev.target.dataset.del;
  if(edit&&owner){const e=entries.find(x=>x.id===edit);modal(e)}
- if(del&&owner&&confirm('Remove this entry from your archive?')){
+ if(del&&owner&&await confirmArchiveDelete()){
   const e=entries.find(x=>x.id===del);
   const {error}=await client.from('archive_entries').delete().eq('id',del);
   if(error){alert('Could not delete this entry: '+error.message);return}
@@ -1022,4 +1064,17 @@ const revealObserver=new IntersectionObserver((records,observer)=>{records.forEa
 function observeItems(){document.querySelectorAll('.item:not(.is-visible)').forEach((item,index)=>{item.style.setProperty('--reveal-delay',Math.min(index,4)*65+'ms');revealObserver.observe(item)});document.querySelectorAll('.item img').forEach(img=>{const ready=()=>img.classList.add('image-loaded');if(img.complete&&img.naturalWidth)ready();else{img.addEventListener('load',ready,{once:true});img.addEventListener('error',ready,{once:true})}})}
 refreshSession();
 </script>
+
+<dialog id="deleteConfirm" aria-labelledby="deleteConfirmTitle" aria-describedby="deleteConfirmCopy">
+ <div class="delete-panel">
+  <div class="delete-overline"><span class="delete-mark" aria-hidden="true">−</span> Archive / Remove</div>
+  <h2 class="delete-heading" id="deleteConfirmTitle">Delete this entry?</h2>
+  <p class="delete-copy" id="deleteConfirmCopy">This will permanently remove the entry and its attached media.</p>
+  <div class="delete-actions">
+   <button type="button" id="cancelDelete">Cancel</button>
+   <button type="button" class="delete-accept" id="acceptDelete">Delete entry</button>
+  </div>
+ </div>
+</dialog>
+
 </body></html>
