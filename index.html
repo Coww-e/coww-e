@@ -274,70 +274,12 @@ html,body{max-width:100%;overflow-x:clip}
 }
 
 
-/* About panel — editorial information with secondary owner access */
-.about-dialog{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;margin:auto;border:1px solid #deddd6;background:var(--paper);color:var(--ink);box-shadow:0 24px 80px rgba(20,20,18,.15)}
-.about-dialog::backdrop{background:rgba(24,24,22,.38);backdrop-filter:blur(3px)}
-.about-content{padding:clamp(24px,5vw,32px);font-family:var(--sans)}
-.about-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
-.about-heading{min-width:0}
-.about-header h2{margin:0;font:400 clamp(25px,5vw,29px)/1.12 var(--serif);letter-spacing:-.75px;color:var(--ink)}
-.about-lead{max-width:31em;margin:12px 0 0;color:#66645e;font:400 13px/1.7 var(--sans);letter-spacing:0}
-.about-header .close{width:32px;height:32px;flex:0 0 32px;margin:-5px -7px 0 0;border-radius:50%;font:400 22px/1 var(--sans);color:#66645e;transition:background .18s ease}
-.about-header .close:hover{background:#eeede7}
-.about-facts{margin-top:25px;border-top:1px solid var(--line)}
-.about-fact{display:grid;grid-template-columns:minmax(76px,.65fr) minmax(0,1.35fr);gap:12px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
-.about-fact span{color:#85837b;font:600 9px/1.4 var(--sans);letter-spacing:1.05px;text-transform:uppercase}
-.about-fact strong{color:#353530;font:500 12px/1.5 var(--sans);text-align:right}
-.owner-section{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-top:22px}
-.owner-copy{min-width:0}
-.owner-copy h3{margin:0;color:#34342f;font:600 12px/1.4 var(--sans);letter-spacing:0}
-.owner-copy p{margin:5px 0 0;color:#85837b;font:400 11px/1.55 var(--sans)}
-.owner-details{flex:0 0 auto;max-width:48%}
-.owner-details summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;border:1px solid #d8d6ce;padding:8px 11px;color:#363630;font:500 11px/1.2 var(--sans);white-space:nowrap;transition:background .18s ease,border-color .18s ease}
-.owner-details summary::-webkit-details-marker{display:none}
-.owner-details summary::after{content:'+';font:400 15px/1 var(--sans);color:#77756e}
-.owner-details[open] summary{background:#eeede7;border-color:#c9c7be}
-.owner-details[open] summary::after{content:'−'}
-.owner-access-form{width:min(285px,calc(100vw - 86px));margin-top:13px}
-.owner-access-form .field{margin:0}
-.owner-access-form .field span{display:block;margin-bottom:6px;color:#85837b;font:600 9px/1.4 var(--sans);letter-spacing:1px;text-transform:uppercase}
-.owner-access-form .field input{width:100%;min-width:0;border:1px solid #dedcd5;background:#fbfaf7;padding:10px 11px;color:var(--ink);font:400 12px/1.4 var(--sans);outline:none}
-.owner-access-form .field input:focus{border-color:#85837b;box-shadow:0 0 0 2px rgba(40,40,36,.06)}
-.owner-form-footer{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin-top:11px}
-.owner-form-footer .hint{max-width:145px;color:#89877f;font:400 10px/1.5 var(--sans)}
-.owner-form-footer .primary{flex:0 0 auto;padding:10px 13px;font:500 11px/1 var(--sans)}
-.owner-signout{border:1px solid #d8d6ce;background:transparent;color:#484740;padding:8px 11px;font:500 11px/1.2 var(--sans)}
-.owner-signout:hover{background:#eeede7}
-@media(max-width:420px){
- .about-content{padding:22px}
- .about-header{gap:12px}
- .about-header h2{font-size:25px}
- .about-lead{font-size:12px;line-height:1.65}
- .about-facts{margin-top:21px}
- .about-fact{grid-template-columns:75px minmax(0,1fr);gap:8px;padding:12px 0}
- .about-fact strong{font-size:11px}
- .owner-section{gap:10px;margin-top:19px}
- .owner-copy p{max-width:175px;font-size:10px}
- .owner-details{max-width:none}
- .owner-details summary{padding:8px 9px;font-size:10px}
- .owner-access-form{width:min(260px,calc(100vw - 76px))}
-}
-@media(prefers-reduced-motion:reduce){.about-header .close,.owner-details summary{transition:none}}
-
-
-/* Expanded owner form uses the full panel width instead of overflowing beside the copy */
-.owner-section{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px 16px}
-.owner-details{max-width:none;min-width:0}
-.owner-details[open]{grid-column:1 / -1;width:100%}
-.owner-access-form{width:100%;max-width:100%}
-.owner-form-footer .hint{max-width:185px}
-.owner-signout{justify-self:end}
-@media(max-width:420px){
- .owner-section{grid-template-columns:minmax(0,1fr) auto;gap:11px}
- .owner-details[open]{grid-column:1 / -1}
- .owner-access-form{width:100%;max-width:100%}
- .owner-form-footer .hint{max-width:160px}
-}
+/* Subtle entrance for the original About panel */
+dialog.about-dialog[open]{animation:aboutPanelIn .28s cubic-bezier(.2,.75,.25,1) both}
+dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both}
+@keyframes aboutPanelIn{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes aboutBackdropIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){dialog.about-dialog[open],dialog.about-dialog[open]::backdrop{animation:none}}
 
 </style>
 </head>
@@ -350,7 +292,7 @@ html,body{max-width:100%;overflow-x:clip}
 <main><p class="month" id="count">YOUR COLLECTION</p><section class="grid" id="grid" aria-live="polite"></section></main>
 <footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
-<dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle"><div class="about-content"><div class="about-header"><div class="about-heading"><h2 id="aboutTitle">About this archive</h2><p class="about-lead">A personal collection of images and written notes.</p></div><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><section class="about-facts" aria-label="Archive details"><div class="about-fact"><span>Contents</span><strong>Images and notes</strong></div><div class="about-fact"><span>Visibility</span><strong>Published entries are public</strong></div></section><section class="owner-section" aria-labelledby="ownerHeading"><div class="owner-copy"><h3 id="ownerHeading">Owner access</h3><p id="ownerStatus">Restricted to the archive owner.</p></div><details id="ownerDetails" class="owner-details"><summary>Sign in</summary><form id="ownerAccessForm" class="owner-access-form"><label class="field"><span>Email</span><input id="loginEmail" type="email" autocomplete="email" required placeholder="Email address"></label><div class="owner-form-footer"><span class="hint" id="loginHint">A secure sign-in link will be sent to this address.</span><button class="primary" id="ownerSignIn" type="submit">Send link</button></div></form></details><button class="owner-signout" id="logoutBtn" type="button" hidden>Sign out</button></section></div></dialog>
+<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline"></div><div class="modalhead"><h2>Archive information</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A personal archive of images and notes.</p><div class="about-rule"></div><div class="about-detail"><span>Publication</span><p>Entries are added by the archive owner. Published items are visible to all visitors.</p></div><div class="about-rule"></div><div class="about-detail"><span>Owner sign-in</span><p id="ownerStatus">Sign in to add, edit, and publish entries.</p></div><form id="ownerAccessForm" class="owner-access-form"><label class="field"><span>Email</span><input id="loginEmail" type="email" autocomplete="email" required placeholder="name@example.com"></label><div class="modalfoot"><span class="hint" id="loginHint">A secure sign-in link will be sent to this address.</span><button class="primary" id="ownerSignIn" type="submit">Send link</button><button class="textbtn" id="logoutBtn" type="button" hidden>Sign out</button></div></form></div></dialog>
 <dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/*"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -379,7 +321,7 @@ function toggleKind(){const image=$('kind').value==='image';$('fileField').hidde
 async function checkOwner(session){
  currentUser=session?.user||null;owner=false;
  if(currentUser){const {data,error}=await client.rpc('archive_owner_status');owner=!error&&data===true}
- $('addBtn').hidden=!owner;$('ownerStatus').textContent=owner?'Owner session active.':'Restricted to the archive owner.';$('ownerDetails').hidden=owner;$('logoutBtn').hidden=!owner;
+ $('addBtn').hidden=!owner;$('ownerStatus').textContent=owner?'Owner access is active.':'Sign in to manage the archive.';$('ownerAccessForm').hidden=owner;$('logoutBtn').hidden=!owner;
 }
 async function refreshSession(){const {data}=await client.auth.getSession();await checkOwner(data.session);await load()}
 $('kind').onchange=toggleKind;$('addBtn').onclick=()=>modal();$('closeModal').onclick=()=>$('editor').close();$('search').oninput=render;
