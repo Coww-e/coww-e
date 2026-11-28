@@ -380,7 +380,7 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 /* Lightweight, deliberate About transition; avoid mobile backdrop-filter repaint lag */
 .about-art{will-change:opacity,transform,clip-path}
 .about-art[open]{animation:about-open .42s cubic-bezier(.2,.8,.2,1) both}
-.about-art[open]::backdrop{background:rgba(18,18,16,.42);backdrop-filter:none;animation:about-backdrop-in .3s ease-out both}
+.about-art[open]::backdrop{background:rgba(18,18,16,.30);backdrop-filter:blur(8px) saturate(.82);-webkit-backdrop-filter:blur(8px) saturate(.82);animation:about-backdrop-in .38s ease-out both}
 .about-art.is-closing{animation:about-close .22s cubic-bezier(.4,0,1,1) both}
 .about-art.is-closing::backdrop{animation:about-backdrop-out .2s ease-in both}
 @keyframes about-open{
