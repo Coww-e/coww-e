@@ -859,6 +859,8 @@ function setMusicPlaybackUI(entryId,playing){
   const active=$('entryViewer').dataset.entryId===entryId&&playing;
   viewerButton.textContent=active?'Playing':'Play track ↗';
   viewerButton.setAttribute('aria-pressed',active?'true':'false');
+  const popupVinyl=document.querySelector('#entryViewer .viewer-music-vinyl');
+  if(popupVinyl)popupVinyl.classList.toggle('is-playing',active);
  }
 }
 async function startAudio(entry){
@@ -898,7 +900,12 @@ function openEntryViewer(entry){
  $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button>':'<h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join(' · ');
  $('entryViewer').showModal();
- if(entry.kind==='music')$('viewerPlay').onclick=()=>toggleAudio(entry);
+ if(entry.kind==='music'){
+  $('viewerPlay').onclick=()=>toggleAudio(entry);
+  const audio=$('persistentAudio');
+  setMusicPlaybackUI(entry.id,audio.dataset.entryId===entry.id&&!audio.paused&&!audio.ended);
+  updateMusicTonearm();
+ }
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
