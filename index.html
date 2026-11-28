@@ -6,7 +6,7 @@
 <style>
 :root{--paper:#f6f5f1;--ink:#171715;--muted:#85847e;--line:#deddd6;--white:#fff;--serif:Georgia,'Times New Roman',serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
-body.images-view{background:#fff}
+body.images-view,body.music-view,body.all-view{background:#fff}
 button,input,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:26px 5.2vw 70px}
 .top{display:flex;align-items:center;justify-content:space-between;padding-bottom:23px;border-bottom:1px solid var(--line)}
 .brand{font:22px var(--serif);letter-spacing:-.7px}.brand small{display:block;margin-top:4px;font:9px Arial;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
@@ -519,7 +519,7 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 /* The popup already says what signing in is for */
 #clerkSignIn .cl-signIn-start .cl-header{display:none}
 /* Pure white surface for the Images view only */
-#archiveMain.images-view{background:#fff}
+#archiveMain.images-view,#archiveMain.music-view,#archiveMain.all-view{background:#fff}
 
 /* Archive interactions: clear tab transitions and image crossfade viewer */
 .grid{transition:opacity 220ms ease,transform 220ms var(--motion-ease)}
@@ -730,8 +730,8 @@ function clearImageFocus(){
 const fitCard=item=>{item.style.gridRowEnd='span '+Math.ceil((item.offsetHeight+parseFloat(getComputedStyle(item).marginBottom))/4)};
 const cardSizes=new ResizeObserver(changes=>changes.forEach(change=>fitCard(change.target)));
 function render(){
- $('archiveMain').classList.toggle('images-view',filter==='images');
- document.body.classList.toggle('images-view',filter==='images');
+ ['images','music','all'].forEach(view=>$('archiveMain').classList.toggle(view+'-view',filter===view));
+ ['images','music','all'].forEach(view=>document.body.classList.toggle(view+'-view',filter===view));
  const q=$('search').value.toLowerCase();
  const list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':filter==='music'?e.kind==='music':e.kind==='image'))&&[e.title,e.artist_name,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
  $('grid').innerHTML=list.length?list.map(e=>{
