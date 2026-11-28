@@ -817,6 +817,76 @@ body:before{background:none!important}
  .entry-viewer.note-view .viewer-note-body{font-size:15px;line-height:1.75}
 }
 
+
+/* Compact the note-card action without changing card geometry */
+.note-card-open .note-card-hint{
+ margin-top:9px;
+ font:500 8px/1.2 var(--sans);
+ letter-spacing:.75px;
+ text-transform:uppercase;
+ text-decoration:none;
+ color:#77746b;
+}
+.note-card-open:hover .note-card-hint{
+ color:#24231f;
+ text-decoration:none;
+}
+
+/* Give the note viewer a fuller, native notes-app reading rhythm */
+.entry-viewer.note-view .viewer-inner{
+ background:linear-gradient(180deg,#fff 0%,#fff 78%,#fcfcfb 100%)!important;
+}
+.entry-viewer.note-view .viewer-head{
+ padding-bottom:13px;
+ border-bottom:1px solid #e8e8e8;
+}
+.entry-viewer.note-view .viewer-note-page{
+ position:relative;
+ padding:0 2px 5px;
+}
+.entry-viewer.note-view .viewer-note-date{
+ display:flex;
+ align-items:center;
+ justify-content:flex-start;
+ gap:8px;
+ margin:21px 0 13px;
+ color:#929292;
+ text-align:left;
+ font:500 9px/1.35 var(--sans);
+ letter-spacing:.65px;
+}
+.entry-viewer.note-view .viewer-note-date::before{
+ content:"";
+ display:inline-block;
+ width:16px;
+ height:1px;
+ background:#bdbdbd;
+}
+.entry-viewer.note-view .viewer-title{
+ margin:0 0 15px;
+ padding-bottom:13px;
+ border-bottom:1px solid #f0f0f0;
+ font:650 clamp(25px,4.6vw,32px)/1.18 var(--sans);
+ letter-spacing:-1.05px;
+}
+.entry-viewer.note-view .viewer-note-body{
+ min-height:145px;
+ padding:1px 0 17px;
+ font:400 15px/1.85 var(--sans);
+ color:#333!important;
+}
+.entry-viewer.note-view .viewer-foot{
+ margin-top:7px;
+ padding-top:13px;
+ border-top:1px solid #eaeaea;
+ color:#888;
+}
+@media(max-width:480px){
+ .entry-viewer.note-view .viewer-note-date{margin-top:18px}
+ .entry-viewer.note-view .viewer-note-body{min-height:125px;font-size:15px;line-height:1.8}
+ .note-card-open .note-card-hint{margin-top:8px;font-size:8px}
+}
+
 </style>
 </head>
 <body>
@@ -918,7 +988,7 @@ function render(){
    ?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">'
    :e.kind==='music'
     ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
-    :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note ↗</span></button>';
+    :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
   return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'">Edit</button><button data-del="'+safe(e.id)+'">Delete</button></div>':'')+'</article>';
  }).join(''):'<div class="empty">No entries yet.</div>';
  cardSizes.disconnect();
