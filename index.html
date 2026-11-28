@@ -1084,3 +1084,8 @@ refreshSession();
 </dialog>
 
 </body></html>
+
+/* Ensure About popup uses a pure-white surface with black readable typography */
+#aboutDialog.about-art{background:#FFFFFF!important;color:#000000!important;border-color:#DADADA!important}
+#aboutDialog.about-art .about-content,
+#aboutDialog.about-art .about-content :is(h1,h2,h3,p,span,label,strong,small){color:#000000!important}
