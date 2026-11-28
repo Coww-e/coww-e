@@ -500,7 +500,7 @@ html,body{overflow-x:hidden}
 <header class="top"><div class="brand-lockup"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><div class="brand"><span id="brandTitle">Archive</span><small>COLLECTED THOUGHTS & IMAGES</small></div></div><div class="topright"><input id="search" class="search" placeholder="Search" aria-label="Search archive"><button class="iconbtn" id="aboutBtn" aria-label="About this archive">About</button></div></header>
 <div class="archive-stage-space" aria-hidden="true"><video class="archive-stage-video" autoplay muted loop playsinline preload="auto" tabindex="-1"><source src="assets/videos/homepage-video.mp4" type="video/mp4"></video></div>
 <nav class="toolbar"><div class="tabs" role="tablist"><button class="tab active" data-filter="images">Images</button><button class="tab" data-filter="music">Music</button><button class="tab" data-filter="notes">Notes</button><button class="tab" data-filter="all">All</button></div><div class="actions"><button class="textbtn" id="sortBtn">Newest first ↕</button><button class="add" id="addBtn" hidden>＋ Add to archive</button></div></nav>
-<main><p class="month" id="count" role="status" hidden></p><section class="grid" id="grid" aria-live="polite"></section></main>
+<main><p class="month" id="count">ENTRIES</p><section class="grid" id="grid" aria-live="polite"></section></main>
 <footer><span>Made by <a href="https://www.instagram.com/cvechz/" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
 <dialog id="aboutDialog" class="about-dialog about-art" aria-labelledby="aboutTitle"><div class="about-content">
@@ -545,18 +545,13 @@ const date=t=>new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'nu
 function imageUrl(path){return path?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:''}
 async function load(){
  const {data,error}=await client.from('archive_entries').select('*').eq('published',true).order('created_at',{ascending:!newest});
- if(error){console.error(error);$('count').textContent='ARCHIVE UNAVAILABLE';$('count').hidden=false;return}
- $('count').hidden=true;entries=data||[];render();
-}
-function itemMeta(e){
- const tags=(e.tags||[]).join(' / '),when='<span>'+date(e.created_at)+'</span>';
- if(e.kind==='note')return '<span>'+safe('NOTE'+(tags?' · '+tags:''))+'</span>'+when;
- return when+(tags?'<span>'+safe(tags)+'</span>':'');
+ if(error){console.error(error);$('count').textContent='ARCHIVE UNAVAILABLE';return}
+ $('count').textContent='ENTRIES';entries=data||[];render();
 }
 function render(){
  const q=$('search').value.toLowerCase();
  const list=filter==='music'?[]:entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':e.kind==='image'))&&[e.title,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
- $('grid').innerHTML=filter==='music'?'<div class="empty">Music, when ready.<span>Only tracks cleared for sharing will be published here.</span></div>':list.length?list.map(e=>'<article class="item" tabindex="0">'+(e.kind==='image'?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'">':'<div class="note"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><div class="note-body">'+safe(e.body||'')+'</div></div>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta">'+itemMeta(e)+'</div>'+(owner?'<div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div>':'')+'</article>').join(''):'<div class="empty">No entries yet.</div>';
+ $('grid').innerHTML=filter==='music'?'<div class="empty">Music, when ready.<span>Only tracks cleared for sharing will be published here.</span></div>':list.length?list.map(e=>'<article class="item" tabindex="0">'+(e.kind==='image'?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'">':'<div class="note"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><div class="note-body">'+safe(e.body||'')+'</div></div>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created_at)+'</span></div>'+(owner?'<div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div>':'')+'</article>').join(''):'<div class="empty">No entries yet.</div>';
  observeItems();
 }
 // Discourage casual copying of archive media without blocking normal text selection.
