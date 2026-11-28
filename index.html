@@ -265,3 +265,29 @@ function observeItems(){document.querySelectorAll('.item:not(.is-visible)').forE
 refreshSession();
 </script>
 </body></html>
+/* Compact header and prevent narrow-screen horizontal spill */
+@media(max-width:760px){
+ .shell{width:100%;max-width:100%;padding-left:22px;padding-right:22px}
+ .top{min-width:0;gap:14px}
+ .brand-lockup{min-width:0;gap:9px;flex:1 1 auto}
+ .brand-mark{width:29px;height:29px;flex-basis:29px}
+ .brand{font-size:23px;white-space:nowrap}
+ .brand small{font-size:7px;letter-spacing:1.05px;white-space:nowrap}
+ .topright{flex:0 1 auto;min-width:0;gap:9px}
+ .search{width:clamp(72px,18vw,120px);min-width:0;flex:0 1 120px;padding-left:1px;padding-right:1px}
+ .search:focus{width:clamp(90px,19vw,130px)}
+ #aboutBtn{padding:8px 10px;margin:0;white-space:nowrap}
+}
+@media(max-width:390px){
+ .shell{padding-left:17px;padding-right:17px}
+ .top{gap:9px}
+ .brand-lockup{gap:7px}
+ .brand-mark{width:26px;height:26px;flex-basis:26px}
+ .brand{font-size:21px}
+ .brand small{font-size:6px;letter-spacing:.8px}
+ .topright{gap:7px}
+ .search{width:68px;flex-basis:68px}
+ .search:focus{width:88px}
+ #aboutBtn{padding:7px 8px;font-size:11px}
+}
+html,body{max-width:100%;overflow-x:clip}
