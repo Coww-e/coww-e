@@ -582,7 +582,13 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 @media(max-width:650px){.music-entry{padding:15px 12px}.music-title{font-size:17.7px}.music-card-copy{flex-wrap:wrap}}
 .note-card-open{width:100%;min-height:147px;text-align:left;border:0;display:block;cursor:pointer}.note-card-preview{display:block;margin-top:11px;font:12px/1.55 var(--serif);color:#6e6b63;white-space:pre-wrap;overflow-wrap:anywhere}.note-card-hint{display:block;margin-top:16px;color:#77746b}
 .entry-viewer{width:min(620px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #d9d7cf;background:#f7f6f2;color:#20201d;box-shadow:0 24px 90px #14141224}
-.entry-viewer::backdrop{background:#17171570;backdrop-filter:blur(4px)}.viewer-inner{padding:clamp(22px,5vw,36px)}.viewer-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:17px;border-bottom:1px solid var(--line);font:500 9px var(--sans);letter-spacing:1.5px;color:#858279}.viewer-title{font:clamp(27px,5vw,38px)/1.12 var(--serif);font-weight:400;letter-spacing:-.7px;margin:24px 0 18px}.viewer-note-body{font:15px/1.85 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere;color:#4f4d46}.viewer-play{border:0;background:#20201d;color:#f7f6f2;padding:13px 18px;font:11px var(--sans);margin-top:24px}.viewer-foot{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font:9px var(--sans);letter-spacing:.6px;color:#8b8981}
+.entry-viewer::backdrop{background:#17171570;backdrop-filter:blur(4px)}.viewer-inner{padding:clamp(22px,5vw,36px)}.viewer-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:17px;border-bottom:1px solid var(--line);font:500 9px var(--sans);letter-spacing:1.5px;color:#858279}.viewer-title{font:clamp(27px,5vw,38px)/1.12 var(--serif);font-weight:400;letter-spacing:-.7px;margin:24px 0 18px}.viewer-note-body{font:15px/1.85 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere;color:#4f4d46}.viewer-play{border:0;background:#20201d;color:#f7f6f2;padding:13px 18px;font:11px var(--sans);margin-top:24px}
+.viewer-music-vinyl{width:100%;display:flex;justify-content:center;padding:22px 0 4px}
+.viewer-music-vinyl .music-vinyl-stage{transform:scale(1.65);transform-origin:center}
+.viewer-music-vinyl .music-vinyl{animation:none}
+.viewer-music-vinyl.is-playing .music-vinyl{animation:music-vinyl-spin 2.2s linear infinite}
+.viewer-music-vinyl .music-tonearm{--tonearm-angle:-62deg}
+.viewer-foot{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font:9px var(--sans);letter-spacing:.6px;color:#8b8981}
 .persistent-player{position:fixed;z-index:30;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100% - 28px));display:grid;grid-template-columns:minmax(100px,1fr) minmax(130px,2fr) 28px;gap:12px;align-items:center;padding:11px 13px;background:#22221f;color:#f5f3ec;border:1px solid #55534b;box-shadow:0 12px 40px #0003}
 .persistent-player[hidden]{display:none!important}.player-track{display:flex;align-items:center;gap:9px;min-width:0;font:11px var(--sans)}.player-track span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player-symbol{font:20px Georgia;color:#d6d1c2}.persistent-player audio{width:100%;height:34px;min-width:0}.persistent-player button{border:0;background:transparent;color:#f5f3ec;font-size:20px}
 @media(max-width:520px){.persistent-player{bottom:9px;grid-template-columns:minmax(70px,.9fr) minmax(110px,1.5fr) 24px;gap:7px;padding:9px}.player-track{font-size:10px}.music-entry{min-height:123px;padding:15.8px 13px;gap:11px}.music-card-mark{width:40px;height:40px;flex-basis:40px}.music-title{font-size:19px}}
@@ -714,7 +720,7 @@ function render(){
   const content=e.kind==='image'
    ?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">'
    :e.kind==='music'
-    ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" aria-label="Play '+safe(e.title||'audio track')+'">Play</button></div>'
+    ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note ↗</span></button>';
   return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'">Edit</button><button data-del="'+safe(e.id)+'">Delete</button></div>':'')+'</article>';
  }).join(''):'<div class="empty">No entries yet.</div>';
@@ -813,7 +819,7 @@ document.addEventListener('click',ev=>{
 $('grid').onclick=async ev=>{
  if(ev.target.closest('img[data-focus-image]'))return;
  const play=ev.target.closest('[data-play-entry]');
- if(play){const entry=entries.find(x=>x.id===play.dataset.playEntry);if(entry)startAudio(entry);return}
+ if(play){const entry=entries.find(x=>x.id===play.dataset.playEntry);if(entry)toggleAudio(entry);return}
  const open=ev.target.closest('[data-open-entry]');
  if(open){const entry=entries.find(x=>x.id===open.dataset.openEntry);if(entry)openEntryViewer(entry);return}
  if(!ev.target.closest('[data-edit],[data-del]'))clearImageFocus();
@@ -831,49 +837,68 @@ $('grid').onclick=async ev=>{
 function updateMusicTonearm(){
  const audio=$('persistentAudio'),id=audio.dataset.entryId;
  if(!id)return;
- const arm=document.querySelector('.item[data-entry-id="'+id+'"] .music-tonearm');
- if(!arm)return;
  const duration=audio.duration;
  const progress=Number.isFinite(duration)&&duration>0?Math.max(0,Math.min(1,audio.currentTime/duration)):0;
- arm.style.setProperty('--tonearm-angle',(-62+progress*7)+'deg');
+ document.querySelectorAll('.item[data-entry-id="'+id+'"] .music-tonearm, #entryViewer[data-entry-id="'+id+'"] .music-tonearm').forEach(arm=>arm.style.setProperty('--tonearm-angle',(-62+progress*7)+'deg'));
 }
 const persistentAudio=$('persistentAudio');
 ['loadedmetadata','durationchange','timeupdate','seeked','play'].forEach(eventName=>persistentAudio.addEventListener(eventName,updateMusicTonearm));
+function setMusicPlaybackUI(entryId,playing){
+ document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));
+ const card=entryId?document.querySelector('.item[data-entry-id="'+entryId+'"] .music-entry'):null;
+ if(card&&playing)card.classList.add('is-playing');
+ document.querySelectorAll('[data-play-entry]').forEach(button=>{
+  const active=button.dataset.playEntry===entryId&&playing;
+  const label=button.querySelector('.music-card-play-label');
+  if(label)label.textContent=active?'Playing':'Play';
+  button.setAttribute('aria-label',(active?'Playing ':'Play ')+(button.dataset.trackTitle||'audio track'));
+  button.setAttribute('aria-pressed',active?'true':'false');
+ });
+ const viewerButton=$('viewerPlay');
+ if(viewerButton){
+  const active=$('entryViewer').dataset.entryId===entryId&&playing;
+  viewerButton.textContent=active?'Playing':'Play track ↗';
+  viewerButton.setAttribute('aria-pressed',active?'true':'false');
+ }
+}
 async function startAudio(entry){
  const audio=$('persistentAudio'),url=audioUrl(entry.audio_path);
+ if(!entry.audio_path){console.warn('This music entry has no audio file.');return}
  if(audio.dataset.entryId!==entry.id){
   audio.pause();
-  document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));
-  audio.src=url;audio.dataset.entryId=entry.id;
+  setMusicPlaybackUI('',false);
+  audio.dataset.entryId=entry.id;
   $('playerTrackTitle').textContent=entry.title||'Untitled track';
-  $('persistentPlayer').hidden=false;audio.load();
+  $('persistentPlayer').hidden=false;
+  audio.src=url;
+  audio.load();
   const arm=document.querySelector('.item[data-entry-id="'+entry.id+'"] .music-tonearm');
   if(arm)arm.style.setProperty('--tonearm-angle','-62deg');
  }else $('persistentPlayer').hidden=false;
- try{
-  await audio.play();
-  document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));
-  const card=document.querySelector('.item[data-entry-id="'+entry.id+'"] .music-entry');
-  if(card)card.classList.add('is-playing');
-  updateMusicTonearm();
- }catch(error){
-  document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));
-  console.error(error);alert('Playback could not start. Use the player controls to try again.');
- }
+ try{await audio.play()}
+ catch(error){setMusicPlaybackUI(entry.id,false);console.error('Audio playback failed:',error)}
 }
-$('persistentAudio').addEventListener('pause',()=>document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing')));
-$('persistentAudio').addEventListener('ended',()=>{
- document.querySelectorAll('.music-entry.is-playing').forEach(card=>card.classList.remove('is-playing'));
- const id=$('persistentAudio').dataset.entryId;
+async function toggleAudio(entry){
+ const audio=$('persistentAudio');
+ if(audio.dataset.entryId===entry.id&&!audio.paused&&!audio.ended){audio.pause();return}
+ await startAudio(entry);
+}
+persistentAudio.addEventListener('playing',()=>{setMusicPlaybackUI(persistentAudio.dataset.entryId,true);updateMusicTonearm()});
+persistentAudio.addEventListener('pause',()=>setMusicPlaybackUI(persistentAudio.dataset.entryId,false));
+persistentAudio.addEventListener('waiting',()=>setMusicPlaybackUI(persistentAudio.dataset.entryId,false));
+persistentAudio.addEventListener('ended',()=>{
+ const id=persistentAudio.dataset.entryId;
+ setMusicPlaybackUI(id,false);
  const arm=id?document.querySelector('.item[data-entry-id="'+id+'"] .music-tonearm'):null;
  if(arm)arm.style.setProperty('--tonearm-angle','-62deg');
 });
 function openEntryViewer(entry){
+ $('entryViewer').dataset.entryId=entry.id;
  $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTE / READING VIEW';
- $('viewerContent').innerHTML=entry.kind==='music'?'<h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay">Play track ↗</button>':'<h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div>';
+ $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button>':'<h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join(' · ');
  $('entryViewer').showModal();
- if(entry.kind==='music')$('viewerPlay').onclick=()=>startAudio(entry);
+ if(entry.kind==='music')$('viewerPlay').onclick=()=>toggleAudio(entry);
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
