@@ -170,7 +170,30 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 @keyframes about-dim{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.about-dialog[open],.about-dialog::backdrop{animation:none!important}#aboutBtn,.about-content .close{transition:none}}
 @media(max-width:650px){.about-content{padding:24px}.about-overline{margin-bottom:25px}.about-rule{margin:23px 0 20px}.about-detail{margin-bottom:18px}}
-</style>
+
+/* Fine motion: quiet, consistent, and quick to settle */
+:root{--motion-ease:cubic-bezier(.22,.68,0,1)}
+a,button,.tab,.search,.itemtools button{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:1px solid #77756e;outline-offset:3px}
+.tab:after{transform:scaleX(0);transform-origin:left;transition:transform 260ms var(--motion-ease)}
+.tab.active:after{transform:scaleX(1)}
+.item{transition:opacity 420ms ease,transform 560ms var(--motion-ease)}
+.item img{opacity:0;transition:opacity 380ms ease,transform 700ms var(--motion-ease),filter 500ms ease}
+.item img.image-loaded{opacity:1}
+.item:hover img{transform:scale(1.008)}
+.item:active{transform:translateY(1px)}
+.about-dialog{transition:opacity 240ms ease,transform 280ms var(--motion-ease),display 240ms allow-discrete,overlay 240ms allow-discrete}
+.about-dialog[open]{opacity:1;transform:translateY(0)}
+@starting-style{.about-dialog[open]{opacity:0;transform:translateY(8px)}}
+.about-dialog::backdrop{transition:background-color 240ms ease,backdrop-filter 240ms ease}
+.owner-access-form .field{margin:14px 0}
+.owner-access-form .modalfoot{margin-top:12px}
+.owner-access-form .primary:disabled{opacity:.55;cursor:default;transform:none}
+@media(prefers-reduced-motion:reduce){
+ .item,.item img,.tab:after,.about-dialog,.about-dialog::backdrop{transition:none!important;animation:none!important}
+ .item{opacity:1;transform:none}
+ .item img{opacity:1}
+}</style>
 </head>
 <body>
 <div id="reading-progress" aria-hidden="true"></div>
@@ -179,10 +202,10 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 
 <nav class="toolbar"><div class="tabs" role="tablist"><button class="tab active" data-filter="images">Images</button><button class="tab" data-filter="notes">Notes</button><button class="tab" data-filter="all">All</button></div><div class="actions"><button class="textbtn" id="sortBtn">Newest first ↕</button><button class="add" id="addBtn" hidden>＋ Add to archive</button></div></nav>
 <main><p class="month" id="count">YOUR COLLECTION</p><section class="grid" id="grid" aria-live="polite"></section></main>
-<footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span><span class="owner-access"><button class="textbtn" id="loginBtn">Owner</button><button class="textbtn" id="logoutBtn" hidden>Sign out</button></span></footer>
+<footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
-<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline">COWW-E <span> / </span> ARCHIVE NOTE</div><div class="modalhead"><h2>A little about this place</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A collection of images and notes.</p><div class="about-rule"></div><div class="about-detail"><span>About the archive</span><p>Images and notes are added by the owner. Published entries are visible to everyone.</p></div></div></dialog>
-<dialog id="loginDialog"><form method="dialog" class="modal" id="loginForm"><div class="modalhead"><h2>Sign in</h2><button type="button" class="close" id="closeLogin">×</button></div><label class="field"><span>Email address</span><input id="loginEmail" type="email" autocomplete="email" required placeholder="Email address"></label><div class="modalfoot"><span class="hint" id="loginHint">Sign-in link will be sent to your email</span><button class="primary" type="submit">Send sign-in link</button></div></form></dialog><dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/*"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
+<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline">COWW-E <span> / </span> ARCHIVE NOTE</div><div class="modalhead"><h2>A little about this place</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A collection of images and notes.</p><div class="about-rule"></div><div class="about-detail"><span>About the archive</span><p>Images and notes are added by the owner. Published entries are visible to everyone.</p></div><div class="about-rule"></div><div class="about-detail"><span>Owner access</span><p id="ownerStatus">Sign in to manage the archive.</p></div><form id="ownerAccessForm" class="owner-access-form"><label class="field"><span>Email address</span><input id="loginEmail" type="email" autocomplete="email" required placeholder="Email address"></label><div class="modalfoot"><span class="hint" id="loginHint">A sign-in link will be sent to your email.</span><button class="primary" id="ownerSignIn" type="submit">Sign in</button><button class="textbtn" id="logoutBtn" type="button" hidden>Sign out</button></div></form></div></dialog>
+<dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/*"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
@@ -210,7 +233,7 @@ function toggleKind(){const image=$('kind').value==='image';$('fileField').hidde
 async function checkOwner(session){
  currentUser=session?.user||null;owner=false;
  if(currentUser){const {data,error}=await client.rpc('archive_owner_status');owner=!error&&data===true}
- $('addBtn').hidden=!owner;$('loginBtn').hidden=owner;$('logoutBtn').hidden=!owner;
+ $('addBtn').hidden=!owner;$('ownerStatus').textContent=owner?'Owner access is active.':'Sign in to manage the archive.';$('ownerAccessForm').hidden=owner;$('logoutBtn').hidden=!owner;
 }
 async function refreshSession(){const {data}=await client.auth.getSession();await checkOwner(data.session);await load()}
 $('kind').onchange=toggleKind;$('addBtn').onclick=()=>modal();$('closeModal').onclick=()=>$('editor').close();$('search').oninput=render;
@@ -231,16 +254,14 @@ $('entryForm').onsubmit=async ev=>{
  }catch(error){console.error(error);alert('Could not save this entry: '+error.message)}
 };
 $('aboutBtn').onclick=()=> $('aboutDialog').showModal();$('closeAbout').onclick=()=> $('aboutDialog').close();$('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))$('aboutDialog').close()});
-$('loginBtn').onclick=()=>{$('loginHint').textContent='Sign-in link will be sent to your email';$('loginForm').querySelector('button[type=submit]').disabled=false;$('loginDialog').showModal()};
-$('closeLogin').onclick=()=>$('loginDialog').close();
-$('loginForm').onsubmit=async ev=>{ev.preventDefault();const email=$('loginEmail').value.trim().toLowerCase();$('loginHint').textContent='Sending…';const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:true}});$('loginHint').textContent=error?error.message:'Check your inbox for the sign-in link';if(!error)$('loginForm').querySelector('button[type=submit]').disabled=true};
+$('ownerAccessForm').onsubmit=async ev=>{ev.preventDefault();const email=$('loginEmail').value.trim().toLowerCase();$('loginHint').textContent='Sending…';$('ownerSignIn').disabled=true;const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:true}});$('loginHint').textContent=error?error.message:'Check your inbox for the sign-in link';$('ownerSignIn').disabled=!error};
 $('logoutBtn').onclick=async()=>{await client.auth.signOut();await refreshSession()};
 client.auth.onAuthStateChange(()=>{setTimeout(refreshSession,0)});
 const progress=$('reading-progress');let ticking=false;
 function pageMotion(){const max=document.documentElement.scrollHeight-innerHeight;progress.style.width=(max>0?(scrollY/max)*100:0)+'%';document.body.style.setProperty('--ambient-y',(-scrollY*.055)+'px');ticking=false}
 addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(pageMotion);ticking=true}},{passive:true});pageMotion();
 const revealObserver=new IntersectionObserver((records,observer)=>{records.forEach(record=>{if(record.isIntersecting){record.target.classList.add('is-visible');observer.unobserve(record.target)}})},{rootMargin:'0px 0px -7% 0px',threshold:.04});
-function observeItems(){document.querySelectorAll('.item:not(.is-visible)').forEach(item=>revealObserver.observe(item))}
+function observeItems(){document.querySelectorAll('.item:not(.is-visible)').forEach(item=>revealObserver.observe(item));document.querySelectorAll('.item img').forEach(img=>{const ready=()=>img.classList.add('image-loaded');if(img.complete&&img.naturalWidth)ready();else{img.addEventListener('load',ready,{once:true});img.addEventListener('error',ready,{once:true})}})}
 refreshSession();
 </script>
 </body></html>
