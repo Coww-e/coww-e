@@ -452,12 +452,18 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 @keyframes about-safe-backdrop-out{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop{animation:none!important}}
 
+
+/* Wordmark alternation: restrained fade and lift */
+#brandTitle{display:inline-block;transition:opacity .32s ease,transform .32s cubic-bezier(.2,.7,.2,1),filter .32s ease;transform-origin:left center}
+#brandTitle.is-changing{opacity:0;transform:translateY(5px);filter:blur(3px)}
+@media(prefers-reduced-motion:reduce){#brandTitle{transition:none!important}#brandTitle.is-changing{filter:none}}
+
 </style>
 </head>
 <body>
 <div id="reading-progress" aria-hidden="true"></div>
 <div class="shell">
-<header class="top"><div class="brand-lockup"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><div class="brand">Archive<small>COLLECTED THOUGHTS & IMAGES</small></div></div><div class="topright"><input id="search" class="search" placeholder="Search" aria-label="Search archive"><button class="iconbtn" id="aboutBtn" aria-label="About this archive">About</button></div></header>
+<header class="top"><div class="brand-lockup"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><div class="brand"><span id="brandTitle">Archive</span><small>COLLECTED THOUGHTS & IMAGES</small></div></div><div class="topright"><input id="search" class="search" placeholder="Search" aria-label="Search archive"><button class="iconbtn" id="aboutBtn" aria-label="About this archive">About</button></div></header>
 <div class="archive-stage-space" aria-hidden="true"></div>
 <nav class="toolbar"><div class="tabs" role="tablist"><button class="tab active" data-filter="images">Images</button><button class="tab" data-filter="notes">Notes</button><button class="tab" data-filter="all">All</button></div><div class="actions"><button class="textbtn" id="sortBtn">Newest first ↕</button><button class="add" id="addBtn" hidden>＋ Add to archive</button></div></nav>
 <main><p class="month" id="count">YOUR COLLECTION</p><section class="grid" id="grid" aria-live="polite"></section></main>
@@ -484,7 +490,19 @@ const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj';
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let entries=[],filter='images',newest=true,owner=false,currentUser=null;
+
 const $=id=>document.getElementById(id);
+let brandShowsJaye=false;
+setInterval(()=>{
+ const title=$('brandTitle');
+ if(!title||document.hidden||document.querySelector('dialog[open]'))return;
+ title.classList.add('is-changing');
+ setTimeout(()=>{
+  brandShowsJaye=!brandShowsJaye;
+  title.textContent=brandShowsJaye?'Jaye':'Archive';
+  title.classList.remove('is-changing');
+ },180);
+},7000);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=t=>new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'}).format(new Date(t));
 function imageUrl(path){return path?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:''}
