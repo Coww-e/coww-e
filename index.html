@@ -766,6 +766,57 @@ body:before{background:none!important}
  .note-card-open:hover{transform:none}
 }
 
+
+/* Smartphone-style reading page, scoped only to note popups */
+.entry-viewer.note-view .viewer-inner{
+ background:#FFFFFF!important;
+ color:#171717!important;
+}
+.entry-viewer.note-view .viewer-head{
+ color:#777777!important;
+ border-bottom:1px solid #ECECEC;
+ font:600 10px/1.2 var(--sans);
+ letter-spacing:1.2px;
+}
+.entry-viewer.note-view .viewer-note-page{
+ width:100%;
+ min-width:0;
+}
+.entry-viewer.note-view .viewer-note-date{
+ margin:25px 0 12px;
+ color:#999999;
+ text-align:center;
+ font:500 10px/1.4 var(--sans);
+ letter-spacing:.55px;
+ text-transform:uppercase;
+}
+.entry-viewer.note-view .viewer-title{
+ margin:0 0 17px;
+ color:#171717!important;
+ font:650 clamp(25px,4.6vw,32px)/1.2 var(--sans);
+ letter-spacing:-1.05px;
+ overflow-wrap:anywhere;
+}
+.entry-viewer.note-view .viewer-note-body{
+ min-height:90px;
+ color:#303030!important;
+ font:400 15px/1.78 var(--sans);
+ letter-spacing:.02px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.entry-viewer.note-view .viewer-foot{
+ color:#888888;
+ border-top:1px solid #EEEEEE;
+ font:10px/1.5 var(--sans);
+ letter-spacing:.15px;
+}
+@media(max-width:480px){
+ .entry-viewer.note-view .viewer-note-date{margin-top:21px}
+ .entry-viewer.note-view .viewer-title{font-size:27px;line-height:1.22}
+ .entry-viewer.note-view .viewer-note-body{font-size:15px;line-height:1.75}
+}
+
 </style>
 </head>
 <body>
@@ -1072,8 +1123,9 @@ persistentAudio.addEventListener('ended',()=>{
 function openEntryViewer(entry){
  $('entryViewer').dataset.entryId=entry.id;
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
- $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTE / READING VIEW';
- $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button></div><div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div></div>':'<h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div>';
+ $('entryViewer').classList.toggle('note-view',entry.kind==='note');
+ $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTES';
+ $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button></div><div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div></div>':'<article class="viewer-note-page"><div class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div></article>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join(' · ');
  $('entryViewer').showModal();
  if(entry.kind==='music'){
