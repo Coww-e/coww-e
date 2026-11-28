@@ -517,10 +517,9 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .about-art .owner-access-form .about-signin{font-size:12px}
 /* The popup already says what signing in is for */
 #clerkSignIn .cl-signIn-start .cl-header{display:none}
-/* Requested archive interactions: measured tab blur, restrained transitions, and image crossfade viewer */
-.grid{transition:opacity 220ms ease,filter 220ms ease,transform 220ms var(--motion-ease)}
-.grid.is-filter-transitioning{opacity:0;filter:blur(1.5px);transform:translateY(5px)}
-.grid.image-tab-blur{filter:blur(5px);transition:filter 320ms ease}
+/* Archive interactions: clear tab transitions and image crossfade viewer */
+.grid{transition:opacity 220ms ease,transform 220ms var(--motion-ease)}
+.grid.is-filter-transitioning{opacity:0;transform:translateY(5px)}
 .tab{transition:color 180ms ease,transform 180ms ease}
 .tab:active{transform:translateY(0) scale(.97)}
 .tab:focus-visible{outline:1px solid #77756e;outline-offset:5px}
@@ -535,7 +534,50 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .image-viewer-close{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(17px,env(safe-area-inset-right));width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:transparent;color:#fff;font:300 23px/1 var(--sans);display:grid;place-items:center;transition:background 180ms ease,border-color 180ms ease}
 .image-viewer-close:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.7)}
 @media(max-width:650px){.image-viewer{padding:48px 14px 30px}.image-viewer-close{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}}
-@media(prefers-reduced-motion:reduce){.grid,.image-viewer,.image-viewer-photo,.tab{transition:none!important}.grid.is-filter-transitioning{opacity:1;filter:none;transform:none}.grid.image-tab-blur{filter:none}}
+@media(prefers-reduced-motion:reduce){.grid,.image-viewer,.image-viewer-photo,.tab{transition:none!important}.grid.is-filter-transitioning{opacity:1;transform:none}}
+
+/* Independent scroll reveal: each archive tile arrives as it enters view */
+.item{
+ opacity:0;
+ transform:translate3d(0,16px,0);
+ clip-path:inset(0 0 8% 0);
+ transition:
+  opacity 1.15s var(--motion-ease) var(--reveal-delay,0ms),
+  transform 1.5s var(--motion-ease) var(--reveal-delay,0ms),
+  clip-path 1.25s var(--motion-ease) var(--reveal-delay,0ms);
+ will-change:opacity,transform,clip-path;
+}
+.item.is-visible{opacity:1;transform:translate3d(0,0,0);clip-path:inset(0)}
+.item img.archive-image{
+ opacity:0;
+ transform:none!important;
+ filter:saturate(.82) brightness(.97);
+ transition:opacity .95s ease,filter 1.15s ease;
+}
+.item.is-visible img.archive-image.image-loaded{opacity:1;filter:saturate(1) brightness(1)}
+.item:hover img.archive-image{transform:none!important}
+.item:active{transform:none}
+.grid.is-filter-transitioning{filter:none!important}
+.grid.image-tab-blur{filter:none!important}
+
+/* Independent focus mode: selected image stays clear; the rest gently recede */
+.grid .archive-image{transition:opacity .55s ease,filter .7s ease}
+.grid.image-focus-mode .item:not(.is-focus-target) img.archive-image{
+ opacity:.34!important;
+ filter:saturate(.32) brightness(.82)!important;
+}
+.grid.image-focus-mode .item.is-focus-target img.archive-image{
+ opacity:1!important;
+ filter:none!important;
+ outline:1px solid rgba(32,32,29,.5);
+ outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ .item{opacity:1;transform:none;clip-path:none;transition:none;will-change:auto}
+ .item img.archive-image{opacity:1;filter:none;transition:none}
+ .grid.image-focus-mode .item:not(.is-focus-target) img.archive-image{opacity:.34!important;filter:saturate(.32) brightness(.82)!important}
+ .grid.image-focus-mode .item.is-focus-target img.archive-image{opacity:1!important;filter:none!important}
+}
 </style>
 </head>
 <body>
@@ -595,10 +637,35 @@ async function load(){
  if(error){console.error(error);$('count').textContent='ARCHIVE UNAVAILABLE';return}
  $('count').textContent='ENTRIES';entries=data||[];render();
 }
+let focusedImageId=null;
+function applyImageFocus(){
+ const grid=$('grid');
+ const active=Boolean(focusedImageId);
+ grid.classList.toggle('image-focus-mode',active);
+ grid.querySelectorAll('.item').forEach(item=>{
+  const selected=active&&item.dataset.entryId===focusedImageId;
+  item.classList.toggle('is-focus-target',selected);
+  const image=item.querySelector('.archive-image');
+  if(image)image.setAttribute('aria-pressed',selected?'true':'false');
+ });
+}
+function setImageFocus(image){
+ const item=image?.closest('.item');
+ if(!item?.dataset.entryId)return;
+ focusedImageId=item.dataset.entryId;
+ applyImageFocus();
+}
+function clearImageFocus(){
+ if(!focusedImageId)return;
+ focusedImageId=null;
+ applyImageFocus();
+}
 function render(){
  const q=$('search').value.toLowerCase();
  const list=filter==='music'?[]:entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':e.kind==='image'))&&[e.title,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
- $('grid').innerHTML=filter==='music'?'<div class="empty">Music, when ready.<span>Only tracks cleared for sharing will be published here.</span></div>':list.length?list.map(e=>'<article class="item" tabindex="0">'+(e.kind==='image'?'<img class="archive-image" loading="lazy" role="button" tabindex="0" data-view-src="'+safe(imageUrl(e.image_path))+'" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Open image: '+safe(e.title||'Archived image')+'">':'<div class="note"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><div class="note-body">'+safe(e.body||'')+'</div></div>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created_at)+'</span></div>'+(owner?'<div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div>':'')+'</article>').join(''):'<div class="empty">No entries yet.</div>';
+ $('grid').innerHTML=filter==='music'?'<div class="empty">Music, when ready.<span>Only tracks cleared for sharing will be published here.</span></div>':list.length?list.map(e=>'<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'">'+(e.kind==='image'?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-view-src="'+safe(imageUrl(e.image_path))+'" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Open image: '+safe(e.title||'Archived image')+'">':'<div class="note"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><div class="note-body">'+safe(e.body||'')+'</div></div>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created_at)+'</span></div>'+(owner?'<div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div>':'')+'</article>').join(''):'<div class="empty">No entries yet.</div>';
+ if(focusedImageId&&!Array.from($('grid').querySelectorAll('.item')).some(item=>item.dataset.entryId===focusedImageId))focusedImageId=null;
+ applyImageFocus();
  observeItems();
 }
 let imageViewerCloseTimer=null;
@@ -671,35 +738,65 @@ async function checkOwner(user){
 }
 async function refreshSession(){await checkOwner(window.Clerk?.user||null);await load()}
 $('kind').onchange=toggleKind;$('addBtn').onclick=()=>modal();$('closeModal').onclick=()=>$('editor').close();$('search').oninput=render;
-let filterTransitionTimer=null,imageBlurTimer=null;
+let filterTransitionTimer=null;
 function setActiveTab(button){document.querySelectorAll('.tab').forEach(x=>{const selected=x===button;x.classList.toggle('active',selected);x.setAttribute('aria-selected',selected?'true':'false')})}
-function triggerImageTabBlur(){
- const grid=$('grid');
- clearTimeout(imageBlurTimer);
- grid.classList.remove('image-tab-blur');
- if(filter!=='images'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- void grid.offsetWidth;
- grid.classList.add('image-tab-blur');
- imageBlurTimer=setTimeout(()=>{grid.classList.remove('image-tab-blur');imageBlurTimer=null},2000);
-}
 function switchArchiveTab(button){
  const nextFilter=button.dataset.filter,grid=$('grid');
  setActiveTab(button);
  clearTimeout(filterTransitionTimer);
- clearTimeout(imageBlurTimer);
- grid.classList.remove('image-tab-blur');
- if(nextFilter===filter){grid.classList.remove('is-filter-transitioning');if(nextFilter==='images')triggerImageTabBlur();return}
+ if(nextFilter===filter){grid.classList.remove('is-filter-transitioning');return}
  grid.classList.add('is-filter-transitioning');
  filterTransitionTimer=setTimeout(()=>{
   filter=nextFilter;
   render();
-  if(filter==='images')triggerImageTabBlur();
   requestAnimationFrame(()=>requestAnimationFrame(()=>grid.classList.remove('is-filter-transitioning')));
  },150);
 }
 document.querySelectorAll('.tab').forEach(b=>{b.setAttribute('aria-selected',b.classList.contains('active')?'true':'false');b.onclick=()=>switchArchiveTab(b)});
 $('sortBtn').onclick=()=>{newest=!newest;$('sortBtn').textContent=newest?'Newest first ↕':'Oldest first ↕';load()};
-$('grid').onclick=async ev=>{const image=ev.target.closest('img[data-view-src]');if(image){openImageViewer(image.dataset.viewSrc,image.alt,image);return}if(!owner)return;const edit=ev.target.dataset.edit,del=ev.target.dataset.del;if(edit){const e=entries.find(x=>x.id===edit);modal(e)}if(del&&confirm('Remove this entry from your archive?')){const e=entries.find(x=>x.id===del);const {error}=await client.from('archive_entries').delete().eq('id',del);if(error){alert('Could not delete this entry: '+error.message);return}if(e?.image_path){const cleanup=await client.storage.from('archive-media').remove([e.image_path]);if(cleanup.error)console.warn('Entry deleted, but its image file could not be cleaned up:',cleanup.error)}await load()}};
+let imageHoldTimer=null,imageHoldTarget=null,suppressImageClickUntil=0;
+function cancelImageHold(){
+ if(imageHoldTimer!==null){clearTimeout(imageHoldTimer);imageHoldTimer=null}
+ imageHoldTarget=null;
+}
+$('grid').addEventListener('pointerdown',ev=>{
+ const image=ev.target.closest('img[data-view-src]');
+ if(!image||ev.button!==0||ev.isPrimary===false)return;
+ cancelImageHold();
+ imageHoldTarget=image;
+ imageHoldTimer=setTimeout(()=>{
+  if(imageHoldTarget?.isConnected){
+   setImageFocus(imageHoldTarget);
+   suppressImageClickUntil=Date.now()+900;
+  }
+  imageHoldTimer=null;
+ },2000);
+});
+['pointerup','pointercancel','pointerleave'].forEach(type=>$('grid').addEventListener(type,cancelImageHold,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelImageHold()});
+$('grid').onclick=async ev=>{
+ const image=ev.target.closest('img[data-view-src]');
+ if(image){
+  if(Date.now()<suppressImageClickUntil){ev.preventDefault();return}
+  setImageFocus(image);
+  openImageViewer(image.dataset.viewSrc,image.alt,image);
+  return;
+ }
+ if(!ev.target.closest('[data-edit],[data-del]'))clearImageFocus();
+ if(!owner)return;
+ const edit=ev.target.dataset.edit,del=ev.target.dataset.del;
+ if(edit){const e=entries.find(x=>x.id===edit);modal(e)}
+ if(del&&confirm('Remove this entry from your archive?')){
+  const e=entries.find(x=>x.id===del);
+  const {error}=await client.from('archive_entries').delete().eq('id',del);
+  if(error){alert('Could not delete this entry: '+error.message);return}
+  if(e?.image_path){
+   const cleanup=await client.storage.from('archive-media').remove([e.image_path]);
+   if(cleanup.error)console.warn('Entry deleted, but its image file could not be cleaned up:',cleanup.error)
+  }
+  await load();
+ }
+};
 $('grid').addEventListener('keydown',ev=>{const image=ev.target.closest('img[data-view-src]');if(image&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openImageViewer(image.dataset.viewSrc,image.alt,image)}});
 const MAX_IMAGE_BYTES=10*1024*1024;
 const ALLOWED_IMAGE_TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif']);
@@ -794,7 +891,7 @@ const progress=$('reading-progress');let ticking=false;
 function pageMotion(){const max=document.documentElement.scrollHeight-innerHeight;progress.style.width=(max>0?(scrollY/max)*100:0)+'%';document.body.style.setProperty('--ambient-y',(-scrollY*.055)+'px');ticking=false}
 addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(pageMotion);ticking=true}},{passive:true});pageMotion();
 const revealObserver=new IntersectionObserver((records,observer)=>{records.forEach(record=>{if(record.isIntersecting){record.target.classList.add('is-visible');observer.unobserve(record.target)}})},{rootMargin:'0px 0px -7% 0px',threshold:.04});
-function observeItems(){document.querySelectorAll('.item:not(.is-visible)').forEach(item=>revealObserver.observe(item));document.querySelectorAll('.item img').forEach(img=>{const ready=()=>img.classList.add('image-loaded');if(img.complete&&img.naturalWidth)ready();else{img.addEventListener('load',ready,{once:true});img.addEventListener('error',ready,{once:true})}})}
+function observeItems(){document.querySelectorAll('.item:not(.is-visible)').forEach((item,index)=>{item.style.setProperty('--reveal-delay',Math.min(index,4)*65+'ms');revealObserver.observe(item)});document.querySelectorAll('.item img').forEach(img=>{const ready=()=>img.classList.add('image-loaded');if(img.complete&&img.naturalWidth)ready();else{img.addEventListener('load',ready,{once:true});img.addEventListener('error',ready,{once:true})}})}
 refreshSession();
 </script>
 </body></html>
