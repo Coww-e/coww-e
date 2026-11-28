@@ -887,6 +887,101 @@ body:before{background:none!important}
  .note-card-open .note-card-hint{margin-top:8px;font-size:8px}
 }
 
+
+/* Final Notes reading view: app-like hierarchy and a finished page */
+.note-card-open .note-card-hint,
+.note-card-open .note-card-hint::before,
+.note-card-open .note-card-hint::after{
+ content:none!important;
+}
+.note-card-open .note-card-hint{
+ display:block;
+ width:max-content;
+ margin-top:8px;
+ font:500 8px/1.2 var(--sans);
+ letter-spacing:.7px;
+ text-transform:uppercase;
+ text-decoration:none!important;
+ color:#77746b;
+}
+.entry-viewer.note-view .viewer-inner{
+ background:#fff!important;
+}
+.entry-viewer.note-view .viewer-head{
+ padding-bottom:14px;
+ color:#777!important;
+ border-bottom:1px solid #ededed;
+ font:600 9px/1.2 var(--sans);
+ letter-spacing:1.25px;
+}
+.entry-viewer.note-view .viewer-note-page{
+ padding:0 1px 4px;
+}
+.entry-viewer.note-view .viewer-note-kicker{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin:22px 0 17px;
+ padding-bottom:11px;
+ border-bottom:1px solid #f0f0f0;
+ color:#999;
+ font:600 8px/1.3 var(--sans);
+ letter-spacing:1.15px;
+}
+.entry-viewer.note-view .viewer-note-date{
+ margin:0;
+ color:#929292;
+ font:500 9px/1.3 var(--sans);
+ letter-spacing:.35px;
+ text-align:right;
+}
+.entry-viewer.note-view .viewer-title{
+ margin:0 0 17px;
+ padding:0;
+ border:0;
+ color:#161616!important;
+ font:650 clamp(25px,4.8vw,33px)/1.17 var(--sans);
+ letter-spacing:-1.1px;
+ overflow-wrap:anywhere;
+}
+.entry-viewer.note-view .viewer-note-body{
+ min-height:145px;
+ padding:0 0 20px;
+ color:#303030!important;
+ font:400 15px/1.88 var(--sans);
+ letter-spacing:.01px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.entry-viewer.note-view .viewer-note-end{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:9px 0 4px;
+ color:#b0b0b0;
+ font:600 8px/1.2 var(--sans);
+ letter-spacing:1.1px;
+}
+.entry-viewer.note-view .viewer-note-end-mark{
+ width:17px;
+ height:1px;
+ background:#c9c9c9;
+}
+.entry-viewer.note-view .viewer-foot{
+ margin-top:15px;
+ padding-top:12px;
+ border-top:1px solid #ededed;
+ color:#8d8d8d;
+ font:9px/1.5 var(--sans);
+ letter-spacing:.3px;
+}
+@media(max-width:480px){
+ .entry-viewer.note-view .viewer-note-kicker{margin-top:18px;margin-bottom:15px}
+ .entry-viewer.note-view .viewer-title{font-size:27px;line-height:1.2}
+ .entry-viewer.note-view .viewer-note-body{min-height:125px;font-size:15px;line-height:1.82}
+}
+
 </style>
 </head>
 <body>
@@ -1195,8 +1290,8 @@ function openEntryViewer(entry){
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
  $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTES';
- $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button></div><div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div></div>':'<article class="viewer-note-page"><div class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div></article>';
- $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join(' · ');
+ $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button></div><div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
+ $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[(entry.body||'').trim().split(/\\s+/).filter(Boolean).length+' WORDS']:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
  $('entryViewer').showModal();
  if(entry.kind==='music'){
   $('viewerPlay').onclick=()=>toggleAudio(entry);
