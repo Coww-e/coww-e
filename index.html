@@ -599,7 +599,7 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 /* Playback-linked tonearm: the stylus sweeps gradually toward the record centre. */
 .music-vinyl-stage{width:58px;height:58px;flex:0 0 58px;display:block;position:relative;isolation:isolate}
 .music-vinyl-stage .music-vinyl{position:absolute;inset:0;flex:none}
-.music-tonearm{position:absolute;z-index:5;width:32px;height:2px;right:-1px;top:6px;transform:rotate(var(--tonearm-angle,-62deg));transform-origin:right center;border-radius:3px;background:linear-gradient(90deg,#716e64 0%,#e9e6dc 22%,#999589 52%,#e1ddd2 78%,#77746a 100%);box-shadow:0 1px 1px #0009;pointer-events:none;transition:transform .22s linear}
+.music-tonearm{position:absolute;z-index:5;width:34px;height:2px;right:-1px;top:6px;transform:rotate(var(--tonearm-angle,-62deg));transform-origin:right center;border-radius:3px;background:linear-gradient(90deg,#716e64 0%,#e9e6dc 22%,#999589 52%,#e1ddd2 78%,#77746a 100%);box-shadow:0 1px 1px #0009;pointer-events:none;transition:transform .22s linear}
 .music-tonearm:before{content:"";position:absolute;right:-3px;top:-2.5px;width:7px;height:7px;border:1px solid #a9a596;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f0e5,#77756d 64%,#282823);box-shadow:0 0 0 1px #242420}
 .music-tonearm:after{content:"";position:absolute;left:-3px;top:-2px;width:7px;height:5px;border:1px solid #77746a;border-radius:1px;background:linear-gradient(135deg,#e8e4d8,#716e64);box-shadow:0 1px 1px #0009}
 .music-tonearm-needle{position:absolute;left:-1px;top:2px;width:1px;height:4px;background:#393832;box-shadow:0 0 0 1px #e2ded2;transform:rotate(18deg);transform-origin:top center}
@@ -835,7 +835,7 @@ function updateMusicTonearm(){
  if(!arm)return;
  const duration=audio.duration;
  const progress=Number.isFinite(duration)&&duration>0?Math.max(0,Math.min(1,audio.currentTime/duration)):0;
- arm.style.setProperty('--tonearm-angle',(-62+progress*10)+'deg');
+ arm.style.setProperty('--tonearm-angle',(-62+progress*7)+'deg');
 }
 const persistentAudio=$('persistentAudio');
 ['loadedmetadata','durationchange','timeupdate','seeked','play'].forEach(eventName=>persistentAudio.addEventListener(eventName,updateMusicTonearm));
