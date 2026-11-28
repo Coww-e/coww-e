@@ -442,20 +442,37 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 }
 
 
-/* Safe About motion: one panel animation, immediate readable content */
-.about-art{transition:none!important;will-change:opacity,transform;clip-path:none!important;transform-origin:50% 46%}
-.about-art[open]{animation:about-safe-enter .4s cubic-bezier(.16,1,.3,1) both!important}
-.about-art .about-content>*{animation:none!important;opacity:1!important;transform:none!important}
+/* Jaye About: an editorial paper reveal */
+.about-art{transition:none!important;will-change:clip-path,opacity;clip-path:inset(0);transform:none!important}
+.about-art[open]{animation:about-paper-open .48s cubic-bezier(.76,0,.24,1) both!important}
+.about-art[open]::backdrop{background:rgba(18,18,16,.34);backdrop-filter:blur(7px) saturate(.8);-webkit-backdrop-filter:blur(7px) saturate(.8);animation:about-paper-stage .38s ease-out both!important}
+.about-art .about-content>*{opacity:0;animation:about-paper-type .34s cubic-bezier(.2,.7,.2,1) both!important}
+.about-art[open] .about-heading-row{animation-delay:.12s!important}
+.about-art[open] .about-lead{animation-delay:.17s!important}
+.about-art[open] .about-edition{animation-delay:.21s!important}
+.about-art[open] .about-owner{animation-delay:.25s!important}
+.about-art[open] .about-rights{animation-delay:.29s!important}
 .about-art[open]::after{animation:none!important;opacity:0!important}
-.about-art[open]::backdrop{background:rgba(18,18,16,.30);backdrop-filter:blur(8px) saturate(.82);-webkit-backdrop-filter:blur(8px) saturate(.82);animation:about-safe-backdrop .3s ease-out both!important}
-.about-art.is-closing{animation:about-safe-exit .22s cubic-bezier(.4,0,.8,.35) both!important}
-.about-art.is-closing::backdrop{animation:about-safe-backdrop-out .22s ease-in both!important}
-@keyframes about-safe-enter{from{opacity:0;transform:translateY(12px) scale(.975)}65%{opacity:1;transform:translateY(-1px) scale(1.002)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes about-safe-exit{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(7px) scale(.985)}}
-@keyframes about-safe-backdrop{from{opacity:0}to{opacity:1}}
-@keyframes about-safe-backdrop-out{from{opacity:1}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){.about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop{animation:none!important}}
-
+.about-art.is-closing{animation:about-paper-close .25s cubic-bezier(.7,0,.84,0) both!important}
+.about-art.is-closing::backdrop{animation:about-paper-stage-out .22s ease-in both!important}
+.about-art.is-closing .about-content>*{animation:none!important;opacity:1!important}
+@keyframes about-paper-open{
+ 0%{opacity:0;clip-path:inset(0 49% 0 49%)}
+ 100%{opacity:1;clip-path:inset(0 0 0 0)}
+}
+@keyframes about-paper-close{
+ 0%{opacity:1;clip-path:inset(0 0 0 0)}
+ 100%{opacity:0;clip-path:inset(0 49% 0 49%)}
+}
+@keyframes about-paper-type{
+ from{opacity:0;transform:translateY(5px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@keyframes about-paper-stage{from{opacity:0}to{opacity:1}}
+@keyframes about-paper-stage-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop,.about-art .about-content>*{animation:none!important;opacity:1!important;clip-path:none!important}
+}
 
 /* Wordmark alternation: restrained fade and lift */
 #brandTitle{display:inline-block;transition:opacity .32s ease,transform .32s cubic-bezier(.2,.7,.2,1),filter .32s ease;transform-origin:left center}
@@ -559,7 +576,7 @@ const closeAboutDialog=()=>{
  aboutCloseTimer=setTimeout(()=>{
   if(dialog.open)dialog.close();
   dialog.classList.remove('is-closing');
- },230);
+ },260);
 };
 $('aboutBtn').onclick=()=>{
  const dialog=$('aboutDialog');
