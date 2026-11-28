@@ -690,6 +690,83 @@ body:before{background:none!important}
 .tab{transform-origin:center;-webkit-tap-highlight-color:transparent;transition:font-size .28s cubic-bezier(.2,.75,.25,1),transform .28s cubic-bezier(.2,.75,.25,1),color .2s ease!important}
 .tab.active{font-size:16px!important;font-weight:600!important;transform:translateY(-1px) scale(1.06)!important}
 @media(max-width:650px){.tab.active{font-size:16px!important}}
+
+/* NOTE CARD — editorial paper treatment; geometry intentionally unchanged */
+.note-card-open{
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ border:1px solid #d8d6cd;
+ background-color:#efeee9;
+ background-image:
+  linear-gradient(112deg,rgba(255,255,255,.22),transparent 42%,rgba(112,108,96,.025)),
+  repeating-linear-gradient(0deg,rgba(72,68,58,.012) 0,rgba(72,68,58,.012) 1px,transparent 1px,transparent 4px);
+ color:#20201d;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 1px 0 rgba(40,38,32,.025);
+ transition:background-color .28s ease,border-color .28s ease,box-shadow .28s ease,transform .28s cubic-bezier(.2,.7,.2,1);
+}
+.note-card-open::before{
+ content:"";
+ position:absolute;
+ z-index:-1;
+ top:13px;
+ bottom:13px;
+ left:9px;
+ width:1px;
+ background:linear-gradient(to bottom,transparent,rgba(91,87,76,.22) 12%,rgba(91,87,76,.22) 88%,transparent);
+ pointer-events:none;
+}
+.note-card-open::after{
+ content:"";
+ position:absolute;
+ top:12px;
+ right:12px;
+ width:17px;
+ height:17px;
+ border-top:1px solid rgba(92,88,77,.32);
+ border-right:1px solid rgba(92,88,77,.32);
+ pointer-events:none;
+}
+.note-card-open .note-title{
+ color:#24231f;
+ letter-spacing:-.7px;
+ text-wrap:pretty;
+}
+.note-card-open .note-card-preview{
+ color:#68665e;
+}
+.note-card-open .note-card-hint{
+ width:max-content;
+ color:#55534b;
+ font-family:var(--sans);
+ font-size:9px;
+ font-weight:600;
+ letter-spacing:1.05px;
+ text-transform:uppercase;
+ text-decoration:underline;
+ text-decoration-color:rgba(85,83,75,.38);
+ text-underline-offset:4px;
+ transition:color .2s ease,text-decoration-color .2s ease;
+}
+.note-card-open:hover{
+ background-color:#ebeae4;
+ border-color:#c9c6bc;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 7px 18px rgba(35,33,27,.055);
+ transform:translateY(-2px);
+}
+.note-card-open:hover .note-card-hint{
+ color:#24231f;
+ text-decoration-color:#24231f;
+}
+.note-card-open:focus-visible{
+ outline:1px solid #77746b;
+ outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ .note-card-open,.note-card-open .note-card-hint{transition:none}
+ .note-card-open:hover{transform:none}
+}
+
 </style>
 </head>
 <body>
