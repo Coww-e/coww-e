@@ -281,6 +281,13 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 @keyframes aboutBackdropIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){dialog.about-dialog[open],dialog.about-dialog[open]::backdrop{animation:none}}
 
+
+/* Increase the archive mark's contrast without changing its geometry */
+.brand-mark{border-color:#292925!important}
+.brand-mark:before{border-color:#292925!important;border-width:1.35px}
+.brand-mark i{background:#292925!important;height:1.35px}
+.brand-mark b{background:#292925!important}
+
 </style>
 </head>
 <body>
