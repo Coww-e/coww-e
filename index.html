@@ -170,44 +170,6 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 @keyframes about-dim{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.about-dialog[open],.about-dialog::backdrop{animation:none!important}#aboutBtn,.about-content .close{transition:none}}
 @media(max-width:650px){.about-content{padding:24px}.about-overline{margin-bottom:25px}.about-rule{margin:23px 0 20px}.about-detail{margin-bottom:18px}}
-
-/* Archive gateway */
-.gateway{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:32px;padding:clamp(52px,8vw,92px) 0 clamp(38px,5vw,58px);border-bottom:1px solid var(--line)}
-.gateway-label{display:flex;align-items:center;gap:9px;color:#85837c;font:500 9px/1.4 var(--sans);letter-spacing:1.5px}
-.gateway-dot{width:6px;height:6px;border-radius:50%;background:#85877a}
-.gateway h1{margin:17px 0 12px;font:400 clamp(38px,6vw,64px)/1 var(--sans);letter-spacing:-2.8px;color:var(--ink)}
-.gateway-period{color:#aaa89f}
-.gateway-main>p{margin:0;color:#77756e;font:400 13px/1.7 var(--sans);letter-spacing:-.08px}
-.gateway-side{display:flex;gap:clamp(20px,4vw,48px);padding-bottom:4px}
-.stat{display:flex;flex-direction:column;gap:6px;min-width:42px}
-.stat strong{font:400 23px/1 var(--sans);letter-spacing:-1px;color:#282824;font-variant-numeric:tabular-nums}
-.stat span{font:500 8px/1.3 var(--sans);letter-spacing:1.15px;color:#99978f}
-.toolbar{margin-top:0}
-.collection-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px}
-.collection-head .month{margin:0;font:500 9px/1.4 var(--sans);letter-spacing:1.15px;color:#88867f}
-#viewLabel{color:#aaa89f;font:500 8px/1.4 var(--sans);letter-spacing:1.1px}
-.empty{padding:clamp(35px,6vw,64px) 22px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.22);column-span:all}
-.empty-mark{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #d8d6ce;border-radius:50%;color:#77756e;font:300 21px/1 var(--sans);margin-bottom:22px}
-.empty-title{margin:0 0 8px;color:#292925;font:400 19px/1.3 var(--sans);letter-spacing:-.45px}
-.empty-copy{max-width:330px;margin:0;color:#85837c;font:400 12px/1.7 var(--sans)}
-.empty-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
-.empty-actions button{min-height:39px;padding:0 14px;border:1px solid #d9d7d0;background:transparent;color:#33332e;font:500 11px/1 var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
-.empty-actions button:first-child{background:#22221f;border-color:#22221f;color:#fff}
-.empty-actions button:hover{border-color:#88867e;background:#eeede7;color:#222}
-.empty-actions button:first-child:hover{background:#41413b;color:#fff}
-.empty-actions button:active{transform:scale(.975)}
-.empty-actions button:focus-visible,.tab:focus-visible,.add:focus-visible{outline:1px solid #77756e;outline-offset:3px}
-@media(max-width:650px){
- .gateway{grid-template-columns:1fr;gap:28px;padding:46px 0 30px}
- .gateway h1{font-size:42px;letter-spacing:-1.9px;margin:14px 0 9px}
- .gateway-main>p{font-size:12px}
- .gateway-side{gap:0;justify-content:space-between;border-top:1px solid var(--line);padding-top:17px}
- .stat{flex:1}.stat strong{font-size:20px}.stat span{font-size:8px}
- .toolbar{margin-top:0;padding:14px 0}
- .collection-head{margin-bottom:14px}
- .empty{padding:30px 20px}
- .empty-mark{margin-bottom:18px}
-}
 </style>
 </head>
 <body>
@@ -215,21 +177,8 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 <div class="shell">
 <header class="top"><div class="brand">Archive<small>a personal collection</small></div><div class="topright"><input id="search" class="search" placeholder="Search the archive…" aria-label="Search archive"><button class="iconbtn" id="aboutBtn" aria-label="About this archive">About</button></div></header>
 
-<section class="gateway" aria-label="Archive overview">
-  <div class="gateway-main">
-    <div class="gateway-label"><span class="gateway-dot"></span> PERSONAL ARCHIVE</div>
-    <h1>Your archive<span class="gateway-period">.</span></h1>
-    <p>A considered place for images, notes and things you want to keep.</p>
-  </div>
-  <div class="gateway-side">
-    <div class="stat"><strong id="totalStat">0</strong><span>ITEMS</span></div>
-    <div class="stat"><strong id="imageStat">0</strong><span>IMAGES</span></div>
-    <div class="stat"><strong id="noteStat">0</strong><span>NOTES</span></div>
-  </div>
-</section>
-
-<nav class="toolbar"><div class="tabs" role="tablist" aria-label="Filter entries"><button class="tab" data-filter="images">Images</button><button class="tab" data-filter="notes">Notes</button><button class="tab active" data-filter="all">All</button></div><div class="actions"><button class="textbtn" id="sortBtn">Newest first ↕</button><button class="add" id="addBtn">＋ Add to archive</button></div></nav>
-<main><div class="collection-head"><p class="month" id="count">0 ENTRIES</p><span id="viewLabel">ALL ENTRIES</span></div><section class="grid" id="grid" aria-live="polite"></section></main>
+<nav class="toolbar"><div class="tabs" role="tablist"><button class="tab active" data-filter="images">Images</button><button class="tab" data-filter="notes">Notes</button><button class="tab" data-filter="all">All</button></div><div class="actions"><button class="textbtn" id="sortBtn">Newest first ↕</button><button class="add" id="addBtn">＋ Add to archive</button></div></nav>
+<main><p class="month" id="count">YOUR COLLECTION</p><section class="grid" id="grid" aria-live="polite"></section></main>
 <footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
 <dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline">COWW-E <span> / </span> ARCHIVE NOTE</div><div class="modalhead"><h2>A little about this place</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A home for the things that catch your attention — images, notes, references, words and passing thoughts.</p><div class="about-rule"></div><div class="about-detail"><span>What to keep</span><p>Anything you want to come back to. Add a photograph, leave a note, attach a few words or simply save a detail from the day.</p></div><div class="about-detail"><span>A note on storage</span><p>Your entries stay in this browser on this device. They are not backed up online or shared across devices.</p></div><div class="about-status"><span>THIS VERSION</span><strong>LOCAL STORAGE</strong></div><div class="about-end">COLLECT WHAT MATTERS TO YOU.</div></div></dialog>
@@ -243,14 +192,13 @@ async function put(e){const db=await openDB();return new Promise((res,rej)=>{con
 async function remove(id){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction('entries','readwrite').objectStore('entries').delete(id);r.onsuccess=res;r.onerror=()=>rej(r.error)})}
 function safe(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function date(t){return new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'}).format(new Date(t))}
-async function render(){entries=await all();const q=$('search').value.toLowerCase();let list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':e.kind==='image'))&&[e.title,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));$('count').textContent=list.length+' '+(list.length===1?'ENTRY':'ENTRIES');$('totalStat').textContent=entries.length;$('imageStat').textContent=entries.filter(e=>e.kind==='image').length;$('noteStat').textContent=entries.filter(e=>e.kind==='note').length;$('viewLabel').textContent=filter==='all'?'ALL ENTRIES':filter.toUpperCase();$('grid').innerHTML=list.length?list.map(e=>'<article class="item" tabindex="0">'+(e.kind==='image'?'<img src="'+e.image+'" alt="'+safe(e.title||'Archived image')+'">':'<div class="note"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><div class="note-body">'+safe(e.body||'')+'</div></div>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created)+'</span></div><div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div></article>').join(''):(q||entries.length?'<div class="empty"><div class="empty-mark">⌕</div><h2 class="empty-title">No matching entries</h2><p class="empty-copy">Try another search or switch to a different view.</p></div>':'<div class="empty"><div class="empty-mark">＋</div><h2 class="empty-title">Start your collection</h2><p class="empty-copy">Save an image or write a note. Your collection will take shape here, one entry at a time.</p><div class="empty-actions"><button type="button" id="emptyAddImage">Add an image</button><button type="button" id="emptyAddNote">Write a note</button></div></div>');}
+async function render(){entries=await all();const q=$('search').value.toLowerCase();let list=entries.filter(e=>(filter==='all'||(filter==='notes'?e.kind==='note':e.kind==='image'))&&[e.title,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));$('count').textContent=list.length+' '+(list.length===1?'ENTRY':'ENTRIES');$('grid').innerHTML=list.length?list.map(e=>'<article class="item" tabindex="0">'+(e.kind==='image'?'<img src="'+e.image+'" alt="'+safe(e.title||'Archived image')+'">':'<div class="note"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><div class="note-body">'+safe(e.body||'')+'</div></div>')+(e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'')+'<div class="itemmeta"><span>'+safe(e.kind.toUpperCase())+(e.tags?.length?' · '+safe(e.tags.join(' / ')):'')+'</span><span>'+date(e.created)+'</span></div><div class="itemtools"><button data-edit="'+e.id+'">Edit</button><button data-del="'+e.id+'">Delete</button></div></article>').join(''):'<div class="empty">Nothing here just yet.<span>Add a note or image to begin your collection.</span></div>'}
 function modal(e){$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('modalTitle').textContent=e?'Edit entry':'Add something';toggleKind();$('editor').showModal()}
-function quickAdd(kind){modal();$('kind').value=kind;toggleKind()}
 function toggleKind(){const image=$('kind').value==='image';$('fileField').hidden=!image;$('bodyField').hidden=image}
 $('kind').onchange=toggleKind;$('addBtn').onclick=()=>modal();$('closeModal').onclick=()=>$('editor').close();$('search').oninput=render;
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()});
 $('sortBtn').onclick=()=>{newest=!newest;$('sortBtn').textContent=newest?'Newest first ↕':'Oldest first ↕';render()};
-$('grid').onclick=async ev=>{if(ev.target.id==='emptyAddImage'){quickAdd('image');return}if(ev.target.id==='emptyAddNote'){quickAdd('note');return}const edit=ev.target.dataset.edit,del=ev.target.dataset.del;if(edit){const e=entries.find(x=>x.id===edit);modal(e)}if(del&&confirm('Remove this entry from your archive?')){await remove(del);render()}};
+$('grid').onclick=async ev=>{const edit=ev.target.dataset.edit,del=ev.target.dataset.del;if(edit){const e=entries.find(x=>x.id===edit);modal(e)}if(del&&confirm('Remove this entry from your archive?')){await remove(del);render()}};
 $('entryForm').onsubmit=async ev=>{ev.preventDefault();const id=$('entryId').value||crypto.randomUUID();const old=entries.find(e=>e.id===id);const kind=$('kind').value;let image=old?.image||'';if(kind==='image'&&$('file').files[0])image=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL($('file').files[0])});if(kind==='image'&&!image){alert('Choose an image first.');return}await put({id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),created:old?.created||Date.now(),updated:Date.now()});$('editor').close();render()};
 $('aboutBtn').onclick=()=> $('aboutDialog').showModal();$('closeAbout').onclick=()=> $('aboutDialog').close();$('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))$('aboutDialog').close()});
 
