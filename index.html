@@ -397,6 +397,46 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
  .about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop{animation:none!important}
 }
 
+
+/* Signature reveal: the panel unfolds from its centre, then catches one soft light */
+.about-art{position:relative;overflow:hidden;transform-origin:50% 48%;will-change:transform,opacity}
+.about-art[open]{animation:about-unfold .72s cubic-bezier(.16,1,.3,1) both}
+.about-art[open]::backdrop{animation:about-stage-in .55s ease-out both}
+.about-art::after{content:"";position:absolute;z-index:5;pointer-events:none;top:-45%;bottom:-45%;left:-48%;width:26%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),rgba(255,255,255,.07),transparent);opacity:0}
+.about-art[open]::after{animation:about-light-pass 1.05s .12s cubic-bezier(.2,.65,.25,1) both}
+.about-art .about-content>*{animation:about-content-arrive .52s both}
+.about-art[open] .about-heading-row{animation-delay:.13s}
+.about-art[open] .about-lead{animation-delay:.2s}
+.about-art[open] .about-edition{animation-delay:.27s}
+.about-art[open] .about-owner{animation-delay:.34s}
+.about-art.is-closing{animation:about-unfold-out .3s cubic-bezier(.55,0,.8,.35) both}
+.about-art.is-closing::after{animation:none}
+.about-art.is-closing .about-content>*{animation:none}
+@keyframes about-unfold{
+ 0%{opacity:0;transform:perspective(900px) translateY(18px) scale(.94) rotateX(5deg);clip-path:inset(0 46% 0 46%)}
+ 58%{opacity:1;clip-path:inset(0 0 0 0)}
+ 78%{transform:perspective(900px) translateY(-2px) scale(1.008) rotateX(0)}
+ 100%{opacity:1;transform:perspective(900px) translateY(0) scale(1) rotateX(0);clip-path:inset(0)}
+}
+@keyframes about-unfold-out{
+ from{opacity:1;transform:translateY(0) scale(1);clip-path:inset(0)}
+ to{opacity:0;transform:translateY(8px) scale(.975);clip-path:inset(0 38% 0 38%)}
+}
+@keyframes about-content-arrive{
+ from{opacity:0;transform:translateY(9px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@keyframes about-light-pass{
+ 0%{left:-48%;opacity:0}
+ 16%{opacity:1}
+ 78%{opacity:.65}
+ 100%{left:125%;opacity:0}
+}
+@keyframes about-stage-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .about-art[open],.about-art.is-closing,.about-art[open]::after,.about-art[open]::backdrop,.about-art .about-content>*{animation:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -478,7 +518,7 @@ const closeAboutDialog=()=>{
  aboutCloseTimer=setTimeout(()=>{
   if(dialog.open)dialog.close();
   dialog.classList.remove('is-closing');
- },220);
+ },300);
 };
 $('aboutBtn').onclick=()=>{
  const dialog=$('aboutDialog');
