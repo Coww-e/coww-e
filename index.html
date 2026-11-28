@@ -624,15 +624,15 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 @media(max-width:650px){#editor .metadata-options{gap:10px 14px}}
 
 /* Compact archive delete confirmation */
-#deleteConfirm{width:min(348px,calc(100% - 36px));padding:0;border:1px solid #d9d8d1;border-radius:3px;background:#f7f6f2;color:#20201d;box-shadow:0 24px 80px rgba(20,20,18,.2);overflow:hidden}
+#deleteConfirm{width:min(313px,calc(100% - 36px));padding:0;border:1px solid #d9d8d1;border-radius:3px;background:#f7f6f2;color:#20201d;box-shadow:0 24px 80px rgba(20,20,18,.2);overflow:hidden}
 #deleteConfirm::backdrop{background:rgba(20,20,18,.34);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-#deleteConfirm .delete-panel{padding:21px 22px 17px}
+#deleteConfirm .delete-panel{padding:19px 20px 15px}
 #deleteConfirm .delete-overline{display:flex;align-items:center;gap:8px;color:#85837b;font:600 8px/1.4 var(--sans);letter-spacing:1.35px;text-transform:uppercase}
 #deleteConfirm .delete-mark{width:15px;height:15px;display:grid;place-items:center;border:1px solid #b9b7ae;color:#57564f;font:11px/1 var(--sans)}
-#deleteConfirm .delete-heading{margin:20px 0 7px;font:500 20px/1.15 var(--sans);letter-spacing:-.7px}
+#deleteConfirm .delete-heading{margin:0 0 6px;font:500 20px/1.15 var(--sans);letter-spacing:-.7px}
 #deleteConfirm .delete-copy{margin:0;color:#77756e;font:400 11px/1.65 var(--sans)}
-#deleteConfirm .delete-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:13px;border-top:1px solid #e5e3dc}
-#deleteConfirm .delete-actions button{min-height:32px;padding:0 12px;border:1px solid #d9d7cf;border-radius:2px;background:transparent;color:#5e5c55;font:500 10px/1 var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#deleteConfirm .delete-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:12px;border-top:1px solid #e5e3dc}
+#deleteConfirm .delete-actions button{min-height:29px;padding:0 11px;border:1px solid #d9d7cf;border-radius:2px;background:transparent;color:#5e5c55;font:500 10px/1 var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
 #deleteConfirm .delete-actions button:hover{background:#eeede7;border-color:#bdbbb2}
 #deleteConfirm .delete-actions button:active{transform:translateY(1px)}
 #deleteConfirm .delete-actions .delete-accept{border-color:#262622;background:#262622;color:#f7f6f2}
@@ -1067,7 +1067,6 @@ refreshSession();
 
 <dialog id="deleteConfirm" aria-labelledby="deleteConfirmTitle" aria-describedby="deleteConfirmCopy">
  <div class="delete-panel">
-  <div class="delete-overline"><span class="delete-mark" aria-hidden="true">−</span> Archive / Remove</div>
   <h2 class="delete-heading" id="deleteConfirmTitle">Delete this entry?</h2>
   <p class="delete-copy" id="deleteConfirmCopy">This will permanently remove the entry and its attached media.</p>
   <div class="delete-actions">
