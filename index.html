@@ -372,6 +372,10 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 .about-art .owner-access-form .textbtn{color:#33332e}
 @media(max-width:420px){.about-art .about-content{padding:23px}.about-heading-row{margin-top:23px}.about-heading-row h2{font-size:46px}.about-art .about-lead{margin:16px 0 24px}.about-edition{grid-template-columns:48px 1fr;gap:13px}.about-art .owner-access-form .hint{max-width:145px}}
 
+
+/* Tighten the heading after removing the decorative labels */
+.about-heading-row{margin-top:0}
+
 </style>
 </head>
 <body>
@@ -384,8 +388,8 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 <footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
 <dialog id="aboutDialog" class="about-dialog about-art" aria-labelledby="aboutTitle"><div class="about-content">
-<div class="about-topline"><span>COLLECTION NOTE</span><span>NO. 01</span></div>
-<div class="about-heading-row"><div><p class="about-kicker">COWW-E / ARCHIVE</p><h2 id="aboutTitle">About</h2></div><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div>
+
+<div class="about-heading-row"><div><h2 id="aboutTitle">About</h2></div><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div>
 <p class="about-lead">A personal archive of images and notes.</p>
 <div class="about-edition">
 <div class="about-edition-index">01</div>
