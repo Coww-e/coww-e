@@ -631,7 +631,7 @@ $('closeAbout').onclick=closeAboutDialog;
 $('aboutDialog').addEventListener('cancel',ev=>{ev.preventDefault();closeAboutDialog()});
 $('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))closeAboutDialog()});
 $('aboutDialog').addEventListener('close',()=>{$('aboutDialog').classList.remove('is-closing')});
-$('ownerAccessForm').onsubmit=async ev=>{ev.preventDefault();const email=$('loginEmail').value.trim().toLowerCase();$('loginHint').textContent='Sending…';$('ownerSignIn').disabled=true;const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:true}});$('loginHint').textContent=error?error.message:'Check your inbox for the sign-in link';$('ownerSignIn').disabled=!error};
+$('ownerAccessForm').onsubmit=async ev=>{ev.preventDefault();const email=$('loginEmail').value.trim().toLowerCase();$('loginHint').textContent='Sending…';$('ownerSignIn').disabled=true;const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:'https://coww-e.vercel.app',shouldCreateUser:true}});$('loginHint').textContent=error?error.message:'Check your inbox for the sign-in link';$('ownerSignIn').disabled=!error};
 $('logoutBtn').onclick=async()=>{await client.auth.signOut();await refreshSession()};
 client.auth.onAuthStateChange(()=>{setTimeout(refreshSession,0)});
 const progress=$('reading-progress');let ticking=false;
