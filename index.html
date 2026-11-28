@@ -524,12 +524,12 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .tab{transition:color 180ms ease,transform 180ms ease}
 .tab:active{transform:translateY(0) scale(.97)}
 .tab:focus-visible{outline:1px solid #77756e;outline-offset:5px}
-.archive-image{cursor:zoom-in}
- .image-viewer{position:fixed;transform:none;box-shadow:none;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:clamp(42px,6vw,76px);border:0;background:rgba(15,15,14,.965);color:#f7f6f2;opacity:0;visibility:hidden;transition:opacity 260ms ease,visibility 260ms ease}
+.archive-image{cursor:pointer}
+ .image-viewer{position:fixed;transform:none;box-shadow:none;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:clamp(42px,6vw,76px);border:0;background:transparent;color:#f7f6f2;opacity:0;visibility:hidden;transition:opacity 260ms ease,visibility 260ms ease}
 .image-viewer[open]{display:grid;place-items:center;opacity:1;visibility:visible}
 .image-viewer.is-closing{opacity:0}
 .image-viewer::backdrop{background:rgba(15,15,14,.965);transition:background 260ms ease}
-.image-viewer-photo{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;opacity:0;transition:opacity 260ms ease;transform:none!important}
+.image-viewer-photo{position:fixed;display:block;max-width:none;max-height:none;width:auto;height:auto;object-fit:cover;opacity:0;transition:opacity 260ms ease;transform:none!important}
 .image-viewer-photo.is-ready{opacity:1}
 .image-viewer.is-closing .image-viewer-photo{opacity:0}
 .image-viewer-close{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(17px,env(safe-area-inset-right));width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:transparent;color:#fff;font:300 23px/1 var(--sans);display:grid;place-items:center;transition:background 180ms ease,border-color 180ms ease}
@@ -602,15 +602,19 @@ function render(){
  observeItems();
 }
 let imageViewerCloseTimer=null;
-function openImageViewer(src,alt){
- if(!src)return;
- const dialog=$('imageViewer'),photo=$('imageViewerPhoto');
+function openImageViewer(src,alt,sourceImage){
+ if(!src||!sourceImage)return;
+ const dialog=$('imageViewer'),photo=$('imageViewerPhoto'),rect=sourceImage.getBoundingClientRect();
  clearTimeout(imageViewerCloseTimer);
  dialog.classList.remove('is-closing');
  photo.classList.remove('is-ready');
  photo.onload=()=>photo.classList.add('is-ready');
  photo.onerror=()=>photo.classList.add('is-ready');
  photo.alt=alt||'Archived image';
+ photo.style.left=rect.left+'px';
+ photo.style.top=rect.top+'px';
+ photo.style.width=rect.width+'px';
+ photo.style.height=rect.height+'px';
  photo.src=src;
  if(!dialog.open)dialog.showModal();
  if(photo.complete&&photo.naturalWidth)photo.classList.add('is-ready');
@@ -623,6 +627,7 @@ function closeImageViewer(){
   if(dialog.open)dialog.close();
   dialog.classList.remove('is-closing');
   $('imageViewerPhoto').removeAttribute('src');
+  $('imageViewerPhoto').removeAttribute('style');
  },260);
 }
 $('closeImageViewer').onclick=closeImageViewer;
@@ -694,8 +699,8 @@ function switchArchiveTab(button){
 }
 document.querySelectorAll('.tab').forEach(b=>{b.setAttribute('aria-selected',b.classList.contains('active')?'true':'false');b.onclick=()=>switchArchiveTab(b)});
 $('sortBtn').onclick=()=>{newest=!newest;$('sortBtn').textContent=newest?'Newest first ↕':'Oldest first ↕';load()};
-$('grid').onclick=async ev=>{const image=ev.target.closest('img[data-view-src]');if(image){openImageViewer(image.dataset.viewSrc,image.alt);return}if(!owner)return;const edit=ev.target.dataset.edit,del=ev.target.dataset.del;if(edit){const e=entries.find(x=>x.id===edit);modal(e)}if(del&&confirm('Remove this entry from your archive?')){const e=entries.find(x=>x.id===del);const {error}=await client.from('archive_entries').delete().eq('id',del);if(error){alert('Could not delete this entry: '+error.message);return}if(e?.image_path){const cleanup=await client.storage.from('archive-media').remove([e.image_path]);if(cleanup.error)console.warn('Entry deleted, but its image file could not be cleaned up:',cleanup.error)}await load()}};
-$('grid').addEventListener('keydown',ev=>{const image=ev.target.closest('img[data-view-src]');if(image&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openImageViewer(image.dataset.viewSrc,image.alt)}});
+$('grid').onclick=async ev=>{const image=ev.target.closest('img[data-view-src]');if(image){openImageViewer(image.dataset.viewSrc,image.alt,image);return}if(!owner)return;const edit=ev.target.dataset.edit,del=ev.target.dataset.del;if(edit){const e=entries.find(x=>x.id===edit);modal(e)}if(del&&confirm('Remove this entry from your archive?')){const e=entries.find(x=>x.id===del);const {error}=await client.from('archive_entries').delete().eq('id',del);if(error){alert('Could not delete this entry: '+error.message);return}if(e?.image_path){const cleanup=await client.storage.from('archive-media').remove([e.image_path]);if(cleanup.error)console.warn('Entry deleted, but its image file could not be cleaned up:',cleanup.error)}await load()}};
+$('grid').addEventListener('keydown',ev=>{const image=ev.target.closest('img[data-view-src]');if(image&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openImageViewer(image.dataset.viewSrc,image.alt,image)}});
 const MAX_IMAGE_BYTES=10*1024*1024;
 const ALLOWED_IMAGE_TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif']);
 function validateImage(file){
