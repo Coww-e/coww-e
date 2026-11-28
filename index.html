@@ -794,23 +794,22 @@ async function uploadImage(file){
 $('entryForm').onsubmit=async ev=>{
  ev.preventDefault();if(!owner||!currentUser){alert('Owner sign-in required');return}
  const id=$('entryId').value||crypto.randomUUID(),old=entries.find(e=>e.id===id),kind=$('kind').value;
- let image_path=old?.image_path||null;
- let newlyUploadedPath=null;
+ let image_path=old?.image_path||null,audio_path=old?.audio_path||null;
+ let newlyUploadedPath=null,newlyUploadedAudioPath=null;
  try{
- const selectedFile=$('file').files[0];
- if(kind==='image'&&selectedFile){validateImage(selectedFile);newlyUploadedPath=await uploadImage(selectedFile);image_path=newlyUploadedPath}
- if(kind==='image'&&!image_path){alert('Choose an image first.');return}
- const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:kind==='image'?image_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),created_at:old?.created_at||new Date().toISOString(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
- const {error}=await client.from('archive_entries').upsert(row);if(error)throw error;
- const previousImagePath=old?.image_path||null;
- const shouldRemovePrevious=previousImagePath&&(kind!=='image'||previousImagePath!==image_path);
- if(shouldRemovePrevious){
-  try{await removeImage(previousImagePath)}
-  catch(cleanupError){console.warn('Entry saved, but the previous image could not be cleaned up:',cleanupError)}
- }
- $('editor').close();await load();
+  const selectedFile=$('file').files[0],selectedAudio=$('audioFile').files[0];
+  if(kind==='image'&&selectedFile){validateImage(selectedFile);newlyUploadedPath=await uploadImage(selectedFile);image_path=newlyUploadedPath}
+  if(kind==='music'&&selectedAudio){validateAudio(selectedAudio);newlyUploadedAudioPath=await uploadAudio(selectedAudio);audio_path=newlyUploadedAudioPath}
+  if(kind==='image'&&!image_path){alert('Choose an image first.');return}
+  if(kind==='music'&&!audio_path){alert('Choose an audio file first.');return}
+  const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:kind==='image'?image_path:null,audio_path:kind==='music'?audio_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),created_at:old?.created_at||new Date().toISOString(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
+  const {error}=await client.from('archive_entries').upsert(row);if(error)throw error;
+  if(old?.image_path&&(kind!=='image'||old.image_path!==image_path)){try{await removeImage(old.image_path)}catch(cleanupError){console.warn('Entry saved, but the previous image could not be cleaned up:',cleanupError)}}
+  if(old?.audio_path&&(kind!=='music'||old.audio_path!==audio_path)){try{await removeAudio(old.audio_path)}catch(cleanupError){console.warn('Entry saved, but the previous audio could not be cleaned up:',cleanupError)}}
+  $('editor').close();await load();
  }catch(error){
   if(newlyUploadedPath){try{await removeImage(newlyUploadedPath)}catch(cleanupError){console.warn('Could not clean up an incomplete image upload:',cleanupError)}}
+  if(newlyUploadedAudioPath){try{await removeAudio(newlyUploadedAudioPath)}catch(cleanupError){console.warn('Could not clean up an incomplete audio upload:',cleanupError)}}
   console.error(error);alert('Could not save this entry: '+error.message)
  }
 };
