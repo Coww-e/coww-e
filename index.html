@@ -645,6 +645,20 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 @keyframes delete-confirm-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#deleteConfirm[open]{animation:none}#deleteConfirm .delete-actions button{transition:none}}
 
+
+/* User-requested pure-white typography in the About panel only */
+#aboutDialog .about-overline,
+#aboutDialog .about-overline span,
+#aboutDialog .modalhead h2,
+#aboutDialog .about-lead,
+#aboutDialog .about-detail > span,
+#aboutDialog .about-detail p,
+#aboutDialog .about-status span,
+#aboutDialog .about-status strong,
+#aboutDialog .about-end,
+#aboutDialog .about-content p,
+#aboutDialog .about-foot{color:#FFFFFF!important}
+
 </style>
 </head>
 <body>
