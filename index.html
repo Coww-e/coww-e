@@ -474,6 +474,17 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
  .about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop,.about-art .about-content>*{animation:none!important;opacity:1!important;clip-path:none!important}
 }
 
+/* Archive wordmark: refined editorial serif and measured hierarchy */
+.brand-lockup{gap:15px}
+.brand{font-family:"Baskerville","Palatino Linotype","Book Antiqua",Georgia,serif;font-size:30px;font-weight:400;line-height:.92;letter-spacing:-1.25px;font-kerning:normal}
+.brand small{margin-top:8px;font-family:var(--sans);font-size:7.5px;font-weight:500;line-height:1.25;letter-spacing:1.65px;color:#aaa89f}
+#brandTitle{display:inline-block;text-rendering:optimizeLegibility}
+@media(max-width:650px){
+ .brand-lockup{gap:12px}
+ .brand{font-size:29px;letter-spacing:-1.2px;line-height:.92}
+ .brand small{margin-top:7px;font-size:7px;letter-spacing:1.35px;white-space:nowrap}
+}
+
 /* Wordmark alternation: restrained fade and lift */
 #brandTitle{display:inline-block;transition:opacity .32s ease,transform .32s cubic-bezier(.2,.7,.2,1),filter .32s ease;transform-origin:left center}
 #brandTitle.is-changing{opacity:0;transform:translateY(5px);filter:blur(3px)}
