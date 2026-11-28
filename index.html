@@ -324,6 +324,21 @@ html,body{max-width:100%;overflow-x:clip}
 }
 @media(prefers-reduced-motion:reduce){.about-header .close,.owner-details summary{transition:none}}
 
+
+/* Expanded owner form uses the full panel width instead of overflowing beside the copy */
+.owner-section{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px 16px}
+.owner-details{max-width:none;min-width:0}
+.owner-details[open]{grid-column:1 / -1;width:100%}
+.owner-access-form{width:100%;max-width:100%}
+.owner-form-footer .hint{max-width:185px}
+.owner-signout{justify-self:end}
+@media(max-width:420px){
+ .owner-section{grid-template-columns:minmax(0,1fr) auto;gap:11px}
+ .owner-details[open]{grid-column:1 / -1}
+ .owner-access-form{width:100%;max-width:100%}
+ .owner-form-footer .hint{max-width:160px}
+}
+
 </style>
 </head>
 <body>
