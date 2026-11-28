@@ -143,6 +143,33 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 .about-status span{color:#929087;font:500 8px/1.4 var(--sans);letter-spacing:1.1px}
 .about-status strong{color:#5d5b55;font:500 9px/1.4 var(--sans);letter-spacing:.55px}
 @media(max-width:650px){.about-content{padding:23px}.about-overline{margin-bottom:26px}.about-rule{margin:22px 0 19px}}
+
+/* About panel: quiet hierarchy and tactile controls */
+#aboutBtn{position:relative;padding:9px 10px;margin:-9px -10px;border-radius:2px;transition:color .18s ease,background .18s ease,transform .18s ease}
+#aboutBtn:hover{background:rgba(32,32,29,.045)}
+#aboutBtn:active{transform:scale(.96);background:rgba(32,32,29,.08)}
+#aboutBtn:focus-visible,#closeAbout:focus-visible{outline:1px solid #77756e;outline-offset:4px}
+.about-dialog{padding:0;border-radius:2px;overflow:auto}
+.about-dialog[open]{animation:about-arrive .28s cubic-bezier(.2,.75,.25,1) both}
+.about-dialog::backdrop{background:rgba(25,25,23,.38);backdrop-filter:blur(3px);animation:about-dim .22s ease both}
+.about-content{padding:clamp(25px,5vw,36px)}
+.about-overline{margin-bottom:28px;font-size:9px;letter-spacing:1.6px}
+.about-content .modalhead{align-items:flex-start;margin-bottom:20px}
+.about-content .modalhead h2{max-width:calc(100% - 42px);font-size:clamp(22px,5vw,25px);font-weight:450;letter-spacing:-.9px}
+.about-content .close{flex:0 0 34px;border-radius:50%;transition:background .18s ease,transform .2s ease}
+.about-content .close:hover{background:#eae9e3}
+.about-content .close:active{transform:scale(.9)}
+.about-content .about-lead{font-size:14px;line-height:1.8;color:#34342f;letter-spacing:-.12px}
+.about-rule{margin:26px 0 22px}
+.about-detail{margin-bottom:21px}
+.about-detail>span{font-size:9px;letter-spacing:1.25px}
+.about-detail p{font-size:12px;line-height:1.8;color:#66645e}
+.about-status{margin-top:27px;padding-top:14px}
+.about-end{margin-top:23px;color:#a09e96;font:500 8px/1.5 var(--sans);letter-spacing:1.25px}
+@keyframes about-arrive{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes about-dim{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.about-dialog[open],.about-dialog::backdrop{animation:none!important}#aboutBtn,.about-content .close{transition:none}}
+@media(max-width:650px){.about-content{padding:24px}.about-overline{margin-bottom:25px}.about-rule{margin:23px 0 20px}.about-detail{margin-bottom:18px}}
 </style>
 </head>
 <body>
@@ -154,7 +181,7 @@ dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
 <main><p class="month" id="count">YOUR COLLECTION</p><section class="grid" id="grid" aria-live="polite"></section></main>
 <footer><span>Made by <a href="https://github.com/Coww-e" target="_blank" rel="noopener noreferrer">@Cvechz</a></span></footer>
 </div>
-<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline">COWW-E <span> / </span> PERSONAL ARCHIVE</div><div class="modalhead"><h2>About this archive</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A personal space to collect images, notes and small things worth holding on to.</p><div class="about-rule"></div><div class="about-detail"><span>What belongs here</span><p>Photographs, saved references, thoughts, words and everyday fragments. No particular order required.</p></div><div class="about-detail"><span>How it is stored</span><p>Entries are saved in this browser on this device. They do not sync to other devices or have cloud backup.</p></div><div class="about-status"><span>STORAGE</span><strong>LOCAL · THIS DEVICE</strong></div></div></dialog>
+<dialog id="aboutDialog" class="about-dialog"><div class="about-content"><div class="about-overline">COWW-E <span> / </span> ARCHIVE NOTE</div><div class="modalhead"><h2>A little about this place</h2><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div><p class="about-lead">A home for the things that catch your attention — images, notes, references, words and passing thoughts.</p><div class="about-rule"></div><div class="about-detail"><span>What to keep</span><p>Anything you want to come back to. Add a photograph, leave a note, attach a few words or simply save a detail from the day.</p></div><div class="about-detail"><span>A note on storage</span><p>Your entries stay in this browser on this device. They are not backed up online or shared across devices.</p></div><div class="about-status"><span>THIS VERSION</span><strong>LOCAL STORAGE</strong></div><div class="about-end">COLLECT WHAT MATTERS TO YOU.</div></div></dialog>
 <dialog id="editor"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/*"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
 <script>
 const DB='coww-archive-v1';let entries=[],filter='all',newest=true;
@@ -173,7 +200,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{filter=b.dataset.fil
 $('sortBtn').onclick=()=>{newest=!newest;$('sortBtn').textContent=newest?'Newest first ↕':'Oldest first ↕';render()};
 $('grid').onclick=async ev=>{const edit=ev.target.dataset.edit,del=ev.target.dataset.del;if(edit){const e=entries.find(x=>x.id===edit);modal(e)}if(del&&confirm('Remove this entry from your archive?')){await remove(del);render()}};
 $('entryForm').onsubmit=async ev=>{ev.preventDefault();const id=$('entryId').value||crypto.randomUUID();const old=entries.find(e=>e.id===id);const kind=$('kind').value;let image=old?.image||'';if(kind==='image'&&$('file').files[0])image=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL($('file').files[0])});if(kind==='image'&&!image){alert('Choose an image first.');return}await put({id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),created:old?.created||Date.now(),updated:Date.now()});$('editor').close();render()};
-$('aboutBtn').onclick=()=> $('aboutDialog').showModal();$('closeAbout').onclick=()=> $('aboutDialog').close();
+$('aboutBtn').onclick=()=> $('aboutDialog').showModal();$('closeAbout').onclick=()=> $('aboutDialog').close();$('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))$('aboutDialog').close()});
 
 /* Small camera-like page movement; content stays grounded and readable. */
 const progress=$('reading-progress');
