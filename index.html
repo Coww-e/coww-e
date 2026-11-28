@@ -679,19 +679,17 @@ body:before{background:none!important}
 
 
 /* Tactile section selection: a restrained text lift and soft archive arrival */
-.tab{transform-origin:center;-webkit-tap-highlight-color:transparent}
-.tab.is-tapped{animation:archive-tab-tap .44s cubic-bezier(.16,1,.3,1) both}
-@keyframes archive-tab-tap{
-  0%{transform:translateY(0) scale(1)}
-  42%{transform:translateY(-2px) scale(1.16)}
-  100%{transform:translateY(-1px) scale(1.035)}
-}
 .grid.is-section-arriving{animation:archive-section-arrive .58s cubic-bezier(.2,.75,.25,1) both}
 @keyframes archive-section-arrive{
   from{opacity:.35;transform:translateY(11px) scale(.992);filter:blur(2px)}
   to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
 }
 @media(prefers-reduced-motion:reduce){.tab.is-tapped,.grid.is-section-arriving{animation:none!important}}
+
+/* Keep the selected section visibly enlarged until another tab is chosen */
+.tab{transform-origin:center;-webkit-tap-highlight-color:transparent;transition:font-size .28s cubic-bezier(.2,.75,.25,1),transform .28s cubic-bezier(.2,.75,.25,1),color .2s ease!important}
+.tab.active{font-size:16px!important;font-weight:600!important;transform:translateY(-1px) scale(1.06)!important}
+@media(max-width:650px){.tab.active{font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -846,10 +844,6 @@ function setActiveTab(button){document.querySelectorAll('.tab').forEach(x=>{cons
 function switchArchiveTab(button){
  const nextFilter=button.dataset.filter,grid=$('grid');
  setActiveTab(button);
- button.classList.remove('is-tapped');
- void button.offsetWidth;
- button.classList.add('is-tapped');
- setTimeout(()=>button.classList.remove('is-tapped'),460);
  clearTimeout(filterTransitionTimer);
  if(nextFilter===filter){grid.classList.remove('is-filter-transitioning');return}
  grid.classList.add('is-filter-transitioning');
