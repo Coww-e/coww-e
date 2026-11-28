@@ -640,12 +640,22 @@ $('aboutDialog').addEventListener('cancel',ev=>{ev.preventDefault();closeAboutDi
 $('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))closeAboutDialog()});
 $('aboutDialog').addEventListener('close',()=>{$('aboutDialog').classList.remove('is-closing')});
 $('logoutBtn').onclick=async()=>{await window.Clerk.signOut();await refreshSession()};
+let signInMounted=false,checkedUserId;
+async function syncAuth(user){
+ // undefined means Clerk is mid-transition; the same ID means nothing changed
+ if(user===undefined||(user?.id??null)===checkedUserId)return;
+ checkedUserId=user?.id??null;
+ // Mounting SignIn while signed in makes Clerk redirect to the home URL (this page)
+ if(!user&&!signInMounted){window.Clerk.mountSignIn($('clerkSignIn'));signInMounted=true}
+ else if(user&&signInMounted){window.Clerk.unmountSignIn($('clerkSignIn'));signInMounted=false}
+ await checkOwner(user);
+}
 async function initClerk(){
  try{
   await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
-  window.Clerk.mountSignIn($('clerkSignIn'));
-  window.Clerk.addListener(({user})=>{checkOwner(user||null).catch(console.error)});
-  await refreshSession();
+  await syncAuth(window.Clerk.user??null);
+  window.Clerk.addListener(({user})=>{syncAuth(user).catch(console.error)});
+  await load();
  }catch(error){
   console.error('Clerk initialization failed:',error);
   $('ownerStatus').textContent='Sign-in is temporarily unavailable. Please refresh and try again.';
