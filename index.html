@@ -328,6 +328,12 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 .top:before{top:-26px}
 @media(max-width:650px){.top:before{top:-19px}}
 
+
+/* Remove the shell's top gap; do not enlarge the masthead */
+.shell{padding-top:0}
+.top:before{top:0}
+@media(max-width:650px){.shell{padding-top:0}.top:before{top:0}}
+
 </style>
 </head>
 <body>
