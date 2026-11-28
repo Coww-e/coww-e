@@ -497,11 +497,10 @@ html,body{overflow-x:hidden}
 dialog.about-art{overflow-x:hidden;overflow-y:auto}
 .about-art::after{display:none}
 .about-art .about-content{padding:22px 24px}
-.about-art .about-heading-row h2{font-size:34px;letter-spacing:-1.4px}
-.about-art .about-lead{margin:8px 0 16px;font-size:13px}
-.about-art .about-edition{grid-template-columns:40px 1fr;gap:12px;padding:12px 0 13px}
+.about-art .about-heading-row h2{font-size:36px;letter-spacing:-.5px}
+.about-art .about-edition{grid-template-columns:40px 1fr;gap:12px;margin-top:18px;padding:14px 0 15px}
 .about-art .about-edition-index{font-size:26px}
-.about-art .about-edition-copy p{margin-top:5px;font-size:11px;line-height:1.55}
+.about-art .about-edition-copy p{margin-top:5px;font-size:13px;font-weight:500;line-height:1.55}
 .about-art .about-owner{margin-top:14px}
 .about-art .about-owner>p{margin:6px 0 10px;overflow-wrap:anywhere}
 .about-art .owner-access-form .about-signin{width:100%;border-radius:2px}
@@ -509,8 +508,13 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto}
 .about-art .owner-access-form .modalfoot{margin-top:0}
 .about-art .owner-access-form .modalfoot>*{margin-top:10px}
 .about-art .about-rights{margin:14px 0 0;padding-top:12px}
-.about-art .about-rights p{font-size:10px;line-height:1.55}
-.about-art .owner-access-form .hint{max-width:none}
+.about-art .about-rights p{font-size:12px;line-height:1.6}
+.about-art .owner-access-form .hint{max-width:none;font-size:11px;color:#45443e}
+/* Full-width, darker, normally spaced text so nothing looks squeezed or faint */
+.about-art .about-content p{max-width:none;letter-spacing:0;color:#2b2a26}
+.about-art .about-owner>p{font-size:13px}
+.about-art .about-edition-copy>span,.about-art .about-owner-head>span:first-child,.about-art .about-rights>span{color:#4a4943;font-size:9.5px}
+.about-art .owner-access-form .about-signin{font-size:12px}
 /* The popup already says what signing in is for */
 #clerkSignIn .cl-signIn-start .cl-header{display:none}
 </style>
@@ -527,7 +531,6 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto}
 <dialog id="aboutDialog" class="about-dialog about-art" aria-labelledby="aboutTitle"><div class="about-content">
 
 <div class="about-heading-row"><div><h2 id="aboutTitle">About</h2></div><button type="button" class="close" id="closeAbout" aria-label="Close">×</button></div>
-<p class="about-lead">A personal archive of images and notes.</p>
 <div class="about-edition">
 <div class="about-edition-index">01</div>
 <div class="about-edition-copy"><span>THE COLLECTION</span><p>Images and written notes, collected and published by the archive owner.</p></div>
@@ -583,7 +586,7 @@ function toggleKind(){const image=$('kind').value==='image';$('fileField').hidde
 // Make Clerk's sign-in box use the archive's colours, type and square corners
 const CLERK_APPEARANCE={
  options:{elevation:'flush'},
- variables:{colorPrimary:'#171714',colorPrimaryForeground:'#f7f6f1',colorBackground:'#f5f4ef',colorForeground:'#191916',colorMutedForeground:'#77756d',colorInput:'#f5f4ef',colorInputForeground:'#191916',colorNeutral:'#191916',borderRadius:'2px',fontFamily:'var(--sans)',fontFamilyButtons:'var(--sans)',fontSize:'12px',spacing:'0.75rem'},
+ variables:{colorPrimary:'#171714',colorPrimaryForeground:'#f7f6f1',colorBackground:'#f5f4ef',colorForeground:'#191916',colorMutedForeground:'#4a4943',colorInput:'#f5f4ef',colorInputForeground:'#191916',colorNeutral:'#191916',borderRadius:'2px',fontFamily:'var(--sans)',fontFamilyButtons:'var(--sans)',fontSize:'12px',spacing:'0.75rem'},
  elements:{
   rootBox:{width:'100%'},
   cardBox:{width:'100%',maxWidth:'100%',border:'0',borderRadius:'0',boxShadow:'none'},
