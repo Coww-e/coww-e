@@ -591,10 +591,11 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .music-entry{zoom:.93}
 /* Artist details and the small active vinyl belong only to music cards. */
 .music-card-copy{display:flex;align-items:center;gap:12px;min-width:0}
-.music-vinyl{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;background:repeating-radial-gradient(circle at 50% 50%,#242420 0 1px,#45443e 1.6px 2.2px,#292923 2.8px 3.5px);box-shadow:inset 0 0 0 1px #77756c,0 1px 3px #0002}
-.music-vinyl:before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #77746b;background:radial-gradient(circle at 34% 28%,#a5a19422,transparent 38%),radial-gradient(circle,#aaa596 0 2px,#77756c 2.5px 3px,#c5c0b1 3.5px 5px,#4b4941 5.5px 6px,#242420 6.5px)}
-.music-vinyl:after{content:"";position:absolute;width:3px;height:3px;border-radius:50%;background:#e9e5d8;box-shadow:0 0 0 1px #4c4a42}
-.music-vinyl-label{position:absolute;inset:12px;border-radius:50%;border:1px solid #c2bdad55;background:radial-gradient(circle,#b6b09e 0 1px,#777467 1.5px 2.8px,#9e998a 3.2px 4px);z-index:1}
+.music-vinyl{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 29% 22%,#ffffff24,transparent 25%),conic-gradient(from 18deg,#171715 0deg,#484740 22deg,#22221f 54deg,#55544c 91deg,#1b1b19 132deg,#44433d 178deg,#191917 224deg,#4c4b44 270deg,#20201d 318deg,#171715 360deg),repeating-radial-gradient(circle at 50% 50%,#171715 0 1px,#55544d 1.25px 1.7px,#252521 2px 2.5px);box-shadow:inset 0 0 0 1px #77766e,inset 0 0 0 3px #242420,inset 0 0 0 4px #68665d,0 2px 7px #0003}
+.music-vinyl:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid #aaa79b66;background:radial-gradient(circle at 31% 24%,#ffffff20,transparent 36%),repeating-radial-gradient(circle at 50% 50%,transparent 0 2px,#bcb9ad22 2.2px 2.6px,transparent 2.9px 4.1px);box-shadow:inset 0 0 8px #0008;pointer-events:none}
+.music-vinyl:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#e8e4d8;box-shadow:0 0 0 1px #282823,0 0 0 2px #aaa79a;z-index:3}
+.music-vinyl-label{position:absolute;inset:17px;border-radius:50%;border:1px solid #d0cbbb66;background:radial-gradient(circle at 35% 28%,#d8d2c0 0,#aaa493 20%,#777467 58%,#48473f 100%);box-shadow:0 0 0 2px #191917,0 0 0 3px #77756b,inset 0 1px 3px #fff4;z-index:2}
+.music-vinyl-label:before{content:"";position:absolute;inset:3px;border:1px solid #e3ddcb66;border-radius:50%;box-shadow:inset 0 0 0 2px #5a594f55}
 .music-entry.is-playing .music-vinyl{animation:music-vinyl-spin 2.2s linear infinite}
 @keyframes music-vinyl-spin{to{transform:rotate(360deg)}}
 .music-copy-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
