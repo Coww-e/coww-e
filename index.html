@@ -591,8 +591,10 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .music-entry{zoom:.93}
 /* Artist details and the small active vinyl belong only to music cards. */
 .music-card-copy{display:flex;align-items:center;gap:12px;min-width:0}
-.music-vinyl{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(circle,#252521 0 2px,#4b4a44 3px 4px);position:relative;box-shadow:inset 0 0 0 1px #77756c}
-.music-vinyl:after{content:"";width:7px;height:7px;border-radius:50%;background:#e6e3da;border:1px solid #a6a398}
+.music-vinyl{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;background:repeating-radial-gradient(circle at 50% 50%,#242420 0 1px,#45443e 1.6px 2.2px,#292923 2.8px 3.5px);box-shadow:inset 0 0 0 1px #77756c,0 1px 3px #0002}
+.music-vinyl:before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #77746b;background:radial-gradient(circle at 34% 28%,#a5a19422,transparent 38%),radial-gradient(circle,#aaa596 0 2px,#77756c 2.5px 3px,#c5c0b1 3.5px 5px,#4b4941 5.5px 6px,#242420 6.5px)}
+.music-vinyl:after{content:"";position:absolute;width:3px;height:3px;border-radius:50%;background:#e9e5d8;box-shadow:0 0 0 1px #4c4a42}
+.music-vinyl-label{position:absolute;inset:12px;border-radius:50%;border:1px solid #c2bdad55;background:radial-gradient(circle,#b6b09e 0 1px,#777467 1.5px 2.8px,#9e998a 3.2px 4px);z-index:1}
 .music-entry.is-playing .music-vinyl{animation:music-vinyl-spin 2.2s linear infinite}
 @keyframes music-vinyl-spin{to{transform:rotate(360deg)}}
 .music-copy-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
@@ -703,7 +705,7 @@ function render(){
   const content=e.kind==='image'
    ?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">'
    :e.kind==='music'
-    ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl" aria-hidden="true"></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span><span class="music-card-hint">Details ↗</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" aria-label="Play '+safe(e.title||'audio track')+'">Play</button></div>'
+    ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl" aria-hidden="true"><span class="music-vinyl-label"></span></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span><span class="music-card-hint">Details ↗</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" aria-label="Play '+safe(e.title||'audio track')+'">Play</button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note ↗</span></button>';
   return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'">Edit</button><button data-del="'+safe(e.id)+'">Delete</button></div>':'')+'</article>';
  }).join(''):'<div class="empty">No entries yet.</div>';
