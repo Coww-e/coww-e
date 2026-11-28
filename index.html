@@ -376,6 +376,27 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
 /* Tighten the heading after removing the decorative labels */
 .about-heading-row{margin-top:0}
 
+
+/* Lightweight, deliberate About transition; avoid mobile backdrop-filter repaint lag */
+.about-art{will-change:opacity,transform,clip-path}
+.about-art[open]{animation:about-open .42s cubic-bezier(.2,.8,.2,1) both}
+.about-art[open]::backdrop{background:rgba(18,18,16,.42);backdrop-filter:none;animation:about-backdrop-in .3s ease-out both}
+.about-art.is-closing{animation:about-close .22s cubic-bezier(.4,0,1,1) both}
+.about-art.is-closing::backdrop{animation:about-backdrop-out .2s ease-in both}
+@keyframes about-open{
+ from{opacity:0;transform:translateY(14px) scale(.975);clip-path:inset(7% 0 7% 0)}
+ to{opacity:1;transform:translateY(0) scale(1);clip-path:inset(0)}
+}
+@keyframes about-close{
+ from{opacity:1;transform:translateY(0) scale(1);clip-path:inset(0)}
+ to{opacity:0;transform:translateY(7px) scale(.985);clip-path:inset(3% 0 3% 0)}
+}
+@keyframes about-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes about-backdrop-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop{animation:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -449,7 +470,26 @@ $('entryForm').onsubmit=async ev=>{
  $('editor').close();await load();
  }catch(error){console.error(error);alert('Could not save this entry: '+error.message)}
 };
-$('aboutBtn').onclick=()=> $('aboutDialog').showModal();$('closeAbout').onclick=()=> $('aboutDialog').close();$('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))$('aboutDialog').close()});
+let aboutCloseTimer;
+const closeAboutDialog=()=>{
+ const dialog=$('aboutDialog');
+ if(!dialog.open||dialog.classList.contains('is-closing'))return;
+ dialog.classList.add('is-closing');
+ aboutCloseTimer=setTimeout(()=>{
+  if(dialog.open)dialog.close();
+  dialog.classList.remove('is-closing');
+ },220);
+};
+$('aboutBtn').onclick=()=>{
+ const dialog=$('aboutDialog');
+ clearTimeout(aboutCloseTimer);
+ dialog.classList.remove('is-closing');
+ dialog.showModal();
+};
+$('closeAbout').onclick=closeAboutDialog;
+$('aboutDialog').addEventListener('cancel',ev=>{ev.preventDefault();closeAboutDialog()});
+$('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))closeAboutDialog()});
+$('aboutDialog').addEventListener('close',()=>{$('aboutDialog').classList.remove('is-closing')});
 $('ownerAccessForm').onsubmit=async ev=>{ev.preventDefault();const email=$('loginEmail').value.trim().toLowerCase();$('loginHint').textContent='Sending…';$('ownerSignIn').disabled=true;const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:true}});$('loginHint').textContent=error?error.message:'Check your inbox for the sign-in link';$('ownerSignIn').disabled=!error};
 $('logoutBtn').onclick=async()=>{await client.auth.signOut();await refreshSession()};
 client.auth.onAuthStateChange(()=>{setTimeout(refreshSession,0)});
