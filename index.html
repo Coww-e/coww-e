@@ -437,6 +437,21 @@ dialog.about-dialog[open]::backdrop{animation:aboutBackdropIn .22s ease-out both
  .about-art[open],.about-art.is-closing,.about-art[open]::after,.about-art[open]::backdrop,.about-art .about-content>*{animation:none!important}
 }
 
+
+/* Safe About motion: one panel animation, immediate readable content */
+.about-art{transition:none!important;will-change:opacity,transform;clip-path:none!important}
+.about-art[open]{animation:about-safe-enter .32s cubic-bezier(.2,.75,.25,1) both!important}
+.about-art .about-content>*{animation:none!important;opacity:1!important;transform:none!important}
+.about-art[open]::after{animation:none!important;opacity:0!important}
+.about-art[open]::backdrop{background:rgba(18,18,16,.30);backdrop-filter:blur(8px) saturate(.82);-webkit-backdrop-filter:blur(8px) saturate(.82);animation:about-safe-backdrop .24s ease-out both!important}
+.about-art.is-closing{animation:about-safe-exit .18s ease-in both!important}
+.about-art.is-closing::backdrop{animation:about-safe-backdrop-out .18s ease-in both!important}
+@keyframes about-safe-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes about-safe-exit{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(5px) scale(.99)}}
+@keyframes about-safe-backdrop{from{opacity:0}to{opacity:1}}
+@keyframes about-safe-backdrop-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.about-art[open],.about-art.is-closing,.about-art[open]::backdrop,.about-art.is-closing::backdrop{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -518,7 +533,7 @@ const closeAboutDialog=()=>{
  aboutCloseTimer=setTimeout(()=>{
   if(dialog.open)dialog.close();
   dialog.classList.remove('is-closing');
- },300);
+ },200);
 };
 $('aboutBtn').onclick=()=>{
  const dialog=$('aboutDialog');
