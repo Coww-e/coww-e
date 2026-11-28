@@ -258,6 +258,21 @@ html,body{max-width:100%;overflow-x:clip}
  .brand{font-size:21px}
 }
 
+
+/* Keep wordmark typography unchanged; scale only the symbol by 5% */
+@media(max-width:760px){
+ .brand-mark{width:35.7px;height:35.7px;flex-basis:35.7px}
+ .brand-mark:before{width:17.85px;height:22.05px;left:8.4px;top:6.3px}
+ .brand-mark i{width:10.5px;left:11.55px;top:13.65px}
+ .brand-mark b{width:6.3px;height:6.3px;right:7.35px;bottom:7.35px}
+}
+@media(max-width:390px){
+ .brand-mark{width:35.7px;height:35.7px;flex-basis:35.7px}
+ .brand-mark:before{width:16.8px;height:21px;left:7.35px;top:5.25px}
+ .brand-mark i{width:9.45px;left:10.5px;top:12.6px}
+ .brand-mark b{width:5.25px;height:5.25px;right:7.35px;bottom:7.35px}
+}
+
 </style>
 </head>
 <body>
