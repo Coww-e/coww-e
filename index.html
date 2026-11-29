@@ -527,7 +527,9 @@ dialog.about-art{overflow-x:hidden;overflow-y:auto;width:calc(min(470px,100% - 3
 .tab{transition:color 180ms ease,transform 180ms ease}
 .tab:active{transform:translateY(0) scale(.97)}
 .tab:focus-visible{outline:1px solid #77756e;outline-offset:5px}
-.archive-image{cursor:default;touch-action:pan-y;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+/* The press lands on the frame: Android can cancel a long hold that starts directly on an image */
+.archive-frame{position:relative;display:block;cursor:default;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.archive-image{pointer-events:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 @media(prefers-reduced-motion:reduce){.grid,.tab{transition:none!important}.grid.is-filter-transitioning{opacity:1;transform:none}}
 
 /* Independent scroll reveal: each archive tile arrives as it enters view */
@@ -1048,8 +1050,8 @@ function applyImageFocus(){
  grid.querySelectorAll('.item').forEach(item=>{
   const selected=active&&item.dataset.entryId===focusedImageId;
   item.classList.toggle('is-focus-target',selected);
-  const image=item.querySelector('.archive-image');
-  if(image)image.setAttribute('aria-pressed',selected?'true':'false');
+  const frame=item.querySelector('.archive-frame');
+  if(frame)frame.setAttribute('aria-pressed',selected?'true':'false');
  });
 }
 function setImageFocus(image){
@@ -1080,7 +1082,7 @@ function render(){
   const caption=e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'';
   const watermark=e.show_watermark&&String(e.watermark||'').trim()?'<div class="entry-watermark">'+safe(String(e.watermark).trim())+'</div>':'';
   const content=e.kind==='image'
-   ?'<img class="archive-image" loading="lazy" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'">'
+   ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'"></div>'
    :e.kind==='music'
     ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'" style="display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left"><span class="music-card-copy"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
@@ -1094,7 +1096,7 @@ function render(){
  observeItems();
 }
 // Discourage casual copying of archive media without blocking normal text selection.
-document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,video,.music-artwork'))ev.preventDefault()});
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,video,.music-artwork,.archive-frame'))ev.preventDefault()});
 document.addEventListener('dragstart',ev=>{if(ev.target.closest('img,.music-artwork'))ev.preventDefault()});
 function modal(e){$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('artistName').value=e?.artist_name||'';$('showDate').checked=Boolean(e?.show_date);$('showKind').checked=Boolean(e?.show_kind);$('showWatermark').checked=Boolean(e?.show_watermark);$('watermark').value=e?.watermark||'';$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';$('audioFile').value='';toggleKind();$('editor').showModal()}
 function toggleKind(){const kind=$('kind').value;$('fileField').hidden=kind!=='image';$('audioField').hidden=kind!=='music';$('artistField').hidden=kind!=='music';$('bodyField').hidden=kind!=='note'}
@@ -1161,7 +1163,7 @@ function cancelImageHold(ev){
  imageHoldPointerId=null;
 }
 $('grid').addEventListener('pointerdown',ev=>{
- const image=ev.target.closest('img[data-focus-image]');
+ const image=ev.target.closest('[data-focus-image]');
  if(!image||ev.button!==0||ev.isPrimary===false)return;
  cancelImageHold();
  imageHoldTarget=image;
@@ -1176,7 +1178,7 @@ document.addEventListener('pointercancel',cancelImageHold,{capture:true,passive:
 document.addEventListener('pointermove',ev=>{
  if(!imageHoldTarget||ev.pointerId!==imageHoldPointerId)return;
  const current=document.elementFromPoint(ev.clientX,ev.clientY);
- if(current?.closest('img[data-focus-image]')!==imageHoldTarget)cancelImageHold(ev);
+ if(current?.closest('[data-focus-image]')!==imageHoldTarget)cancelImageHold(ev);
 },{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelImageHold()});
 // A regular tap never opens a viewer or changes focus. Outside image cards, focus clears.
@@ -1208,7 +1210,7 @@ function confirmArchiveDelete(){
 }
 
 $('grid').onclick=async ev=>{
- if(ev.target.closest('img[data-focus-image]'))return;
+ if(ev.target.closest('[data-focus-image]'))return;
  const play=ev.target.closest('[data-play-entry]');
  if(play){const entry=entries.find(x=>x.id===play.dataset.playEntry);if(entry)toggleAudio(entry);return}
  const open=ev.target.closest('[data-open-entry]');
@@ -1304,7 +1306,7 @@ $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
 $('closePlayer').onclick=()=>{const audio=$('persistentAudio');audio.pause();audio.removeAttribute('src');audio.dataset.entryId='';$('persistentPlayer').hidden=true};
 $('grid').addEventListener('keydown',ev=>{
- const image=ev.target.closest('img[data-focus-image]');
+ const image=ev.target.closest('[data-focus-image]');
  if(image&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();setImageFocus(image)}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&focusedImageId)clearImageFocus()});
