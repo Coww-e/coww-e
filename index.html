@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f5f1"><title>Archive — a personal collection</title>
+<meta name="theme-color" content="#080909">
+<link rel="icon" type="image/png" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png"><title>Archive — a personal collection</title>
 <style>
 :root{--white:#fff;--paper:#f7f6f2;--ink:#20201d;--muted:#77766f;--line:#e2e0d9;--serif:Georgia,'Times New Roman',serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;scroll-behavior:smooth;--motion-ease:cubic-bezier(.22,.68,0,1)}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);-webkit-font-smoothing:antialiased}
@@ -600,10 +601,8 @@ body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important
 
 /* About: pure white, set like a printed page - a heavy rule under the title, hairlines below */
 .about-dialog{width:min(400px,calc(100% - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);padding:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:#111;border:1px solid #111;border-radius:2px;box-shadow:0 32px 80px -20px rgba(0,0,0,.5);font-family:var(--sans);letter-spacing:0;scrollbar-width:thin}
-.about-dialog[open]{animation:about-in .32s cubic-bezier(.2,.8,.2,1) both}
 .about-dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(6px) grayscale(.4);-webkit-backdrop-filter:blur(6px) grayscale(.4)}
 .about-dialog[open]::backdrop{animation:about-shade .28s ease-out both}
-.about-dialog.is-closing{animation:about-out .24s cubic-bezier(.5,0,.75,.2) both}
 .about-dialog.is-closing::backdrop{animation:about-shade .24s ease-in reverse both}
 .about-card{margin:5px;padding:0 24px;border:1px solid #d9d9d9;background:#fff}
 .about-dialog h2,.about-dialog .about-card p:not(:where(#clerkSignIn *)){margin:0}
@@ -667,10 +666,8 @@ body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important
 .shell footer a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .shell footer .copyright{font-weight:400}
 body:has(#persistentPlayer:not([hidden])) .shell footer{padding-bottom:36px}
-@keyframes about-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes about-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(10px)}}
 @keyframes about-shade{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.about-dialog[open],.about-dialog.is-closing,.about-dialog[open]::backdrop,.about-dialog.is-closing::backdrop{animation:none}.about-close,.about-action,#aboutDialog #clerkSignIn .cl-formButtonPrimary{transition:none}}
+@media(prefers-reduced-motion:reduce){.about-dialog[open]::backdrop,.about-dialog.is-closing::backdrop{animation:none}.about-close,.about-action,#aboutDialog #clerkSignIn .cl-formButtonPrimary{transition:none}}
 
 /* Header: stays at the top, drawing itself in as the page scrolls (--c runs from 0 to 1) */
 body{overflow-y:visible;overflow-x:clip}
@@ -723,6 +720,54 @@ html{scroll-padding-top:68px}
 .grid .item.is-visible.is-quick img.archive-image,.grid .item.is-visible.is-quick>:is(.caption,.itemmeta,.entry-watermark,.itemtools,.note,.music-entry),.grid .item.is-visible.is-quick>:is(.note,.music-entry)>*{animation:none}
 @keyframes card-switch{from{opacity:0;transform:translate3d(calc(var(--dir,1) * 44px),12px,0) scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.top .searchbox,.top .searchbox.is-open,.tabs .tab,.top #aboutBtn{transition:none!important}.grid.is-filter-transitioning{opacity:1;transform:none}.grid.is-section-arriving{animation:none!important}}
+
+/* About rules are painted as backgrounds, so each one can draw itself across when the card opens */
+.about-dialog .about-card .about-head{border-bottom-color:transparent;background:linear-gradient(#111,#111) left bottom/100% 4px no-repeat border-box}
+.about-dialog .about-card .about-intro{border-color:transparent;background:linear-gradient(#111,#111) left top/100% 1px no-repeat border-box,linear-gradient(#111,#111) left bottom/100% 1px no-repeat border-box}
+.about-dialog .about-card .about-access{border-bottom-color:transparent;background:linear-gradient(#d9d9d9,#d9d9d9) left bottom/100% 1px no-repeat border-box}
+.about-dialog .about-card .about-legal{border-bottom-color:transparent;background:linear-gradient(#111,#111) left bottom/100% 1px no-repeat border-box}
+.about-dialog .about-card .about-copy{border-top-color:transparent;background:linear-gradient(#111,#111) left top/100% 4px no-repeat border-box}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-legal{background:none}
+.about-dialog .about-head h2{overflow:hidden;margin:-.14em 0 -.1em;padding:.14em 0 .1em}
+.about-title-key{display:inline-block}
+/* While signing in, the same card sets itself tighter */
+.about-head,.about-dialog .about-head h2,.about-dialog .about-card .about-intro,.about-dialog .about-card .about-intro p,.about-access,.about-dialog .about-card .about-legal,.about-close{transition-property:padding,font-size,top,color,background-color;transition-duration:.42s,.42s,.42s,.18s,.18s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-head{padding-top:33px;padding-bottom:17px}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-head h2{font-size:44px}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-close{top:34px}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-intro{padding:27px 0 28px}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-intro p{font-size:19px}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-access{padding:21px 0}
+.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-legal{padding:22px 0 23px;line-height:1.65}
+#aboutDialog #clerkSignIn :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton,.cl-formButtonPrimary,.cl-formFieldInput){min-height:44px}
+#aboutDialog #clerkSignIn .cl-main{gap:13px}
+#aboutDialog #clerkSignIn .cl-form{gap:16px}
+#aboutDialog #clerkSignIn .cl-footer{margin-top:16px;row-gap:14px}
+#aboutDialog #clerkSignIn .cl-footerItem{padding-top:12px}
+#aboutDialog #clerkSignIn:not([hidden]){animation:signin-in .44s .06s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes signin-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-width:360px){.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-head{padding-top:22px}.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-head h2{font-size:38px}.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-close{top:20px}.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-intro{padding:18px 0}.about-dialog .about-card:has(#clerkSignIn:not([hidden])) .about-intro p{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.about-head,.about-dialog .about-head h2,.about-dialog .about-card .about-intro,.about-dialog .about-card .about-intro p,.about-access,.about-dialog .about-card .about-legal,.about-close{transition:none!important}#aboutDialog #clerkSignIn:not([hidden]){animation:none}}
+/* Swiping across the entries moves between sections; up-and-down scrolling and pinch zoom stay native */
+#archiveMain{touch-action:pan-y pinch-zoom}
+.grid{transition-property:opacity,transform,translate}
+.grid.is-dragging{transition:none!important}
+.grid.is-released{transition:translate .34s cubic-bezier(.2,.8,.2,1),opacity .15s ease,transform .15s ease}
+/* Share: under a held picture and inside the note and music views */
+.share-chip{position:relative;z-index:3;display:block;height:40px;margin:-52px auto 12px;padding:0 24px;border:1px solid #111;border-radius:0;background:#fff;color:#111;font:600 12px/1 var(--sans);letter-spacing:.03em;box-shadow:0 8px 22px rgba(0,0,0,.28);animation:share-in .36s cubic-bezier(.2,.9,.25,1.2) backwards}
+.share-chip:active{background:#111;color:#fff}
+@keyframes share-in{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:none}}
+.entry-viewer .viewer-share{margin-left:auto;margin-right:14px;min-height:32px;padding:0 14px;border:1px solid #111;border-radius:0;background:#fff;color:#111;font:600 11px/1 var(--sans);letter-spacing:.03em}
+.entry-viewer .viewer-share:hover{background:#111;color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:50;max-width:calc(100% - 32px);width:max-content;margin:0;padding:12px 18px;background:#111;color:#fff;border:1px solid #fff;font:500 13px/1.4 var(--sans);text-align:center;pointer-events:none;opacity:0;visibility:hidden;translate:-50% 10px;transition:opacity .22s ease,translate .22s ease,visibility 0s .22s}
+.toast.is-on{opacity:1;visibility:visible;translate:-50% 0;transition:opacity .22s ease,translate .22s ease}
+/* The header mark comes alive while music plays */
+.top .brand-lockup{cursor:pointer}
+body.is-audio-playing .top .brand-mark i{transform-origin:left center;animation:mark-line .62s ease-in-out infinite alternate}
+body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s infinite alternate}
+@keyframes mark-line{from{transform:scaleX(.45)}to{transform:scaleX(1.25)}}
+@keyframes mark-dot{from{transform:scale(.75)}to{transform:scale(1.45)}}
+@media(prefers-reduced-motion:reduce){.share-chip,body.is-audio-playing .top .brand-mark i,body.is-audio-playing .top .brand-mark b{animation:none}.toast,.grid.is-released{transition:none}}
 </style>
 </head>
 <body>
@@ -736,7 +781,7 @@ html{scroll-padding-top:68px}
 </div>
 <dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle" aria-describedby="aboutSummary"><div class="about-card">
 <div class="about-closebar"><button type="button" class="about-close" id="closeAbout" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button></div>
-<header class="about-head"><h2 id="aboutTitle">About</h2></header>
+<header class="about-head"><h2 id="aboutTitle" aria-label="About">About</h2></header>
 <div class="about-intro"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><p id="aboutSummary">Collected and published by the archive owner.</p></div>
 <section class="about-access" aria-label="Owner access">
 <div class="about-access-head"><p id="ownerStatus" role="status">Checking sign-in…</p><button class="about-action" id="signInToggle" type="button" aria-expanded="false" aria-controls="clerkSignIn" hidden>Sign in</button><button class="about-action" id="logoutBtn" type="button" hidden>Sign out</button></div>
@@ -746,7 +791,8 @@ html{scroll-padding-top:68px}
 <p class="about-copy">© 2026 Cvechz. All rights reserved.</p>
 </div></dialog>
 <dialog id="editor" aria-labelledby="modalTitle"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal" aria-label="Close">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option><option value="music">Music</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-describedby="imageUploadHint"><span class="hint" id="imageUploadHint">JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB</span></label><label class="field" id="audioField" hidden><span>Audio file</span><input id="audioFile" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/flac,audio/x-m4a"><span class="hint">MP3, M4A, AAC, OGG, WAV or FLAC · maximum 30 MB. Upload only audio you own or have permission to share.</span></label><label class="field" id="artistField" hidden><span>Artist name</span><input id="artistName" maxlength="100" placeholder="Enter artist name"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="field"><span>Optional details</span><div class="metadata-options"><label><input id="showDate" type="checkbox"> Show upload date</label><label><input id="showKind" type="checkbox"> Show image / audio / note label</label><label><input id="showWatermark" type="checkbox"> Show watermark</label></div></div><label class="field"><span>Watermark text</span><input id="watermark" maxlength="80" placeholder="Leave empty to show nothing"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
-<dialog id="entryViewer" class="entry-viewer" aria-labelledby="viewerType"><div class="viewer-inner"><div class="viewer-head"><span id="viewerType">ARCHIVE ENTRY</span><button type="button" class="close" id="closeViewer" aria-label="Close">×</button></div><div id="viewerContent"></div><div class="viewer-foot" id="viewerMeta"></div></div></dialog>
+<dialog id="entryViewer" class="entry-viewer" aria-labelledby="viewerType"><div class="viewer-inner"><div class="viewer-head"><span id="viewerType">ARCHIVE ENTRY</span><button type="button" class="viewer-share" id="viewerShare">Share</button><button type="button" class="close" id="closeViewer" aria-label="Close">×</button></div><div id="viewerContent"></div><div class="viewer-foot" id="viewerMeta"></div></div></dialog>
+<p id="toast" class="toast" role="status"></p>
 <div id="persistentPlayer" class="persistent-player" hidden><div class="player-track"><span class="player-symbol">♫</span><span id="playerTrackTitle">Now playing</span></div><audio id="persistentAudio" controls preload="none"></audio><button type="button" id="closePlayer" aria-label="Close player">×</button></div>
 <script defer crossorigin="anonymous" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js" type="text/javascript"></script>
 <script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_ZW5oYW5jZWQtcmVpbmRlZXItODg4Ny5jbGVyay5hY2NvdW50cy5kZXYk" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js" type="text/javascript"></script>
@@ -835,7 +881,7 @@ async function load(){
  return true;
 }
 // ordering:end
-let focusedImageId=null;
+let focusedImageId=null,sharedEntry=new URLSearchParams(location.search).get('entry');
 function applyImageFocus(){
  const grid=$('grid');
  const active=Boolean(focusedImageId);
@@ -845,6 +891,9 @@ function applyImageFocus(){
   item.classList.toggle('is-focus-target',selected);
   const frame=item.querySelector('.archive-frame');
   if(frame)frame.setAttribute('aria-pressed',selected?'true':'false');
+  let chip=item.querySelector('.share-chip');
+  if(!selected)chip?.remove();
+  else if(!chip&&frame){chip=document.createElement('button');chip.type='button';chip.className='share-chip';chip.textContent='Share';chip.dataset.share=item.dataset.entryId;frame.after(chip)}
  });
 }
 function setImageFocus(image){
@@ -884,15 +933,19 @@ function render(){
  }).join(''):entriesLoaded?'<div class="empty">No entries yet.</div>':'';
  if(html===shownHtml){applyImageFocus();return}
  shownHtml=html;
+ // Hold the old height while the new cards are measured, so the page does not jump to the top.
+ $('grid').style.minHeight=$('grid').offsetHeight+'px';
  $('grid').innerHTML=html;
  cardSizes.disconnect();
  $('grid').classList.toggle('is-ordered',list.length>0);
  $('grid').querySelectorAll('.item').forEach(item=>{fitCard(item);cardSizes.observe(item)});
+ $('grid').style.minHeight='';
  if(focusedImageId&&!Array.from($('grid').querySelectorAll('.item')).some(item=>item.dataset.entryId===focusedImageId))focusedImageId=null;
  applyImageFocus();
  observeItems();
  syncPlayback();
  $('gridStatus').textContent=entriesLoaded?list.length+(list.length===1?' entry':' entries')+' shown':'';
+ if(sharedEntry&&entriesLoaded){const id=sharedEntry;sharedEntry=null;queueMicrotask(()=>openShared(id).catch(console.error))}
 }
 // Discourage casual copying of archive media without blocking normal text selection.
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,video,.music-artwork,.archive-frame'))ev.preventDefault()});
@@ -1118,7 +1171,7 @@ $('grid').onclick=async ev=>{
  if(play){const entry=entries.find(x=>x.id===play.dataset.playEntry);if(entry)toggleAudio(entry);return}
  const open=ev.target.closest('[data-open-entry]');
  if(open){const entry=entries.find(x=>x.id===open.dataset.openEntry);if(entry)openEntryViewer(entry);return}
- if(!ev.target.closest('[data-edit],[data-del]'))clearImageFocus();
+ if(!ev.target.closest('[data-edit],[data-del],[data-share]'))clearImageFocus();
  const edit=ev.target.dataset.edit,del=ev.target.dataset.del;
  if(edit&&owner){const entry=entries.find(x=>x.id===edit);if(entry)modal(entry)}
  if(del&&owner&&await confirmArchiveDelete())await deleteEntry(del);
@@ -1139,6 +1192,7 @@ function syncPlayback(){
  const arm=(root,mine)=>root.querySelectorAll('.music-tonearm').forEach(el=>el.style.setProperty('--tonearm-angle',(-62+(mine?progress*7:0))+'deg'));
  const label=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
  const word=state==='loading'?'Loading':'Playing';
+ document.body.classList.toggle('is-audio-playing',state==='playing');
  document.querySelectorAll('.item[data-entry-kind="music"]').forEach(item=>{
   const mine=Boolean(id)&&item.dataset.entryId===id,button=item.querySelector('[data-play-entry]');
   item.querySelector('.music-entry')?.classList.toggle('is-playing',mine&&state==='playing');
@@ -1307,27 +1361,72 @@ $('entryForm').onsubmit=async ev=>{
   console.error(error);alert('Could not save this entry: '+error.message)
  }finally{setSaving(false)}
 };
-let aboutCloseTimer;
+// The card grows out of the About button: first across, then down, and its contents set themselves in order.
+const calmAbout=matchMedia('(prefers-reduced-motion:reduce)');
+let aboutCloseTimer,aboutMotion=[];
+function stopAboutMotion(){aboutMotion.forEach(a=>a.cancel());aboutMotion=[];$('aboutTitle').textContent='About'}
+const move=(element,frames,options)=>{const animation=element.animate(frames,options);aboutMotion.push(animation);return animation};
+function aboutShapes(){
+ const box=$('aboutDialog').getBoundingClientRect(),from=$('aboutBtn').getBoundingClientRect();
+ const width=Math.min(from.width,box.width),height=Math.min(from.height,box.height);
+ return{
+  button:{transform:'translate('+(from.right-box.right)+'px,'+(from.top-box.top)+'px)',clipPath:'inset(0px 0px '+(box.height-height)+'px '+(box.width-width)+'px)'},
+  bar:{transform:'translate(0px,0px)',clipPath:'inset(0px 0px '+(box.height-height)+'px 0px)'},
+  // The negative inset leaves room for the shadow.
+  card:{transform:'translate(0px,0px)',clipPath:'inset(-90px -90px -90px -90px)'}
+ };
+}
+const aboutParts=()=>[...$('aboutDialog').querySelectorAll('.about-intro>*,.about-access>*,.about-legal,.about-copy')];
+function playAboutOpen(){
+ const dialog=$('aboutDialog'),{button,bar,card}=aboutShapes();
+ move(dialog,[{...button,easing:'cubic-bezier(.6,0,.2,1)'},{...bar,offset:.4,easing:'cubic-bezier(.2,.9,.2,1)'},card],{duration:640});
+ const title=$('aboutTitle');
+ title.replaceChildren(...[...'About'].map(ch=>{const key=document.createElement('span');key.className='about-title-key';key.setAttribute('aria-hidden','true');key.textContent=ch;return key}));
+ [...title.children].forEach((key,i)=>move(key,[{transform:'translateY(112%) rotate(7deg)'},{transform:'translateY(0) rotate(0deg)'}],{duration:620,delay:300+i*55,easing:'cubic-bezier(.18,.9,.25,1.2)',fill:'backwards'}));
+ title.lastElementChild.getAnimations()[0]?.finished.then(()=>{if(dialog.open&&!dialog.classList.contains('is-closing'))title.textContent='About'}).catch(()=>{});
+ const draw=(selector,empty,full,delay)=>{const element=dialog.querySelector(selector);if(element&&element.offsetHeight)move(element,[{backgroundSize:empty},{backgroundSize:full}],{duration:560,delay,easing:'cubic-bezier(.76,0,.18,1)',fill:'backwards'})};
+ draw('.about-head','0% 4px','100% 4px',330);
+ draw('.about-intro','0% 1px, 0% 1px','100% 1px, 100% 1px',420);
+ draw('.about-access','0% 1px','100% 1px',500);
+ if($('clerkSignIn').hidden){draw('.about-legal','0% 1px','100% 1px',560);draw('.about-copy','0% 4px','100% 4px',620)}
+ move($('closeAbout'),[{opacity:0,transform:'rotate(-135deg) scale(.4)'},{opacity:1,transform:'none'}],{duration:520,delay:420,easing:'cubic-bezier(.18,.9,.25,1.2)',fill:'backwards'});
+ aboutParts().forEach((part,i)=>{
+  const mark=part.classList.contains('brand-mark');
+  move(part,[{opacity:0,transform:mark?'scale(.35) rotate(-90deg)':'translateY(18px)'},{opacity:1,transform:'none'}],{duration:mark?620:460,delay:380+i*52,easing:mark?'cubic-bezier(.18,.9,.25,1.25)':'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});
+ });
+}
 const closeAboutDialog=()=>{
  const dialog=$('aboutDialog');
  if(!dialog.open||dialog.classList.contains('is-closing'))return;
  dialog.classList.add('is-closing');
- aboutCloseTimer=setTimeout(()=>{
+ const finish=()=>{
+  clearTimeout(aboutCloseTimer);
+  if(!dialog.classList.contains('is-closing'))return;
   if(dialog.open)dialog.close();
   dialog.classList.remove('is-closing');
- },260);
+  stopAboutMotion();
+ };
+ if(calmAbout.matches||!dialog.animate){finish();return}
+ stopAboutMotion();
+ const {button,bar,card}=aboutShapes();
+ [...dialog.querySelector('.about-card').children].forEach(part=>move(part,[{opacity:1},{opacity:0}],{duration:150,fill:'forwards'}));
+ move(dialog,[{...card,easing:'cubic-bezier(.6,0,.3,1)'},{...bar,offset:.55,easing:'cubic-bezier(.5,0,.2,1)'},{...button,opacity:.2}],{duration:380,fill:'forwards'});
+ aboutCloseTimer=setTimeout(finish,380);
 };
 $('aboutBtn').onclick=()=>{
  const dialog=$('aboutDialog');
  clearTimeout(aboutCloseTimer);
  dialog.classList.remove('is-closing');
+ stopAboutMotion();
  dialog.showModal();
+ dialog.scrollTop=0;
+ if(!calmAbout.matches&&dialog.animate)playAboutOpen();
 };
 $('closeAbout').onclick=closeAboutDialog;
 $('signInToggle').onclick=()=>{signInOpen=!signInOpen;showSignIn()};
 $('aboutDialog').addEventListener('cancel',ev=>{ev.preventDefault();closeAboutDialog()});
 $('aboutDialog').addEventListener('click',ev=>{if(ev.target===$('aboutDialog'))closeAboutDialog()});
-$('aboutDialog').addEventListener('close',()=>{$('aboutDialog').classList.remove('is-closing')});
+$('aboutDialog').addEventListener('close',()=>{if(!$('aboutDialog').open){$('aboutDialog').classList.remove('is-closing');stopAboutMotion()}});
 $('logoutBtn').onclick=async()=>{
  const button=$('logoutBtn');button.disabled=true;
  try{await window.Clerk.signOut();await syncAuth(window.Clerk.user??null)}
@@ -1412,6 +1511,112 @@ function observeItems(){
  });
  document.querySelectorAll('.item img').forEach(img=>{const ready=()=>img.classList.add('image-loaded');if(img.complete&&img.naturalWidth)ready();else{img.addEventListener('load',ready,{once:true});img.addEventListener('error',ready,{once:true})}});
 }
+let toastTimer;
+function toast(text){
+ const note=$('toast');
+ // A modal view sits above the page, so the message has to go inside it to be seen.
+ (document.querySelector('dialog[open]')||document.body).append(note);
+ note.textContent=text;note.classList.add('is-on');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>note.classList.remove('is-on'),2600);
+}
+function entryLink(id){const url=new URL(location.pathname,location.origin);url.searchParams.set('entry',id);return url.href}
+async function shareEntry(id){
+ const entry=entries.find(x=>x.id===id);
+ if(!entry)return;
+ const url=entryLink(id);
+ if(navigator.share){
+  try{await navigator.share({title:entry.title||'Jaye Archive',url});return}
+  catch(error){if(error.name==='AbortError')return}
+ }
+ try{await navigator.clipboard.writeText(url);toast('Link copied')}
+ catch{prompt('Copy this link:',url)}
+}
+// A shared link opens the right section, brings the entry to the middle and shows it.
+async function openShared(id){
+ const url=new URL(location.href);url.searchParams.delete('entry');history.replaceState(history.state,'',url);
+ const entry=entries.find(x=>x.id===id);
+ if(!entry){toast('That entry is no longer in the archive.');return}
+ const section={image:'images',music:'music'}[entry.kind]||'notes';
+ clearTimeout(filterTransitionTimer);filter=section;
+ setActiveTab(tabs.find(tab=>tab.dataset.filter===section));
+ render();
+ const item=[...$('grid').querySelectorAll('.item')].find(x=>x.dataset.entryId===id);
+ if(!item)return;
+ const centre=()=>item.scrollIntoView({block:'center',behavior:'instant'});
+ let touched=false;
+ const stop=()=>{touched=true};
+ ['pointerdown','wheel','keydown','touchstart'].forEach(name=>addEventListener(name,stop,{once:true,passive:true}));
+ centre();reveal(item,0);
+ const picture=item.querySelector('img.archive-image');
+ if(picture)setImageFocus(picture);else openEntryViewer(entry);
+ // Pictures above it may still be arriving and pushing it down, so hold it in place for a moment.
+ for(let step=0;step<14&&!touched&&item.isConnected;step++){await new Promise(done=>setTimeout(done,160));if(!touched)centre()}
+}
+$('viewerShare').onclick=()=>shareEntry($('entryViewer').dataset.entryId);
+$('grid').addEventListener('click',ev=>{const chip=ev.target.closest('[data-share]');if(chip)shareEntry(chip.dataset.share)});
+
+// Swipe left or right across the entries to move between sections.
+let swipe=null;
+const SWIPE_DISTANCE=64;
+function endSwipe(commit){
+ const done=swipe;swipe=null;
+ if(!done||!done.locked)return;
+ const grid=$('grid');
+ grid.classList.remove('is-dragging');grid.classList.add('is-released');
+ grid.style.translate='';
+ setTimeout(()=>grid.classList.remove('is-released'),360);
+ if(!commit||Math.abs(done.dx)<SWIPE_DISTANCE)return;
+ const next=tabs[tabs.findIndex(tab=>tab.classList.contains('active'))+(done.dx<0?1:-1)];
+ if(!next)return;
+ clearImageFocus();
+ tapEffect(next,{detail:0});navigator.vibrate?.(8);
+ switchArchiveTab(next);
+}
+$('archiveMain').addEventListener('touchstart',ev=>{
+ if(ev.touches.length!==1){endSwipe(false);return}
+ const touch=ev.touches[0];
+ // The screen edges belong to the phone's own back gesture.
+ if(touch.clientX<24||touch.clientX>innerWidth-24)return;
+ swipe={x:touch.clientX,y:touch.clientY,dx:0,locked:false,id:touch.identifier};
+},{passive:true});
+$('archiveMain').addEventListener('touchmove',ev=>{
+ if(!swipe)return;
+ if(ev.touches.length!==1){endSwipe(false);return}
+ const touch=ev.touches[0],dx=touch.clientX-swipe.x,dy=touch.clientY-swipe.y;
+ if(!swipe.locked){
+  if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){swipe=null;return}
+  if(Math.abs(dx)<16||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  swipe.locked=true;cancelImageHold();$('grid').classList.add('is-dragging');
+ }
+ swipe.dx=dx;
+ // The entries follow the finger, and resist when there is no section on that side.
+ const there=tabs[tabs.findIndex(tab=>tab.classList.contains('active'))+(dx<0?1:-1)];
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('grid').style.translate=(dx*(there?.32:.08))+'px 0';
+},{passive:true});
+$('archiveMain').addEventListener('touchend',()=>endSwipe(true),{passive:true});
+$('archiveMain').addEventListener('touchcancel',()=>endSwipe(false),{passive:true});
+
+// Music keeps going through the archive, and the phone's lock screen shows what is playing.
+function neighbourTrack(step){
+ const tracks=entries.filter(x=>x.kind==='music'&&x.audio_path),at=tracks.findIndex(x=>x.id===persistentAudio.dataset.entryId);
+ return at<0?null:tracks[at+step]||null;
+}
+persistentAudio.addEventListener('ended',()=>{const next=neighbourTrack(1);if(next)startAudio(next)});
+if(navigator.mediaSession&&window.MediaMetadata){
+ const on=(action,handler)=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch{}};
+ persistentAudio.addEventListener('playing',()=>{
+  const entry=entries.find(x=>x.id===persistentAudio.dataset.entryId);
+  if(!entry)return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:entry.title||'Untitled track',artist:entry.artist_name||'Jaye Archive',album:'Jaye Archive',artwork:[{src:new URL('assets/icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]});
+  on('nexttrack',neighbourTrack(1)?()=>{const next=neighbourTrack(1);if(next)startAudio(next)}:null);
+ });
+ on('previoustrack',()=>{const back=neighbourTrack(-1);if(persistentAudio.currentTime>3||!back)persistentAudio.currentTime=0;else startAudio(back)});
+ on('play',()=>persistentAudio.play().catch(console.warn));
+ on('pause',()=>persistentAudio.pause());
+ on('seekto',details=>{if(Number.isFinite(details.seekTime))persistentAudio.currentTime=details.seekTime});
+ persistentAudio.addEventListener('emptied',()=>{if(!persistentAudio.getAttribute('src'))navigator.mediaSession.metadata=null});
+}
+document.querySelector('.top .brand-lockup').addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
 // The archive is public, so it loads once straight away; sign-in is checked when Clerk is ready.
 const firstLoad=load();
 // A page restored from the back/forward cache fetches again.
