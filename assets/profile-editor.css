@@ -1,0 +1,79 @@
+/* Cowcos profile popup: scoped styles only. */
+dialog.jn-profile{
+ width:min(363px,calc(93% - 26px));
+ max-height:min(390px,38dvh);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ border:1px solid rgba(20,24,28,.10);
+ border-radius:20px;
+ background:linear-gradient(145deg,#fff 0%,#f7f7f4 58%,#eceeea 100%)!important;
+ color:#17191b;
+ box-shadow:0 22px 58px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(24,30,34,.045);
+}
+dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
+.jp-card{position:relative;box-sizing:border-box;min-height:233px;padding:25px 22px 45px;text-align:left}
+.jp-card .jn-x{position:absolute;top:auto!important;right:12px!important;bottom:11px!important;left:auto!important;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#5d6265}
+.jp-card .jn-x .jn-icon{width:15px;height:15px}
+.jp-instagram-top{position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;min-height:32px;border:0;background:rgba(20,25,29,.055);color:#343a3e}
+.jp-head{display:flex;align-items:center;gap:14px;min-width:0;padding-right:62px}
+.jp-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;margin:0;overflow:hidden;border:1px solid rgba(20,25,29,.10);border-radius:50%;background:#e6e8e5;color:#202427;font-size:22px;font-weight:500}
+.jp-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.jp-identity{min-width:0}
+.jp-name-row{display:flex;align-items:baseline;gap:6px;min-width:0}
+.jp-card h2{min-width:0;margin:0;color:#171a1c;font:600 20px/1.2 var(--sans);letter-spacing:-.035em;overflow-wrap:anywhere}
+.jp-gender{flex:0 0 auto;color:#666e72;font:400 13px/1 var(--sans)}
+.jp-handle-line{margin:5px 0 0;color:#737a7e;font-size:12px;font-weight:400;overflow-wrap:anywhere}
+.jp-edit{position:absolute;top:16px;right:52px;padding:5px 7px;border:0;border-radius:999px;background:rgba(20,25,29,.055);color:#51585c;font:500 9px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.jp-edit:hover{background:rgba(20,25,29,.10);color:#171a1c}
+.jp-bio{margin:17px 0 0;color:#343a3e;font-size:13px;font-weight:400;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.jp-language{margin:12px 0 0;color:#737a7e;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+.jp-links{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex-wrap:wrap;margin:16px 0 0}
+.jp-links:empty{display:none}
+.jp-link{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#42494d;transition:background .18s ease,color .18s ease}
+.jp-link .jp-social-icon{display:block;width:15px;height:15px}
+.jp-link:active,.jp-link:hover{background:rgba(20,25,29,.12);color:#101416}
+.jp-editor{width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;margin:auto;padding:0;border:1px solid #303030;border-radius:3px;background:#090909;color:#f5f5f5;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.jp-editor::backdrop{background:rgba(0,0,0,.78)}
+.jp-editor-form{padding:22px;font-family:var(--sans);font-size:13px}
+.jp-editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.jp-editor-head h2{margin:0;font:600 18px/1.2 var(--sans);letter-spacing:-.025em}
+.jp-editor-close{width:30px;height:30px;border:0;background:transparent;color:#aaa;font-size:23px}
+.jp-editor-avatar{display:flex;align-items:center;gap:14px;padding:0 0 18px;border-bottom:1px solid #242424}
+.jp-preview{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;overflow:hidden;border:1px solid #333;border-radius:50%;background:#151515;color:#fff;font-size:22px}
+.jp-preview img{width:100%;height:100%;object-fit:cover}
+.jp-avatar-actions{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.jp-file-label,.jp-text-action{border:0;background:none;color:#e7e7e7;font:500 11px var(--sans);cursor:pointer}
+.jp-file-label{text-decoration:underline;text-underline-offset:3px}
+#jpAvatarFile{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.jp-avatar-actions small,.jp-social-editor>small{flex-basis:100%;color:#777;font-size:10px}
+.jp-field{display:block;margin:17px 0}
+.jp-field>span,.jp-social-head>span{display:block;margin-bottom:7px;color:#9b9b9b;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+.jp-field input,.jp-field textarea,.jp-field select,.jp-social-edit-row input,.jp-social-edit-row select{
+ width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #303030;border-radius:2px;outline:none;background:#101010;color:#f5f5f5;font:400 13px/1.4 var(--sans)
+}
+.jp-field textarea{min-height:72px;resize:vertical}
+.jp-field :is(input,textarea,select):focus,.jp-social-edit-row :is(input,select):focus{border-color:#777}
+.jp-language-other{margin-top:8px}
+.jp-social-editor{margin-top:20px;padding-top:16px;border-top:1px solid #242424}
+.jp-social-head{display:flex;align-items:center;justify-content:space-between}
+.jp-social-head>span{margin:0}
+#jpAddLink{padding:4px 0;border:0;background:none;color:#d5d5d5;font:500 11px var(--sans)}
+#jpLinkRows{display:grid;gap:8px;margin-top:12px}
+.jp-social-edit-row{display:grid;grid-template-columns:104px minmax(0,1fr) 28px;gap:6px;align-items:center}
+.jp-social-edit-row :is(input,select){min-height:36px;padding:7px;font-size:11px}
+.jp-remove-link{width:28px;height:28px;border:1px solid #303030;border-radius:2px;background:transparent;color:#aaa;font-size:17px}
+.jp-social-editor>small{display:block;margin-top:10px}
+.jp-editor-error{margin:13px 0 0;color:#ff9c9c;font-size:11px;line-height:1.45}
+.jp-editor-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;padding-top:15px;border-top:1px solid #242424}
+.jp-editor-foot button{min-height:38px;padding:0 14px;border:1px solid #383838;border-radius:2px;font:500 11px var(--sans)}
+.jp-cancel{background:transparent;color:#ccc}
+.jp-save{border-color:#eee!important;background:#eee;color:#080808}
+.jp-save:disabled{opacity:.55}
+@media(max-width:390px){
+ .jp-card{min-height:233px;padding:23px 18px 45px}
+ .jp-editor-form{padding:18px}
+ .jp-social-edit-row{grid-template-columns:92px minmax(0,1fr) 26px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .jp-link{transition:none}
+}
