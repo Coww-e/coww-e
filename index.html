@@ -1566,4 +1566,7 @@ addEventListener('pageshow',ev=>{if(ev.persisted)load()});
  </div>
 </dialog>
 
+<script>
+(()=>{const video=document.querySelector('.top-video');if(!video)return;const reduce=matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>{if(reduce.matches){video.pause();video.removeAttribute('autoplay')}else{video.setAttribute('autoplay','');video.play().catch(()=>{})}};sync();reduce.addEventListener?.('change',sync)})();
+</script>
 </body></html>
