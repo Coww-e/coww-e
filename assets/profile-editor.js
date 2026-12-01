@@ -156,7 +156,7 @@
   clearPreviewUrl();previewUrl=URL.createObjectURL(file);showPreview(previewUrl);setError('');
  });
  editor.querySelector('#jpRemoveAvatar').addEventListener('click',()=>{
-  avatarFile=null;fileInput.value='';removeAvatar=true;showPreview('');setError('');
+  avatarFile=null;fileInput.value='';removeAvatar=true;useAvatarAsLogo.checked=false;showPreview('');setError('');
  });
  function collectLinks(){
   const result=[];
@@ -192,6 +192,7 @@
     if(upload.error)throw upload.error;
     nextAvatar=uploadedPath;
    }
+   if(useAvatarAsLogo.checked&&!nextAvatar)throw new Error('Add a profile picture before using it as the header logo.');
    const result=await client.rpc('save_archive_profile',{
     p_display_name:name,
     p_bio:about,
