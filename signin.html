@@ -2,68 +2,68 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#F4F6F8">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png">
 <title>Sign in to Jaye</title>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="assets/fonts.css">
 <style>
-:root{color-scheme:dark}
+ :root{color-scheme:light}
 *{box-sizing:border-box}
-body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0;background:#000;color:#fff;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0;background:radial-gradient(ellipse at 50% 34%,rgba(255,255,255,.98) 0%,rgba(246,248,250,.96) 42%,rgba(232,237,243,.98) 100%);color:#17191d;font-family:var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate}body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 15% 18%,rgba(198,218,238,.42),transparent 32%),radial-gradient(circle at 86% 78%,rgba(210,220,235,.5),transparent 34%)}
 a{color:inherit}
 [hidden]{display:none!important}
-:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.bar{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:62px;padding:0 10px;border-bottom:1px solid #1f1f1f}
+:focus-visible{outline:2px solid #64748b;outline-offset:3px}
+.bar{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:66px;padding:0 10px;border-bottom:1px solid rgba(255,255,255,.72);background:rgba(255,255,255,.48);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
 .back{display:grid;place-items:center;width:48px;height:48px;-webkit-tap-highlight-color:transparent}
 .where{text-align:center;font-size:12px;font-weight:700;letter-spacing:.36em;text-indent:.36em;text-transform:uppercase}
 svg.arrow{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-main{flex:1;width:100%;max-width:428px;margin:0 auto;padding:clamp(32px,7vh,72px) 24px 40px}
+main{flex:1;width:100%;max-width:480px;margin:0 auto;padding:clamp(32px,7vh,72px) 24px 40px}
 .intro{text-align:center;animation:rise .6s cubic-bezier(.2,.85,.2,1) backwards}
-.mark{display:block;position:relative;width:44px;height:44px;margin:0 auto;border:1.5px solid #fff}
-.mark::before{content:"";position:absolute;left:10px;top:7px;width:21px;height:27px;border:1.5px solid #fff}
-.mark i{position:absolute;left:13px;top:15px;width:12px;height:1.5px;background:#fff}
-.mark b{position:absolute;right:8px;bottom:8px;width:7px;height:7px;border-radius:50%;background:#fff}
+.mark{display:block;position:relative;width:44px;height:44px;margin:0 auto;border:1.5px solid #20242a;border-radius:13px;box-shadow:0 5px 16px rgba(31,41,55,.08);background:rgba(255,255,255,.58)}
+.mark::before{content:"";position:absolute;left:10px;top:7px;width:21px;height:27px;border:1.5px solid #20242a;border-radius:5px}
+.mark i{position:absolute;left:13px;top:15px;width:12px;height:1.5px;background:#20242a}
+.mark b{position:absolute;right:8px;bottom:8px;width:7px;height:7px;border-radius:50%;background:#20242a}
 h1{margin:24px 0 0;font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.028em}
-.lead{margin:10px 0 0;font-size:15px;font-weight:300;line-height:1.6;color:#a6a6a6;text-wrap:balance}
-.access{margin-top:34px}
-#state{margin:0;text-align:center;font-size:13.5px;font-weight:300;line-height:1.65;color:#a6a6a6;overflow-wrap:anywhere}
-.button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;margin-top:12px;padding:0 20px;border:1px solid #fff;border-radius:2px;background:#fff;color:#000;font:700 11.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background-color .18s ease,opacity .18s ease}
+.lead{margin:10px 0 0;font-size:15px;font-weight:400;line-height:1.6;color:#69717c;text-wrap:balance}
+.access{margin-top:34px;padding:26px 22px 24px;border:1px solid rgba(255,255,255,.92);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.48));box-shadow:0 24px 70px rgba(45,58,75,.10),inset 0 1px 0 rgba(255,255,255,.96);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%)}
+#state{margin:0;text-align:center;font-size:13.5px;font-weight:400;line-height:1.65;color:#68717d;overflow-wrap:anywhere}
+.button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;margin-top:12px;padding:0 20px;border:1px solid rgba(35,43,54,.12);border-radius:14px;background:linear-gradient(135deg,#242a33,#11151b);color:#fff;font:700 11.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;box-shadow:0 9px 22px rgba(20,28,38,.14);transition:transform .2s ease,box-shadow .2s ease,opacity .18s ease}
 .button svg.arrow{width:18px;height:18px}
-.button.quiet{background:transparent;color:#fff}
+.button.quiet{background:rgba(255,255,255,.58);border-color:rgba(80,94,112,.18);color:#29313b;box-shadow:none}
 #signedIn{margin-top:22px}
-footer{padding:18px 24px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid #1f1f1f;text-align:center;font-size:11px;font-weight:300;letter-spacing:.04em;color:#8f8f8f}
+footer{padding:18px 24px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.78);background:rgba(255,255,255,.34);text-align:center;font-size:11px;font-weight:400;letter-spacing:.04em;color:#747d88;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 /* Clerk's box, set in the same type with the same edges */
 #signInBox:not(:empty){animation:rise .55s cubic-bezier(.2,.85,.2,1) backwards}
 #signInBox .cl-signIn-start .cl-header{display:none}
 #signInBox :is(.cl-rootBox,.cl-cardBox){width:100%;max-width:100%}
-#signInBox .cl-headerTitle{font:600 20px/1.25 var(--sans);letter-spacing:-.018em;color:#fff}
-#signInBox .cl-headerSubtitle{font:300 13px/1.6 var(--sans);color:#a6a6a6}
+#signInBox .cl-headerTitle{font:600 20px/1.25 var(--sans);letter-spacing:-.018em;color:#202630}
+#signInBox .cl-headerSubtitle{font:400 13px/1.6 var(--sans);color:#6d7784}
 #signInBox .cl-main{gap:18px}
 #signInBox .cl-form{gap:18px}
-#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton){min-height:52px;border:1px solid #3d3d3d;border-radius:2px;background:#0c0c0c;box-shadow:none;color:#fff;transition:border-color .18s ease}
-#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton):is(:focus-visible,:active){border-color:#fff}
-#signInBox :is(.cl-socialButtonsBlockButtonText,.cl-alternativeMethodsBlockButtonText){font:600 13.5px/1.3 var(--sans);color:#fff}
-#signInBox .cl-lastAuthenticationStrategyBadge{display:inline-flex;align-items:center;height:19px;padding:0 7px;border:1px solid #3d3d3d;border-radius:2px;background:#000;box-shadow:none;color:#c9c9c9;font:500 10px/1 var(--sans)}
-#signInBox .cl-dividerLine{height:1px;background:#262626}
-#signInBox .cl-dividerText{font:300 12.5px/1 var(--sans);color:#8f8f8f}
-#signInBox .cl-formFieldLabel{font:500 12.5px/1.4 var(--sans);color:#fff}
-#signInBox :is(.cl-formFieldInput,.cl-otpCodeFieldInput){min-height:52px;border:1px solid #3d3d3d;border-radius:2px;background:#0c0c0c;box-shadow:none;color:#fff;font:300 16px/1.3 var(--sans);transition:border-color .18s ease}
+#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton){min-height:52px;border:1px solid rgba(90,105,122,.2);border-radius:13px;background:rgba(255,255,255,.7);box-shadow:0 4px 14px rgba(30,42,56,.04),inset 0 1px 0 #fff;color:#252c35;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton):is(:focus-visible,:active){border-color:#68788d;background:#fff}
+#signInBox :is(.cl-socialButtonsBlockButtonText,.cl-alternativeMethodsBlockButtonText){font:600 13.5px/1.3 var(--sans);color:#252c35}
+#signInBox .cl-lastAuthenticationStrategyBadge{display:inline-flex;align-items:center;height:19px;padding:0 7px;border:1px solid rgba(90,105,122,.2);border-radius:6px;background:rgba(255,255,255,.72);box-shadow:none;color:#596574;font:500 10px/1 var(--sans)}
+#signInBox .cl-dividerLine{height:1px;background:rgba(75,88,105,.18)}
+#signInBox .cl-dividerText{font:400 12.5px/1 var(--sans);color:#7c8794}
+#signInBox .cl-formFieldLabel{font:600 12.5px/1.4 var(--sans);color:#303945}
+#signInBox :is(.cl-formFieldInput,.cl-otpCodeFieldInput){min-height:52px;border:1px solid rgba(90,105,122,.22);border-radius:13px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 2px rgba(40,52,67,.035);color:#202630;font:400 16px/1.3 var(--sans);transition:border-color .18s ease,background .18s ease}
 #signInBox .cl-formFieldInput{padding-inline:15px}
-#signInBox :is(.cl-formFieldInput,.cl-otpCodeFieldInput):focus{border-color:#fff;box-shadow:none;outline:0}
-#signInBox .cl-formFieldInput::placeholder{color:#7a7a7a;opacity:1}
-#signInBox .cl-formFieldInput[aria-invalid="true"]{border-color:#ff8a80}
-#signInBox .cl-formButtonPrimary{min-height:54px;border:1px solid #fff;border-radius:2px;background:#fff;box-shadow:none;color:#000;font:700 11.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase}
+#signInBox :is(.cl-formFieldInput,.cl-otpCodeFieldInput):focus{border-color:#718198;background:#fff;box-shadow:0 0 0 3px rgba(113,129,152,.12);outline:0}
+#signInBox .cl-formFieldInput::placeholder{color:#929ba6;opacity:1}
+#signInBox .cl-formFieldInput[aria-invalid="true"]{border-color:#d66b68}
+#signInBox .cl-formButtonPrimary{min-height:54px;border:1px solid #242b35;border-radius:13px;background:linear-gradient(135deg,#252c36,#11161d);box-shadow:0 9px 22px rgba(20,28,38,.14);color:#fff;font:700 11.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
 #signInBox .cl-formButtonPrimary:disabled{opacity:.55}
 #signInBox .cl-formButtonPrimary::after,#signInBox .cl-buttonArrowIcon{display:none}
 #signInBox :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:2px}
 #signInBox .cl-footer{margin-top:22px;row-gap:18px}
-#signInBox .cl-footerActionText{font:300 13px/1.5 var(--sans);color:#a6a6a6}
-#signInBox .cl-footerActionLink{font:600 13px/1.5 var(--sans);color:#fff;text-decoration:underline;text-underline-offset:3px}
-#signInBox .cl-footerItem{padding-top:16px;border-top:1px solid #1f1f1f}
-#signInBox .cl-identityPreview{border:1px solid #2b2b2b;border-radius:2px;box-shadow:none}
-@media(hover:hover){.back:hover{background:#141414}.button:hover{opacity:.86}#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton):hover{border-color:#fff}#signInBox .cl-formButtonPrimary:hover{background:#dcdcdc}}
+#signInBox .cl-footerActionText{font:400 13px/1.5 var(--sans);color:#6d7784}
+#signInBox .cl-footerActionLink{font:600 13px/1.5 var(--sans);color:#293442;text-decoration:underline;text-underline-offset:3px}
+#signInBox .cl-footerItem{padding-top:16px;border-top:1px solid rgba(75,88,105,.16)}
+#signInBox .cl-identityPreview{border:1px solid rgba(90,105,122,.2);border-radius:12px;box-shadow:0 5px 18px rgba(35,48,64,.06)}
+@media(hover:hover){.back:hover{background:rgba(255,255,255,.7);border-radius:14px}.button:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(20,28,38,.17)}#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton):hover{border-color:#8b9aad;background:#fff}#signInBox .cl-formButtonPrimary:hover{background:linear-gradient(135deg,#3a4350,#1c222b)}}
 @keyframes rise{from{opacity:0;translate:0 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -91,12 +91,12 @@ footer{padding:18px 24px calc(20px + env(safe-area-inset-bottom,0px));border-top
 // The same Clerk sign-in the archive used inside About, on a page of its own. The archive itself decides who the owner is.
 const APPEARANCE={
  options:{elevation:'flush',unsafe_disableDevelopmentModeWarnings:true},
- variables:{colorPrimary:'#ffffff',colorPrimaryForeground:'#000000',colorBackground:'#000000',colorForeground:'#ffffff',colorMutedForeground:'#b5b5b5',colorInput:'#0b0b0b',colorInputForeground:'#ffffff',colorNeutral:'#ffffff',borderRadius:'2px',fontFamily:'var(--sans)',fontFamilyButtons:'var(--sans)',fontSize:'12px',spacing:'0.75rem'},
+ variables:{colorPrimary:'#242b35',colorPrimaryForeground:'#ffffff',colorBackground:'#f5f7fa',colorForeground:'#202630',colorMutedForeground:'#6d7784',colorInput:'#ffffff',colorInputForeground:'#202630',colorNeutral:'#242b35',borderRadius:'13px',fontFamily:'var(--sans)',fontFamilyButtons:'var(--sans)',fontSize:'12px',spacing:'0.75rem'},
  elements:{
   rootBox:{width:'100%'},
-  cardBox:{width:'100%',maxWidth:'100%',border:'0',borderRadius:'0',boxShadow:'none'},
+  cardBox:{width:'100%',maxWidth:'100%',border:'0',borderRadius:'20px',boxShadow:'none'},
   card:{width:'100%',background:'transparent',border:'0',boxShadow:'none',padding:'0',gap:'12px'},
-  formButtonPrimary:{background:'#ffffff',backgroundImage:'none',boxShadow:'none',color:'#000000'},
+  formButtonPrimary:{background:'#202630',backgroundImage:'linear-gradient(135deg,#303946,#151a22)',boxShadow:'0 8px 20px rgba(20,28,38,.14)',color:'#ffffff'},
   footer:{background:'transparent',backgroundImage:'none','& > div':{background:'transparent',backgroundImage:'none'}}
  }
 };
