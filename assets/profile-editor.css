@@ -1,7 +1,7 @@
 /* Cowcos profile popup: scoped styles only. */
 dialog.jn-profile{
  width:min(390px,calc(100% - 28px));
- max-height:min(390px,40dvh);
+ max-height:min(390px,38dvh);
  overflow-y:auto;
  overscroll-behavior:contain;
  border:1px solid #292929;
