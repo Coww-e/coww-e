@@ -1,0 +1,206 @@
+// Owner-editable public profile for the existing Jaye popup.
+// Uses the site's existing Clerk session and Supabase client; no separate auth system.
+(()=>{
+ const config=window.JAYE_PROFILE||{name:'Jaye',links:[]};
+ const dialog=document.getElementById('jayeProfile');
+ const card=dialog?.querySelector('.jp-card');
+ if(!dialog||!card)return;
+ const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const platforms=['Instagram','X','YouTube','GitHub','Website'];
+ const languageOptions=['English','Hindi','Hindi & English','Urdu','Bengali'];
+ const defaultLinks=Array.isArray(config.links)?config.links.filter(x=>x&&x.url).map(x=>({label:x.label||'Website',url:x.url})).slice(0,5):[];
+ let profile={display_name:config.name||'Jaye',bio:config.bio||'',gender:config.gender||'none',language:config.language||'',avatar_path:config.avatar_path||null,social_links:defaultLinks};
+ let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false;
+ const genderSymbol=gender=>gender==='male'?'♂':gender==='female'?'♀':'';
+ const iconFor=label=>{
+  const key=String(label||'').toLowerCase();
+  const paths={
+   instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/>',
+   x:'<path d="M5 4h3.3l10.7 16h-3.3L5 4zM19 4l-6.5 7.5M5 20l6.5-7.5"/>',
+   youtube:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>',
+   github:'<path d="M9 19c-4.5 1.4-4.5-2.5-6.3-3m12.6 5v-3.1a2.7 2.7 0 0 0-.8-2.1c2.7-.3 5.5-1.3 5.5-6A4.7 4.7 0 0 0 18.7 6.5 4.3 4.3 0 0 0 18.6 3S17.6 2.7 15 4.4a12.5 12.5 0 0 0-6 0C6.4 2.7 5.4 3 5.4 3a4.3 4.3 0 0 0-.1 3.5 4.7 4.7 0 0 0-1.3 3.3c0 4.7 2.8 5.7 5.5 6a2.7 2.7 0 0 0-.8 2.1V21"/>',
+   website:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>'
+  };
+  const svg=paths[key]||paths.website;
+  return '<svg class="jp-social-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+svg+'</svg>';
+ };
+ const safeHttps=value=>{
+  try{const url=new URL(value);return url.protocol==='https:'&&url.hostname?url.href:''}catch{return ''}
+ };
+ const getLinks=()=>Array.isArray(profile.social_links)?profile.social_links:[];
+ const avatarUrl=path=>{
+  if(!path)return '';
+  try{return client.storage.from('archive-media').getPublicUrl(path).data.publicUrl||''}catch{return ''}
+ };
+ function render(){
+  const name=profile.display_name||config.name||'Jaye';
+  const initial=Array.from(name.trim())[0]?.toUpperCase()||'J';
+  const image=avatarUrl(profile.avatar_path);
+  const gender=genderSymbol(profile.gender);
+  const links=getLinks().filter(link=>link&&safeHttps(link.url)).slice(0,5);
+  const socials=links.map(link=>'<a class="jp-link" href="'+esc(safeHttps(link.url))+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(link.label||'Website')+'" title="'+esc(link.label||'Website')+'">'+iconFor(link.label)+'</a>').join('');
+  card.innerHTML=
+   '<button type="button" class="jn-x" data-close aria-label="Close profile">'+
+    '<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
+   '<button type="button" class="jp-edit" data-edit-profile '+(isOwner?'':'hidden')+' aria-label="Edit profile">Edit</button>'+
+   '<div class="jp-head"><span class="jp-avatar" aria-hidden="true">'+(image?'<img src="'+esc(image)+'" alt="">':'<span>'+esc(initial)+'</span>')+'</span>'+
+    '<div class="jp-identity"><div class="jp-name-row"><h2>'+esc(name)+'</h2>'+(gender?'<span class="jp-gender" aria-label="'+(profile.gender==='male'?'Male':'Female')+'">'+gender+'</span>':'')+'</div>'+
+    (config.links?.find(x=>x&&x.handle)?'<p class="jp-handle-line">'+esc(config.links.find(x=>x&&x.handle).handle)+'</p>':'')+
+    '</div></div>'+
+   (profile.bio?'<p class="jp-bio">'+esc(profile.bio)+'</p>':'')+
+   (profile.language?'<p class="jp-language">'+esc(profile.language)+'</p>':'')+
+   '<div class="jp-links" aria-label="Social links">'+socials+'</div>';
+ }
+ function linksForEditor(){
+  const current=getLinks();
+  return current.length?current.map(x=>({label:platforms.includes(x.label)?x.label:'Website',url:x.url||''})): [];
+ }
+ const editor=document.createElement('dialog');
+ editor.id='jayeProfileEditor';editor.className='jp-editor';editor.setAttribute('aria-labelledby','jpEditorTitle');
+ editor.innerHTML=
+  '<form class="jp-editor-form" novalidate>'+
+   '<header class="jp-editor-head"><h2 id="jpEditorTitle">Edit profile</h2><button type="button" class="jp-editor-close" data-cancel aria-label="Close">×</button></header>'+
+   '<section class="jp-editor-avatar"><span class="jp-preview" id="jpPreview"><span id="jpPreviewInitial">J</span></span><div class="jp-avatar-actions"><label class="jp-file-label" for="jpAvatarFile">Change picture</label><input id="jpAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><button type="button" id="jpRemoveAvatar" class="jp-text-action">Remove</button><small>JPG, PNG, WebP or AVIF · max 5 MB</small></div></section>'+
+   '<label class="jp-field"><span>Display name</span><input id="jpDisplayName" maxlength="40" required autocomplete="name"></label>'+
+   '<label class="jp-field"><span>Bio</span><textarea id="jpBio" maxlength="160" rows="3" placeholder="A short introduction"></textarea></label>'+
+   '<label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Do not display</option><option value="male">Male ♂</option><option value="female">Female ♀</option></select></label>'+
+   '<label class="jp-field"><span>Language</span><select id="jpLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Hindi &amp; English</option><option>Urdu</option><option>Bengali</option><option value="Other">Other</option></select><input id="jpLanguageOther" class="jp-language-other" maxlength="60" placeholder="Enter language" hidden></label>'+
+   '<section class="jp-social-editor"><div class="jp-social-head"><span>Social links</span><button type="button" id="jpAddLink">+ Add link</button></div><div id="jpLinkRows"></div><small>Only links you add will appear on your profile.</small></section>'+
+   '<p class="jp-editor-error" id="jpEditorError" role="alert" hidden></p>'+
+   '<footer class="jp-editor-foot"><button type="button" class="jp-cancel" data-cancel>Cancel</button><button type="submit" class="jp-save">Save changes</button></footer>'+
+  '</form>';
+ document.body.append(editor);
+ const form=editor.querySelector('form'),rows=editor.querySelector('#jpLinkRows'),fileInput=editor.querySelector('#jpAvatarFile');
+ const errorBox=editor.querySelector('#jpEditorError'),preview=editor.querySelector('#jpPreview');
+ const displayName=editor.querySelector('#jpDisplayName'),bio=editor.querySelector('#jpBio'),gender=editor.querySelector('#jpGender');
+ const language=editor.querySelector('#jpLanguage'),languageOther=editor.querySelector('#jpLanguageOther');
+ const saveButton=editor.querySelector('.jp-save'),addLink=editor.querySelector('#jpAddLink');
+ const previewInitial=editor.querySelector('#jpPreviewInitial');
+ function setError(message){errorBox.textContent=message||'';errorBox.hidden=!message}
+ function showPreview(url){
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+  const current=url||avatarUrl(profile.avatar_path);
+  preview.innerHTML=current?'<img src="'+esc(current)+'" alt="">':'<span id="jpPreviewInitial">'+esc((displayName.value.trim()[0]||profile.display_name||'J').toUpperCase())+'</span>';
+ }
+ function addLinkRow(link){
+  if(rows.children.length>=5)return;
+  const row=document.createElement('div');row.className='jp-social-edit-row';
+  const select=document.createElement('select');select.setAttribute('aria-label','Social platform');
+  platforms.forEach(label=>{const option=document.createElement('option');option.value=label;option.textContent=label;select.append(option)});
+  select.value=platforms.includes(link?.label)?link.label:'Website';
+  const input=document.createElement('input');input.type='url';input.inputMode='url';input.placeholder='https://';input.setAttribute('aria-label','Social link URL');input.value=link?.url||'';
+  const remove=document.createElement('button');remove.type='button';remove.className='jp-remove-link';remove.textContent='×';remove.setAttribute('aria-label','Remove link');
+  remove.addEventListener('click',()=>{row.remove();addLink.disabled=rows.children.length>=5});
+  row.append(select,input,remove);rows.append(row);addLink.disabled=rows.children.length>=5;
+ }
+ function populateEditor(){
+  displayName.value=profile.display_name||config.name||'Jaye';bio.value=profile.bio||'';
+  gender.value=['male','female'].includes(profile.gender)?profile.gender:'none';
+  const currentLanguage=profile.language||'';
+  if(languageOptions.includes(currentLanguage)){language.value=currentLanguage;languageOther.hidden=true;languageOther.value=''}
+  else if(currentLanguage){language.value='Other';languageOther.hidden=false;languageOther.value=currentLanguage}
+  else{language.value='';languageOther.hidden=true;languageOther.value=''}
+  rows.replaceChildren();linksForEditor().forEach(addLinkRow);
+  fileInput.value='';avatarFile=null;removeAvatar=false;setError('');showPreview('');
+ }
+ function openEditor(){
+  if(!isOwner)return;
+  populateEditor();
+  if(!editor.open)editor.showModal();
+ }
+ dialog.addEventListener('click',event=>{if(event.target.closest('[data-edit-profile]'))openEditor()});
+ editor.querySelectorAll('[data-cancel]').forEach(button=>button.addEventListener('click',()=>editor.close()));
+ editor.addEventListener('click',event=>{if(event.target===editor)editor.close()});
+ editor.addEventListener('cancel',()=>setError(''));
+ addLink.addEventListener('click',()=>{addLinkRow({label:'Instagram',url:''});setError('')});
+ language.addEventListener('change',()=>{languageOther.hidden=language.value!=='Other';if(language.value!=='Other')languageOther.value=''});
+ displayName.addEventListener('input',()=>{if(!avatarFile&&!profile.avatar_path&&!removeAvatar)showPreview('')});
+ fileInput.addEventListener('change',()=>{
+  const file=fileInput.files?.[0];if(!file)return;
+  const allowed=['image/jpeg','image/png','image/webp','image/avif'];
+  if(!allowed.includes(file.type)){fileInput.value='';setError('Choose a JPG, PNG, WebP or AVIF image.');return}
+  if(file.size>5*1024*1024){fileInput.value='';setError('The image must be 5 MB or smaller.');return}
+  avatarFile=file;removeAvatar=false;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=URL.createObjectURL(file);showPreview(previewUrl);setError('');
+ });
+ editor.querySelector('#jpRemoveAvatar').addEventListener('click',()=>{
+  avatarFile=null;fileInput.value='';removeAvatar=true;showPreview('');setError('');
+ });
+ function collectLinks(){
+  const result=[];
+  rows.querySelectorAll('.jp-social-edit-row').forEach(row=>{
+   const label=row.querySelector('select').value,raw=row.querySelector('input').value.trim();
+   if(!raw)return;
+   const normalized=safeHttps(/^https:\/\//i.test(raw)?raw:'https://'+raw);
+   if(!normalized)throw new Error('Enter a valid HTTPS URL for '+label+'.');
+   result.push({label,url:normalized});
+  });
+  return result;
+ }
+ async function save(){
+  if(saving)return;
+  if(!isOwner||!ownerId){setError('Owner access is required to save profile changes.');return}
+  const name=displayName.value.trim(),about=bio.value.trim();
+  if(!name){setError('Add a display name before saving.');displayName.focus();return}
+  let socialLinks,lang;
+  try{socialLinks=collectLinks();lang=language.value==='Other'?languageOther.value.trim():language.value}
+  catch(error){setError(error.message);return}
+  if(lang.length>60){setError('Language must be 60 characters or fewer.');return}
+  saving=true;saveButton.disabled=true;saveButton.textContent='Saving…';setError('');
+  let uploadedPath=null;
+  const oldAvatar=profile.avatar_path||null;
+  let nextAvatar=removeAvatar?null:oldAvatar;
+  try{
+   if(avatarFile){
+    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}[avatarFile.type];
+    const safeOwner=ownerId.replace(/[^a-zA-Z0-9_-]/g,'');
+    uploadedPath='profile/'+safeOwner+'/avatar-'+Date.now()+'.'+ext;
+    const upload=await client.storage.from('archive-media').upload(uploadedPath,avatarFile,{cacheControl:'3600',upsert:false,contentType:avatarFile.type});
+    if(upload.error)throw upload.error;
+    nextAvatar=uploadedPath;
+   }
+   const payload={owner_id:ownerId,display_name:name,bio:about,gender:gender.value,language:lang,avatar_path:nextAvatar,social_links:socialLinks};
+   const result=await client.from('archive_profiles').upsert(payload,{onConflict:'owner_id'}).select('*').single();
+   if(result.error)throw result.error;
+   profile=result.data;
+   if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.indexOf('profile/'+ownerId+'/')===0){
+    const removed=await client.storage.from('archive-media').remove([oldAvatar]);
+    if(removed.error)console.warn('Old profile image could not be removed:',removed.error);
+   }
+   render();editor.close();
+  }catch(error){
+   if(uploadedPath)await client.storage.from('archive-media').remove([uploadedPath]).catch(()=>{});
+   console.error('Profile save failed:',error);
+   setError(error?.message||'Profile could not be saved. Please try again.');
+  }finally{
+   saving=false;saveButton.disabled=false;saveButton.textContent='Save changes';
+  }
+ }
+ form.addEventListener('submit',event=>{event.preventDefault();save()});
+ async function syncOwner(user){
+  ownerId=user?.id||null;isOwner=false;
+  if(ownerId){
+   try{const result=await client.rpc('archive_owner_status');isOwner=!result.error&&result.data===true}
+   catch(error){console.warn('Profile owner check failed:',error)}
+  }
+  render();
+ }
+ async function loadProfile(){
+  try{
+   const result=await client.from('archive_profiles').select('*').limit(1).maybeSingle();
+   if(result.error)throw result.error;
+   if(result.data)profile={...profile,...result.data};
+  }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
+  render();
+ }
+ loadProfile();
+ window.addEventListener('load',async()=>{
+  try{
+   await window.Clerk.load();
+   await syncOwner(window.Clerk.user||null);
+   window.Clerk.addListener(({user})=>{syncOwner(user).catch(error=>console.error('Profile auth update failed:',error))});
+  }catch(error){console.warn('Profile editing is unavailable until sign-in is ready.',error)}
+ },{once:true});
+ render();
+})();
