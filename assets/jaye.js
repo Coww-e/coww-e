@@ -23,7 +23,6 @@
 
  /* ---------- Frame: the navigation panel, the profile popup and three pages ---------- */
  const links=(me.links||[]).filter(link=>/^https:\/\//.test(link.url||'')),main=links[0];
- const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(me.email||'')?me.email:'';
  const away=url=>'href="'+safe(url)+'" target="_blank" rel="noopener noreferrer"';
  const NAV=[['feed','Feed'],['studio','Studio'],['profile','Profile'],['learn','Learn']];
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
@@ -83,7 +82,7 @@
   '<label class="jv-label" for="supportReply">Your email <span class="jq-optional">OPTIONAL · FOR A REPLY</span></label><input class="jq-reply" id="supportReply" type="email" maxlength="160" placeholder="you@example.com" autocomplete="email">'+
   '<div class="jq-send"><a class="jq-button" id="supportMail" href="mailto:'+SUPPORT_EMAIL+'"><span>Prepare email report</span>'+ICONS.out+'</a></div>'+
   '<p class="jq-said" id="supportSaid" role="status">Your email app will open with the message addressed to the archive owner. Review it and tap Send.</p></section>'+
-  (links.length?'<section class="jq-contact"><div class="jq-contact-head"><span class="jq-panel-index">02 / ELSEWHERE</span><h2 class="jv-label">Find the archive</h2></div>'+links.map(link=>contactRow(link.label,link.handle,away(link.url))).join('')+'</section>':'')+
+  '<section class="jq-contact"><div class="jq-contact-head"><span class="jq-panel-index">02 / ELSEWHERE</span><h2 class="jv-label">Find the archive</h2></div>'+contactRow('Instagram','@cvechz',away('https://www.instagram.com/cvechz/'))+'</section>'+
   '<section class="jq-faq"><h2 class="jv-label">Common questions</h2>'+
   faq('How do I focus an image?','Press and hold it for 2 seconds. Tap outside the images to clear it.')+
   faq('Why is there no sound?','Music starts only when you tap Play. Check that the player is not muted and that your phone’s volume is up.')+
