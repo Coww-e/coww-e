@@ -75,12 +75,15 @@
   '<section class="jl-ending"><h2>That’s all you need to know.</h2><p class="jl-ending-line">The rest is yours to discover.</p><p>Take your time. Explore what catches your attention, return to what you like, and let the archive unfold naturally.</p><p class="jl-signature">Cowcos — a personal archive.</p></section>');
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
  const contactRow=(label,handle,attributes)=>'<a class="jq-row" '+attributes+'><span>'+safe(label)+'</span><span class="jp-handle">'+safe(handle||'')+'</span>'+ICONS.out+'</a>';
- const support=page('jayeSupport','Support','Queries &amp; Support','<p class="jv-lead">Ask a question, report a problem or get in touch.</p>'+
-  (main||email?'<section class="jq-ask"><label class="jv-label" for="supportText">Your question</label><textarea id="supportText" rows="4" maxlength="1000" placeholder="Write it here"></textarea><div class="jq-send">'+
-   (main?'<a class="jq-button" id="supportSend" '+away(main.url)+'><span>Open '+safe(main.label)+'</span>'+ICONS.out+'</a>':'')+
-   (email?'<a class="jq-button" id="supportMail" href="mailto:'+safe(email)+'"><span>Send by email</span>'+ICONS.out+'</a>':'')+
-   '</div><p class="jq-said" id="supportSaid" role="status">'+(main?'Your text is copied, ready to paste into '+safe(main.label)+'.':'')+'</p></section>':'')+
-  (main||email?'<section class="jq-contact"><h2 class="jv-label">Contact</h2>'+links.map(link=>contactRow(link.label,link.handle,away(link.url))).join('')+(email?contactRow('Email',email,'href="mailto:'+safe(email)+'"'):'')+'</section>':'')+
+ const SUPPORT_EMAIL='Telekinesisk8@gmail.com';
+ const support=page('jayeSupport','Support','A direct line.','<div class="jq-intro"><span class="jq-kicker">COWCOS / CONTACT DESK</span><p class="jv-lead">Something to ask, flag or share? Leave a note for the archive.</p></div>'+
+  '<section class="jq-ask" aria-label="Send a report or message"><div class="jq-panel-top"><span class="jq-panel-index">01 / MESSAGE</span><span class="jq-panel-state">PRIVATE ROUTE</span></div>'+
+  '<label class="jv-label" for="supportKind">What is this about?</label><select class="jq-select" id="supportKind"><option value="Report an issue">Report an issue</option><option value="Ask a question">Ask a question</option><option value="Share feedback">Share feedback</option><option value="Request archive access">Request archive access</option></select>'+
+  '<label class="jv-label" for="supportText">Your message</label><textarea id="supportText" rows="6" maxlength="3000" placeholder="Describe what happened, what you expected, or what you would like to ask…"></textarea>'+
+  '<label class="jv-label" for="supportReply">Your email <span class="jq-optional">OPTIONAL · FOR A REPLY</span></label><input class="jq-reply" id="supportReply" type="email" maxlength="160" placeholder="you@example.com" autocomplete="email">'+
+  '<div class="jq-send"><a class="jq-button" id="supportMail" href="mailto:'+SUPPORT_EMAIL+'"><span>Prepare email report</span>'+ICONS.out+'</a></div>'+
+  '<p class="jq-said" id="supportSaid" role="status">Your email app will open with the message addressed to the archive owner. Review it and tap Send.</p></section>'+
+  (links.length?'<section class="jq-contact"><div class="jq-contact-head"><span class="jq-panel-index">02 / ELSEWHERE</span><h2 class="jv-label">Find the archive</h2></div>'+links.map(link=>contactRow(link.label,link.handle,away(link.url))).join('')+'</section>':'')+
   '<section class="jq-faq"><h2 class="jv-label">Common questions</h2>'+
   faq('How do I focus an image?','Press and hold it for 2 seconds. Tap outside the images to clear it.')+
   faq('Why is there no sound?','Music starts only when you tap Play. Check that the player is not muted and that your phone’s volume is up.')+
@@ -334,19 +337,28 @@
  pad.addEventListener('pointercancel',()=>{swipeFrom=null});
 
  /* ---------- Queries & Support ---------- */
- const text=byId('supportText'),send=byId('supportSend'),mail=byId('supportMail'),said=byId('supportSaid');
- text?.addEventListener('input',()=>{
-  const written=text.value.trim();
-  if(send)send.querySelector('span').textContent=(written?'Copy and open ':'Open ')+main.label;
-  if(mail)mail.href='mailto:'+email+(written?'?subject='+encodeURIComponent('Question about Jaye')+'&body='+encodeURIComponent(written):'');
+ const text=byId('supportText'),kind=byId('supportKind'),reply=byId('supportReply'),mail=byId('supportMail'),said=byId('supportSaid');
+ const updateSupportMail=()=>{
+  if(!mail)return;
+  const written=text?.value.trim()||'';
+  const category=kind?.value||'Message';
+  const contact=reply?.value.trim()||'Not provided';
+  const subject='Cowcos — '+category;
+  const body='Message type: '+category+'\n\n'+(written||'[Please write your message here]')+'\n\nReply email: '+contact;
+  mail.href='mailto:'+SUPPORT_EMAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+ };
+ [text,kind,reply].forEach(field=>field?.addEventListener('input',updateSupportMail));
+ kind?.addEventListener('change',updateSupportMail);
+ mail?.addEventListener('click',()=>{
+  if(!text?.value.trim()){
+   if(said)said.textContent='Add a message first. Your email app will open after you write it.';
+   text?.focus();
+   return;
+  }
+  if(said)said.textContent='Your email app is opening with the report addressed to the archive owner. Review the details and tap Send.';
+  updateSupportMail();
  });
- send?.addEventListener('click',()=>{
-  const written=text.value.trim();
-  if(!written)return;
-  const failed=()=>{said.textContent='Could not copy. Select your text and copy it before you send it.'};
-  if(!navigator.clipboard?.writeText){failed();return}
-  navigator.clipboard.writeText(written).then(()=>{said.textContent='Copied. Paste it into a message on '+main.label+'.'},failed);
- });
+ updateSupportMail();
 
  // A link such as /#learn opens that page directly.
  const asked=location.hash.slice(1);
