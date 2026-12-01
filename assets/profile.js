@@ -1,5 +1,5 @@
-// Everything about you lives here. Edit this one file: the Profile popup and Queries & Support follow it.
-// Anything left empty ('') is simply not shown. With no bio, the card reads "Creator of Jaye".
+// Fallback profile values. The saved owner-editable profile in Supabase takes priority.
+// Empty values stay hidden until the owner adds them.
 window.JAYE_PROFILE={
  name:'Cvechz',
  bio:'',            // a line or two about you
