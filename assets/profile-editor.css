@@ -78,45 +78,37 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
  .jp-link{transition:none}
 }
 
-/* Profile-photo mode: the photo replaces the original mark completely, only while enabled. */
+/* Profile-photo mode: suppress the original mark pseudo-art and strokes only while enabled. */
 .top .brand-mark.is-profile-photo{
- position:relative!important;
- overflow:hidden!important;
- isolation:isolate!important;
  background:transparent!important;
- background-image:none!important;
 }
 .top .brand-mark.is-profile-photo::before{
- content:""!important;
+ content:none!important;
  display:none!important;
- visibility:hidden!important;
- opacity:0!important;
+ border:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
 }
 .top .brand-mark.is-profile-photo>i,
 .top .brand-mark.is-profile-photo>b{
  display:none!important;
  visibility:hidden!important;
- opacity:0!important;
 }
 .top .brand-mark.is-profile-photo>.brand-mark-photo{
  position:absolute!important;
- z-index:1!important;
+ z-index:2!important;
  inset:0!important;
  display:block!important;
  width:100%!important;
  height:100%!important;
  max-width:none!important;
  max-height:none!important;
- min-width:0!important;
- min-height:0!important;
  margin:0!important;
  padding:0!important;
  object-fit:cover!important;
  object-position:center!important;
  border:0!important;
  border-radius:0!important;
- outline:0!important;
- box-shadow:none!important;
  background:transparent!important;
  opacity:1!important;
 }
