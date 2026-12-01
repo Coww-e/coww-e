@@ -8,13 +8,14 @@ create table if not exists public.archive_profiles (
   social_links jsonb not null default '[]'::jsonb
     check (case when jsonb_typeof(social_links) = 'array' then jsonb_array_length(social_links) <= 5 else false end),
   created_at timestamptz not null default now(),
-  constraint archive_profiles_avatar_owner_path
-    check (avatar_path is null or left(avatar_path, char_length('profile/' || owner_id || '/')) = 'profile/' || owner_id || '/')
+  constraint archive_profiles_avatar_path
+    check (avatar_path is null or (left(avatar_path, 8) = 'profile/' and position('..' in avatar_path) = 0))
 );
 
 alter table public.archive_profiles enable row level security;
 
-grant select on public.archive_profiles to anon, authenticated;
+revoke select on public.archive_profiles from anon, authenticated;
+grant select (display_name, bio, gender, language, avatar_path, social_links) on public.archive_profiles to anon, authenticated;
 grant insert, update on public.archive_profiles to authenticated;
 
 drop policy if exists "Public can view Jaye profile" on public.archive_profiles;
