@@ -77,9 +77,9 @@
  const saveButton=editor.querySelector('.jp-save'),addLink=editor.querySelector('#jpAddLink');
  const previewInitial=editor.querySelector('#jpPreviewInitial');
  function setError(message){errorBox.textContent=message||'';errorBox.hidden=!message}
+ function clearPreviewUrl(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}}
  function showPreview(url){
-  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
-  const current=url||avatarUrl(profile.avatar_path);
+  const current=url||(removeAvatar?'':avatarUrl(profile.avatar_path));
   preview.innerHTML=current?'<img src="'+esc(current)+'" alt="">':'<span id="jpPreviewInitial">'+esc((displayName.value.trim()[0]||profile.display_name||'J').toUpperCase())+'</span>';
  }
  function addLinkRow(link){
@@ -101,7 +101,7 @@
   else if(currentLanguage){language.value='Other';languageOther.hidden=false;languageOther.value=currentLanguage}
   else{language.value='';languageOther.hidden=true;languageOther.value=''}
   rows.replaceChildren();linksForEditor().forEach(addLinkRow);
-  fileInput.value='';avatarFile=null;removeAvatar=false;setError('');showPreview('');
+  clearPreviewUrl();fileInput.value='';avatarFile=null;removeAvatar=false;setError('');showPreview('');
  }
  function openEditor(){
   if(!isOwner)return;
@@ -112,6 +112,7 @@
  editor.querySelectorAll('[data-cancel]').forEach(button=>button.addEventListener('click',()=>editor.close()));
  editor.addEventListener('click',event=>{if(event.target===editor)editor.close()});
  editor.addEventListener('cancel',()=>setError(''));
+ editor.addEventListener('close',()=>{clearPreviewUrl();avatarFile=null;});
  addLink.addEventListener('click',()=>{addLinkRow({label:'Instagram',url:''});setError('')});
  language.addEventListener('change',()=>{languageOther.hidden=language.value!=='Other';if(language.value!=='Other')languageOther.value=''});
  displayName.addEventListener('input',()=>{if(!avatarFile&&!profile.avatar_path&&!removeAvatar)showPreview('')});
@@ -121,8 +122,7 @@
   if(!allowed.includes(file.type)){fileInput.value='';setError('Choose a JPG, PNG, WebP or AVIF image.');return}
   if(file.size>5*1024*1024){fileInput.value='';setError('The image must be 5 MB or smaller.');return}
   avatarFile=file;removeAvatar=false;
-  if(previewUrl)URL.revokeObjectURL(previewUrl);
-  previewUrl=URL.createObjectURL(file);showPreview(previewUrl);setError('');
+  clearPreviewUrl();previewUrl=URL.createObjectURL(file);showPreview(previewUrl);setError('');
  });
  editor.querySelector('#jpRemoveAvatar').addEventListener('click',()=>{
   avatarFile=null;fileInput.value='';removeAvatar=true;showPreview('');setError('');
