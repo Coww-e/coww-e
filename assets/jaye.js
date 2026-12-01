@@ -29,8 +29,8 @@
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
-  '<div class="jn-panel"><div class="jn-top"><span class="jn-brand">'+mark+'<span>Jaye</span></span><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
-  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li><a class="jn-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label">Sign In</span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
+  '<div class="jn-panel"><div class="jn-top"><span class="jn-brand jn-wordmark" aria-label="Cowcos">'+Array.from("Cowcos").map((letter,i)=>'<span class="jn-letter" style="--letter-index:'+i+'">'+letter+'</span>').join('')+'</span><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
+  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li class="jn-signin-item"><a class="jn-row jn-signin-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label-stack"><span class="jn-label">Sign In</span><span class="jn-sublabel">ARCHIVE ACCESS</span></span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
   '</div>');
 
  // Only what has been filled in is shown, so the card never looks half finished.
