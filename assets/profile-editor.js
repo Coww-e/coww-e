@@ -158,17 +158,17 @@
   try{
    if(avatarFile){
     const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}[avatarFile.type];
-    const safeOwner=ownerId.replace(/[^a-zA-Z0-9_-]/g,'');
-    uploadedPath='profile/'+safeOwner+'/avatar-'+Date.now()+'.'+ext;
+    const imageToken=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
+    uploadedPath='profile/avatar-'+imageToken+'.'+ext;
     const upload=await client.storage.from('archive-media').upload(uploadedPath,avatarFile,{cacheControl:'3600',upsert:false,contentType:avatarFile.type});
     if(upload.error)throw upload.error;
     nextAvatar=uploadedPath;
    }
    const payload={owner_id:ownerId,display_name:name,bio:about,gender:gender.value,language:lang,avatar_path:nextAvatar,social_links:socialLinks};
-   const result=await client.from('archive_profiles').upsert(payload,{onConflict:'owner_id'}).select('*').single();
+   const result=await client.from('archive_profiles').upsert(payload,{onConflict:'owner_id'}).select('display_name,bio,gender,language,avatar_path,social_links').single();
    if(result.error)throw result.error;
    profile=result.data;
-   if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.indexOf('profile/'+ownerId+'/')===0){
+   if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.startsWith('profile/')){
     const removed=await client.storage.from('archive-media').remove([oldAvatar]);
     if(removed.error)console.warn('Old profile image could not be removed:',removed.error);
    }
@@ -193,7 +193,7 @@
  }
  async function loadProfile(){
   try{
-   const result=await client.from('archive_profiles').select('*').limit(1).maybeSingle();
+   const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links').limit(1).maybeSingle();
    if(result.error)throw result.error;
    if(result.data)profile={...profile,...result.data};
   }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
