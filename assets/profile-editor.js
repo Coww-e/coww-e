@@ -38,7 +38,10 @@
   const image=avatarUrl(profile.avatar_path);
   const gender=genderSymbol(profile.gender);
   const links=getLinks().filter(link=>link&&safeHttps(link.url)).slice(0,5);
-  const socials=links.map(link=>'<a class="jp-link" href="'+esc(safeHttps(link.url))+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(link.label||'Website')+'" title="'+esc(link.label||'Website')+'">'+iconFor(link.label)+'</a>').join('');
+  const instagram=links.find(link=>String(link.label||'').toLowerCase()==='instagram');
+  const socialAnchor=(link,extraClass='')=>'<a class="jp-link '+extraClass+'" href="'+esc(safeHttps(link.url))+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(link.label||'Website')+'" title="'+esc(link.label||'Website')+'">'+iconFor(link.label)+'</a>';
+  const instagramControl=instagram?socialAnchor(instagram,'jp-instagram-top'):'';
+  const socials=links.filter(link=>link!==instagram).map(link=>socialAnchor(link)).join('');
   const extraFacts=[config.status?'<div class="jp-row"><dt>Status</dt><dd>'+esc(config.status)+'</dd></div>':'',...(Array.isArray(config.extras)?config.extras.map(item=>item&&item.label&&item.value?'<div class="jp-row"><dt>'+esc(item.label)+'</dt><dd>'+esc(item.value)+'</dd></div>':''):[])].join('');
   card.innerHTML=
    '<button type="button" class="jn-x" data-close aria-label="Close profile">'+
