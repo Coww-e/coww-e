@@ -6,10 +6,10 @@ create table if not exists public.archive_profiles (
   language text not null default '' check (char_length(language) <= 60),
   avatar_path text,
   social_links jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(social_links) = 'array' and jsonb_array_length(social_links) <= 5),
+    check (case when jsonb_typeof(social_links) = 'array' then jsonb_array_length(social_links) <= 5 else false end),
   created_at timestamptz not null default now(),
   constraint archive_profiles_avatar_owner_path
-    check (avatar_path is null or avatar_path like ('profile/' || owner_id || '/%'))
+    check (avatar_path is null or left(avatar_path, char_length('profile/' || owner_id || '/')) = 'profile/' || owner_id || '/')
 );
 
 alter table public.archive_profiles enable row level security;
