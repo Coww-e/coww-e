@@ -1,7 +1,7 @@
 /* Cowcos profile popup: scoped styles only. */
 dialog.jn-profile{
  width:min(363px,calc(93% - 26px));
- max-height:min(390px,38dvh);
+ max-height:min(417px,40.66dvh);
  overflow-y:auto;
  overscroll-behavior:contain;
  border:1px solid rgba(20,24,28,.10);
@@ -25,8 +25,8 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-handle-line{margin:5px 0 0;color:#737a7e;font-size:12px;font-weight:400;overflow-wrap:anywhere}
 .jp-edit{position:absolute;top:16px;right:52px;padding:5px 7px;border:0;border-radius:999px;background:rgba(20,25,29,.055);color:#51585c;font:500 9px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
 .jp-edit:hover{background:rgba(20,25,29,.10);color:#171a1c}
-.jp-bio{margin:17px 0 0;color:#343a3e;font-size:13px;font-weight:400;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.jp-language{margin:12px 0 0;color:#737a7e;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+.jp-bio{margin:17.34px 0 0;color:#343a3e;font-size:13px;font-weight:400;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.jp-language{margin:5px 0 0;color:#737a7e;font-size:9px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
 .jp-links{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex-wrap:wrap;margin:16px 0 0}
 .jp-links:empty{display:none}
 .jp-link{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#42494d;transition:background .18s ease,color .18s ease}
