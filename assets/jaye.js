@@ -1,0 +1,347 @@
+// Jaye navigation, Studio (search), Profile, Learn and Queries & Support.
+// It only reads the archive: entries, rendering and playback stay with the page's own script.
+(()=>{
+ const me=window.JAYE_PROFILE||{name:'Jaye',links:[]};
+ const byId=id=>document.getElementById(id);
+ const calm=matchMedia('(prefers-reduced-motion:reduce)');
+ const icon=body=>'<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true">'+body+'</svg>';
+ // One line-icon set: same grid, same stroke, round joins.
+ const ICONS={
+  feed:icon('<path d="M3.500 10.500L12 3.500l8.500 7V20.500h-5.800v-6.200H9.300v6.200H3.500z"/>'),
+  studio:icon('<circle cx="10.800" cy="10.800" r="7.300"/><path d="M16.200 16.200l4.800 4.800"/>'),
+  profile:icon('<circle cx="12" cy="7.200" r="4.200"/><path d="M4.200 20.800c0-3.900 3.500-6.300 7.800-6.300s7.800 2.400 7.800 6.300z"/>'),
+  learn:icon('<path d="M12 6.800C10.200 5.200 7.600 4.500 3 4.500v14c4.600 0 7.200.7 9 2.300 1.800-1.600 4.400-2.300 9-2.300v-14c-4.600 0-7.200.7-9 2.300zM12 6.800v14"/>'),
+  support:icon('<circle cx="12" cy="12" r="9"/><path d="M9.300 9.400a2.750 2.750 0 0 1 5.4.7c0 1.900-2.7 2.200-2.7 4"/><circle class="dot" cx="12" cy="17.200" r="1"/>'),
+  back:icon('<path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/>'),
+  close:icon('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
+  menu:'<svg class="jn-menu-icon" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 4.500h20M1 11.500h20"/></svg>',
+  out:icon('<path d="M7 17L17 7M8.500 7H17v8.500"/>')
+ };
+ const mark='<span class="brand-mark" aria-hidden="true"><i></i><b></b></span>';
+ const copyright='© 2026 Cvechz. All rights reserved.';
+
+ /* ---------- Frame: the navigation panel, the profile popup and three pages ---------- */
+ const links=(me.links||[]).filter(link=>/^https:\/\//.test(link.url||'')),main=links[0];
+ const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(me.email||'')?me.email:'';
+ const away=url=>'href="'+safe(url)+'" target="_blank" rel="noopener noreferrer"';
+ const NAV=[['feed','Feed'],['studio','Studio'],['profile','Profile'],['learn','Learn']];
+ const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
+ const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
+ const menu=dialog('jayeMenu','jn-menu','Navigation',
+  '<div class="jn-panel"><div class="jn-top"><span class="jn-brand">'+mark+'<span>Jaye</span></span><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
+  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'</ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
+  '<div class="jn-foot">'+(main?'<a '+away(main.url)+'><span>'+safe(main.label)+'</span>'+ICONS.out+'</a>':'')+'<p>'+copyright+'</p></div></div>');
+
+ // Only what has been filled in is shown, so the card never looks half finished.
+ const row=(label,value)=>value?'<div class="jp-row"><dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd></div>':'';
+ const buttons=links.map(link=>'<a class="jp-link" '+away(link.url)+'><span>'+safe(link.label)+'</span>'+ICONS.out+'</a>').join('');
+ const profile=dialog('jayeProfile','jn-profile','Profile',
+  '<div class="jp-card"><button type="button" class="jn-x" data-close aria-label="Close profile">'+ICONS.close+'</button>'+
+  '<span class="jp-avatar" aria-hidden="true">'+safe((me.name||'J').trim().charAt(0).toUpperCase())+'</span><h2>'+safe(me.name||'Jaye')+'</h2>'+
+  (main?.handle?'<p class="jp-handle-line">'+safe(main.handle)+'</p>':'')+
+  '<p class="jp-bio">'+safe(me.bio||'Creator of Jaye')+'</p>'+
+  '<dl class="jp-facts">'+row('Language',me.language)+row('Status',me.status)+(me.extras||[]).map(x=>x&&x.label?row(x.label,x.value):'').join('')+'</dl>'+
+  '<div class="jp-links">'+buttons+'</div></div>');
+
+ const page=(id,where,title,body)=>{
+  const el=document.createElement('section');el.id=id;el.className='jv';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-labelledby',id+'Title');el.tabIndex=-1;
+  el.innerHTML='<div class="jv-bar"><button type="button" class="jv-btn" data-close aria-label="Back">'+ICONS.back+'</button><span class="jv-where" aria-hidden="true">'+where+'</span><button type="button" class="jv-btn" data-menu aria-label="Open navigation">'+ICONS.menu+'</button></div><div class="jv-body"><h1 class="jv-title'+(title?'':' is-hidden')+'" id="'+id+'Title">'+(title||where)+'</h1>'+body+'<p class="jv-foot">'+copyright+'</p></div>';
+  document.body.append(el);return el;
+ };
+
+ const studio=page('jayeStudio','Studio','',
+  '<div class="js-field">'+ICONS.studio+'<input type="search" id="studioInput" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off" enterkeyhint="search"><button type="button" id="studioClear" aria-label="Clear search" hidden>'+ICONS.close+'</button></div>'+
+  '<div class="js-kinds" role="group" aria-label="Show">'+[['all','All'],['image','Images'],['music','Music'],['note','Notes']].map(([k,l],i)=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(i===0)+'">'+l+'</button>').join('')+'</div>'+
+  '<div class="js-tags" id="studioTags" aria-label="Tags"></div><div id="studioResults" aria-live="polite"></div>');
+
+ const lesson=(title,text,demo)=>'<section class="jl"><h2>'+title+'</h2><p>'+text+'</p>'+(demo?'<div class="jl-demo">'+demo+'</div>':'')+'</section>';
+ const learn=page('jayeLearn','Learn','How Jaye works','<p class="jv-lead">Try each one here. Nothing in the archive changes.</p>'+
+  lesson('Hold an image to focus it','Press and hold any image for 2 seconds. The others blur and dim. Letting go early cancels, and a single tap does nothing. Tap outside the images to clear. With a keyboard, select an image and press Enter.',
+   '<div class="jl-hold" id="holdDemo"><div class="jl-tiles">'+[1,2,3].map(n=>'<button type="button" class="jl-tile t'+n+'" aria-pressed="false" aria-label="Demo picture '+n+'. Hold for 2 seconds"><span class="jl-fill"></span></button>').join('')+'</div><p class="jl-say" role="status">Hold a picture.</p></div>')+
+  lesson('The image archive','Entries run from newest to oldest and each one appears as you scroll to it. A caption, date or label shows only when it was added to that entry.')+
+  lesson('Music','Tap Play on a track and the glass player appears at the bottom. It shows the time played. Drag the thin line to move through the track, mute it, or close it with the cross. The next track follows on its own, the header names what is playing, and supported phones show controls on the lock screen.',
+   '<div class="jl-music" id="musicDemo"><button type="button" class="jl-orb" aria-label="Play the silent demo" aria-pressed="false"></button><span><b>Demo track</b><small>Silent</small></span><output>0:00</output></div>')+
+  lesson('Notes','A note card shows the opening lines. Tap it to read the whole note, with its word count and tags.',
+   '<button type="button" class="jl-note" id="noteDemo" aria-expanded="false"><b>A demo note</b><span class="jl-short">The first lines show on the card…</span><span class="jl-long" hidden>The first lines show on the card, and the rest opens in a reading view.</span><small>Read note</small></button>')+
+  lesson('Moving between sections','Tap Images, Music, Notes or All. On a touch screen you can also swipe left or right across the entries. With a keyboard, use the arrow keys on the section names.',
+   '<div id="swipeDemo"><div class="jl-tabs" role="group" aria-label="Demo sections">'+['Images','Music','Notes','All'].map((n,i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+n+'</button>').join('')+'</div><div class="jl-pad" aria-live="polite"><strong>Images</strong><span>Swipe here</span></div></div>')+
+  lesson('Getting around','The menu button opens Feed, Studio, Profile, Learn and Queries &amp; Support. Swipe the menu to the left, or tap outside it, to close it. Studio searches titles, artists, note text and tags. Tap the Jaye symbol in the header to return to the top. Your phone’s back button closes whatever is open.')+
+  lesson('Owner access','Open About, then Sign in. Adding, editing and deleting entries are offered only to the archive owner.'));
+
+ const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
+ const contactRow=(label,handle,attributes)=>'<a class="jq-row" '+attributes+'><span>'+safe(label)+'</span><span class="jp-handle">'+safe(handle||'')+'</span>'+ICONS.out+'</a>';
+ const support=page('jayeSupport','Support','Queries &amp; Support','<p class="jv-lead">Ask a question, report a problem or get in touch.</p>'+
+  (main||email?'<section class="jq-ask"><label class="jv-label" for="supportText">Your question</label><textarea id="supportText" rows="4" maxlength="1000" placeholder="Write it here"></textarea><div class="jq-send">'+
+   (main?'<a class="jq-button" id="supportSend" '+away(main.url)+'><span>Open '+safe(main.label)+'</span>'+ICONS.out+'</a>':'')+
+   (email?'<a class="jq-button" id="supportMail" href="mailto:'+safe(email)+'"><span>Send by email</span>'+ICONS.out+'</a>':'')+
+   '</div><p class="jq-said" id="supportSaid" role="status">'+(main?'Your text is copied, ready to paste into '+safe(main.label)+'.':'')+'</p></section>':'')+
+  (main||email?'<section class="jq-contact"><h2 class="jv-label">Contact</h2>'+links.map(link=>contactRow(link.label,link.handle,away(link.url))).join('')+(email?contactRow('Email',email,'href="mailto:'+safe(email)+'"'):'')+'</section>':'')+
+  '<section class="jq-faq"><h2 class="jv-label">Common questions</h2>'+
+  faq('How do I focus an image?','Press and hold it for 2 seconds. Tap outside the images to clear it.')+
+  faq('Why is there no sound?','Music starts only when you tap Play. Check that the player is not muted and that your phone’s volume is up.')+
+  faq('A picture or track will not load.','Check your connection and refresh the page. If it still fails, send a message with the title of the entry.')+
+  faq('Can I add something to the archive?','Adding and editing are for the archive owner.')+
+  faq('Can I reuse something from Jaye?','The original content, design and code belong to their creator. Ask for written permission first.')+
+  '</section>');
+
+ /* ---------- Opening and closing, tied to the phone's back button ---------- */
+ const dialogs={menu,profile},pages={studio,learn,support};
+ const known=name=>name in dialogs||name in pages;
+ const menuButton=byId('menuBtn');
+ let stack=[],whenBack=null,returnTo=null;
+ const leaving=new Map();
+ function show(next){
+  const before=stack;stack=next.filter(known);
+  Object.entries(dialogs).forEach(([name,el])=>{
+   if(stack.includes(name)){
+    clearTimeout(leaving.get(el));leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';
+    if(!el.open){el.showModal();el.scrollTop=0}
+   }else if(el.open&&!leaving.has(el)){
+    const done=()=>{leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';if(el.open)el.close()};
+    // A page opening underneath must not wait, or the panel would cover it.
+    if(calm.matches){done();return}
+    el.classList.add('is-leaving');leaving.set(el,setTimeout(done,240));
+   }
+  });
+  const top=[...stack].reverse().find(name=>name in pages);
+  Object.entries(pages).forEach(([name,el])=>{
+   const open=name===top;
+   if(open&&el.hidden){el.hidden=false;el.scrollTop=0;if(name==='studio')drawStudio();if(name==='learn')fillDemo()}
+   else if(!open)el.hidden=true;
+  });
+  document.documentElement.classList.toggle('jv-lock',Boolean(top));
+  document.querySelector('.shell').inert=Boolean(top);
+  menuButton.setAttribute('aria-expanded',stack.includes('menu'));
+  const here=top||'feed';
+  menu.querySelectorAll('[data-go]').forEach(button=>button.toggleAttribute('aria-current',button.dataset.go===here));
+  const last=stack[stack.length-1];
+  if(last in pages&&before[before.length-1]!==last){
+   // The keyboard opens by itself only where there is a real one.
+   const target=last==='studio'&&matchMedia('(pointer:fine)').matches?byId('studioInput'):pages[last];
+   target.focus({preventScroll:true});
+  }
+  if(!stack.length&&before.length){(returnTo?.isConnected?returnTo:menuButton).focus({preventScroll:true});returnTo=null}
+ }
+ const address=names=>names.length?'#'+names[names.length-1]:location.pathname+location.search;
+ // "over" keeps what is open underneath, so Back returns to it.
+ function go(name,over){
+  if(!stack.length)returnTo=document.activeElement;
+  const next=over?[...stack.filter(x=>x!==name),name]:[name];
+  const pushed=history.state?.pushed||0;
+  if(!stack.length||over)history.pushState({jaye:next,pushed:pushed+1},'',address(next));
+  else history.replaceState({jaye:next,pushed},'',address(next));
+  show(next);
+ }
+ function back(){
+  if(!stack.length)return;
+  if(history.state?.pushed){history.back();return}
+  const next=stack.slice(0,-1);
+  history.replaceState(next.length?{jaye:next,pushed:0}:null,'',address(next));show(next);
+ }
+ // Close everything, then carry on with what was asked.
+ function home(then){
+  const finish=()=>{history.replaceState(null,'',location.pathname+location.search);show([]);if(then)setTimeout(then,90)};
+  const pushed=history.state?.pushed||0;
+  if(pushed){whenBack=finish;history.go(-pushed)}else finish();
+ }
+ addEventListener('popstate',()=>{
+  if(whenBack){const next=whenBack;whenBack=null;next();return}
+  show(history.state?.jaye||[]);
+ });
+ Object.entries(dialogs).forEach(([name,el])=>{
+  el.addEventListener('cancel',ev=>{ev.preventDefault();back()});
+  // Some phones close a dialog themselves on Back; the record follows.
+  el.addEventListener('close',()=>{if(!el.open&&stack[stack.length-1]===name)back()});
+  el.addEventListener('click',ev=>{if(ev.target===el)back()});
+ });
+ [menu,profile,studio,learn,support].forEach(el=>el.addEventListener('click',ev=>{
+  if(ev.target.closest('[data-close]'))back();
+  else if(ev.target.closest('[data-menu]'))go('menu',true);
+ }));
+ menuButton.addEventListener('click',()=>go('menu'));
+ menu.addEventListener('click',ev=>{
+  const target=ev.target.closest('[data-go]')?.dataset.go;
+  if(!target)return;
+  if(target==='feed'){home(openFeed);return}
+  if(target==='profile'){go('profile',true);return}
+  go(target);
+ });
+ // The drawer follows a finger back the way it came; past a quarter, or with a quick flick, it closes.
+ let drag=null;
+ menu.addEventListener('touchstart',ev=>{const t=ev.touches[0];drag=ev.touches.length===1?{x:t.clientX,y:t.clientY,dx:0,on:false,from:ev.timeStamp}:null},{passive:true});
+ menu.addEventListener('touchmove',ev=>{
+  if(!drag)return;
+  const dx=ev.touches[0].clientX-drag.x,dy=ev.touches[0].clientY-drag.y;
+  if(!drag.on){
+   if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){drag=null;return}
+   if(dx>-10)return;
+   drag.on=true;menu.classList.add('is-dragging');
+  }
+  drag.dx=Math.min(0,dx);menu.style.translate=drag.dx+'px 0';
+ },{passive:true});
+ const release=ev=>{
+  if(!drag?.on){drag=null;return}
+  const away=drag.dx<-menu.offsetWidth*.25||(drag.dx<-32&&ev.timeStamp-drag.from<260);
+  drag=null;menu.classList.remove('is-dragging');
+  if(away&&ev.type==='touchend')back();else menu.style.translate='';
+ };
+ menu.addEventListener('touchend',release);menu.addEventListener('touchcancel',release);
+ document.addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape'||ev.defaultPrevented||document.querySelector('dialog[open]'))return;
+  if(stack.length){ev.preventDefault();back()}
+ });
+ function selectTab(name){
+  const tab=document.querySelector('.tab[data-filter="'+name+'"]');
+  if(!tab||filter===name)return;
+  clearTimeout(filterTransitionTimer);$('grid').classList.remove('is-filter-transitioning');
+  setActiveTab(tab);filter=name;revealed.clear();render();
+ }
+ // The home page as a visitor first finds it.
+ function openFeed(){
+  clearImageFocus();
+  if(byId('search').value){byId('search').value='';render()}
+  setSearch(false);selectTab('images');
+  scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});
+ }
+
+ /* ---------- Studio ---------- */
+ let studioKind='all',studioShown='';
+ const input=byId('studioInput'),results=byId('studioResults');
+ const haystack=e=>[e.title,e.artist_name,e.body,(e.tags||[]).join(' ')].join(' ').toLowerCase();
+ function drawStudio(){
+  const q=input.value.trim().toLowerCase();
+  byId('studioClear').hidden=!input.value;
+  const counts=new Map();entries.forEach(e=>(e.tags||[]).forEach(tag=>counts.set(tag,(counts.get(tag)||0)+1)));
+  const tags=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([tag])=>tag);
+  const tagHtml=tags.map(tag=>'<button type="button" data-tag="'+safe(tag)+'" aria-pressed="'+(q===tag.toLowerCase())+'">'+safe(tag)+'</button>').join('');
+  if(byId('studioTags').innerHTML!==tagHtml)byId('studioTags').innerHTML=tagHtml;
+  const found=entries.filter(e=>(studioKind==='all'||e.kind===studioKind)&&haystack(e).includes(q));
+  const of=kind=>found.filter(e=>e.kind===kind);
+  const group=(name,list,body)=>list.length?'<section class="js-group"><h2 class="jv-label">'+name+'</h2>'+body(list)+'</section>':'';
+  const html=
+   group('Images',of('image'),list=>'<div class="js-images">'+list.map(e=>'<button type="button" class="js-image" data-show="'+safe(e.id)+'" aria-label="Show '+safe(e.title||'image')+' in the archive"><img loading="lazy" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt=""></button>').join('')+'</div>')+
+   group('Music',of('music'),list=>'<div class="js-list">'+list.map(e=>'<button type="button" class="js-track" data-track="'+safe(e.id)+'" aria-pressed="false"><span class="js-play" aria-hidden="true"></span><span class="js-text"><b>'+safe(e.title||'Untitled track')+'</b>'+(e.artist_name?'<small>'+safe(e.artist_name)+'</small>':'')+'</span></button>').join('')+'</div>')+
+   group('Notes',of('note'),list=>'<div class="js-list">'+list.map(e=>'<button type="button" class="js-note" data-note="'+safe(e.id)+'"><b>'+safe(e.title||'Untitled note')+'</b><span>'+safe((e.body||'').slice(0,160))+'</span></button>').join('')+'</div>');
+  const empty=!entriesLoaded?'The archive has not loaded. Check your connection and refresh.':q?'Nothing matches “'+safe(input.value.trim())+'”. Try a title, an artist or a tag.':'Nothing here yet.';
+  const next=html||'<p class="js-empty">'+empty+'</p>';
+  if(next!==studioShown){studioShown=next;results.innerHTML=next}
+  markTracks();
+ }
+ function markTracks(){
+  const state=playbackState(),playing=state==='playing'||state==='loading';
+  results.querySelectorAll('[data-track]').forEach(button=>button.setAttribute('aria-pressed',String(playing&&persistentAudio.dataset.entryId===button.dataset.track)));
+ }
+ ['play','playing','pause','ended','emptied','error'].forEach(name=>persistentAudio.addEventListener(name,()=>{if(!studio.hidden)markTracks()}));
+ // Redraw if the archive finishes loading or changes while Studio is open.
+ new MutationObserver(()=>{if(!studio.hidden)drawStudio();if(!learn.hidden)fillDemo()}).observe(byId('grid'),{childList:true});
+ new MutationObserver(()=>{if(!studio.hidden)drawStudio()}).observe(byId('count'),{childList:true,characterData:true,subtree:true});
+ input.addEventListener('input',drawStudio);
+ input.addEventListener('keydown',ev=>{if(ev.key==='Enter')input.blur()});
+ byId('studioClear').addEventListener('click',()=>{input.value='';drawStudio();input.focus()});
+ studio.addEventListener('click',ev=>{
+  const kind=ev.target.closest('[data-kind]'),tag=ev.target.closest('[data-tag]');
+  if(kind){studioKind=kind.dataset.kind;studio.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b===kind)));drawStudio();return}
+  if(tag){input.value=input.value.trim().toLowerCase()===tag.dataset.tag.toLowerCase()?'':tag.dataset.tag;drawStudio();return}
+  const find=id=>entries.find(e=>e.id===id);
+  const track=ev.target.closest('[data-track]');
+  if(track){const entry=find(track.dataset.track);if(entry)toggleAudio(entry);return}
+  const note=ev.target.closest('[data-note]');
+  if(note){const entry=find(note.dataset.note);if(entry)openEntryViewer(entry);return}
+  const picture=ev.target.closest('[data-show]');
+  if(picture){const id=picture.dataset.show;home(()=>findInArchive(id))}
+ });
+ // Takes the visitor to the picture where it sits in the archive. No separate viewer.
+ function findInArchive(id){
+  clearImageFocus();
+  if(byId('search').value){byId('search').value='';render()}
+  setSearch(false);selectTab('images');
+  const item=[...document.querySelectorAll('#grid .item')].find(el=>el.dataset.entryId===id);
+  if(!item)return;
+  item.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});
+  item.classList.add('is-found');setTimeout(()=>item.classList.remove('is-found'),2600);
+ }
+
+ /* ---------- Learn demonstrations ---------- */
+ const hold=byId('holdDemo'),say=hold.querySelector('.jl-say');
+ // The demo borrows the three newest pictures; plain tiles stand in until the archive has them.
+ function fillDemo(){
+  const pictures=entries.filter(e=>e.kind==='image').slice(0,3);
+  hold.querySelectorAll('.jl-tile').forEach((tile,i)=>{
+   const source=pictures[i]?imageUrl(pictures[i].image_path):'';
+   let picture=tile.querySelector('img');
+   if(!source){picture?.remove();return}
+   if(!picture){picture=document.createElement('img');picture.alt='';picture.draggable=false;tile.prepend(picture)}
+   if(picture.getAttribute('src')!==source)picture.src=source;
+  });
+ }
+ let holdTimer=null,held=null;
+ const stopHold=(early)=>{
+  if(!held)return;
+  clearTimeout(holdTimer);held.classList.remove('is-holding');held=null;
+  if(early===true)say.textContent='Released early, so nothing changed.';
+ };
+ const focusTile=tile=>{
+  hold.classList.toggle('has-focus',Boolean(tile));
+  hold.querySelectorAll('.jl-tile').forEach(t=>t.setAttribute('aria-pressed',String(t===tile)));
+  say.textContent=tile?'Focused. Tap outside the pictures to clear.':'Hold a picture.';
+ };
+ hold.addEventListener('pointerdown',ev=>{
+  const tile=ev.target.closest('.jl-tile');
+  if(!tile||ev.button!==0)return;
+  stopHold();held=tile;tile.classList.add('is-holding');say.textContent='Keep holding…';
+  holdTimer=setTimeout(()=>{const target=held;stopHold();focusTile(target)},2000);
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(name=>hold.querySelectorAll('.jl-tile').forEach(tile=>tile.addEventListener(name,()=>{if(held===tile)stopHold(true)})));
+ hold.addEventListener('contextmenu',ev=>ev.preventDefault());
+ hold.addEventListener('keydown',ev=>{const tile=ev.target.closest('.jl-tile');if(tile&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();focusTile(tile)}});
+ learn.addEventListener('click',ev=>{if(!ev.target.closest('.jl-tile'))focusTile(null)});
+ const music=byId('musicDemo'),orb=music.querySelector('button'),time=music.querySelector('output');
+ let seconds=0,ticking=null;
+ orb.addEventListener('click',()=>{
+  const on=!ticking;
+  if(on)ticking=setInterval(()=>{if(learn.hidden)return;seconds++;time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')},1000);
+  else{clearInterval(ticking);ticking=null}
+  music.classList.toggle('is-playing',on);orb.setAttribute('aria-pressed',String(on));orb.setAttribute('aria-label',(on?'Pause':'Play')+' the silent demo');
+ });
+ byId('noteDemo').addEventListener('click',ev=>{
+  const note=ev.currentTarget,open=note.getAttribute('aria-expanded')!=='true';
+  note.setAttribute('aria-expanded',String(open));
+  note.querySelector('.jl-short').hidden=open;note.querySelector('.jl-long').hidden=!open;note.querySelector('small').textContent=open?'Close note':'Read note';
+ });
+ const swipeBox=byId('swipeDemo'),tabs=[...swipeBox.querySelectorAll('.jl-tabs button')],pad=swipeBox.querySelector('.jl-pad');
+ let section=0,swipeFrom=null;
+ const pick=wanted=>{
+  const next=Math.max(0,Math.min(tabs.length-1,wanted));
+  if(next===section)return;
+  const by=Math.sign(next-section),name=pad.querySelector('strong');
+  section=next;name.textContent=tabs[next].textContent;
+  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===next)));
+  if(!calm.matches)name.animate?.([{opacity:0,transform:'translateX('+by*28+'px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
+ };
+ tabs.forEach((tab,i)=>tab.addEventListener('click',()=>pick(i)));
+ pad.addEventListener('pointerdown',ev=>{swipeFrom=ev.clientX;pad.setPointerCapture?.(ev.pointerId)});
+ pad.addEventListener('pointerup',ev=>{if(swipeFrom===null)return;const dx=ev.clientX-swipeFrom;swipeFrom=null;if(Math.abs(dx)>36)pick(section+(dx<0?1:-1))});
+ pad.addEventListener('pointercancel',()=>{swipeFrom=null});
+
+ /* ---------- Queries & Support ---------- */
+ const text=byId('supportText'),send=byId('supportSend'),mail=byId('supportMail'),said=byId('supportSaid');
+ text?.addEventListener('input',()=>{
+  const written=text.value.trim();
+  if(send)send.querySelector('span').textContent=(written?'Copy and open ':'Open ')+main.label;
+  if(mail)mail.href='mailto:'+email+(written?'?subject='+encodeURIComponent('Question about Jaye')+'&body='+encodeURIComponent(written):'');
+ });
+ send?.addEventListener('click',()=>{
+  const written=text.value.trim();
+  if(!written)return;
+  const failed=()=>{said.textContent='Could not copy. Select your text and copy it before you send it.'};
+  if(!navigator.clipboard?.writeText){failed();return}
+  navigator.clipboard.writeText(written).then(()=>{said.textContent='Copied. Paste it into a message on '+main.label+'.'},failed);
+ });
+
+ // A link such as /#learn opens that page directly.
+ const asked=location.hash.slice(1);
+ if(known(asked)){
+  const first=asked==='profile'?['menu','profile']:[asked];
+  history.replaceState({jaye:first,pushed:0},'',address(first));show(first);
+ }else if(history.state?.jaye)show(history.state.jaye);
+})();

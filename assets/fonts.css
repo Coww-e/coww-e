@@ -1,0 +1,7 @@
+/* Inter (SIL Open Font License, see fonts/OFL.txt): one typeface for the whole archive. */
+@font-face{font-family:'Jaye Sans';src:url(fonts/inter-300.woff) format('woff');font-weight:300;font-style:normal;font-display:swap;unicode-range:U+20-7E,U+A0-17F,U+2010-2027,U+2030-203A,U+20A8,U+20B9,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Jaye Sans';src:url(fonts/inter-400.woff) format('woff');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+20-7E,U+A0-17F,U+2010-2027,U+2030-203A,U+20A8,U+20B9,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Jaye Sans';src:url(fonts/inter-500.woff) format('woff');font-weight:500;font-style:normal;font-display:swap;unicode-range:U+20-7E,U+A0-17F,U+2010-2027,U+2030-203A,U+20A8,U+20B9,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Jaye Sans';src:url(fonts/inter-600.woff) format('woff');font-weight:600;font-style:normal;font-display:swap;unicode-range:U+20-7E,U+A0-17F,U+2010-2027,U+2030-203A,U+20A8,U+20B9,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Jaye Sans';src:url(fonts/inter-700.woff) format('woff');font-weight:700;font-style:normal;font-display:swap;unicode-range:U+20-7E,U+A0-17F,U+2010-2027,U+2030-203A,U+20A8,U+20B9,U+20AC,U+2122,U+2190-2199,U+2212}
+:root{--sans:'Jaye Sans',Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;--serif:var(--sans)}

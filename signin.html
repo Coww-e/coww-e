@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>Sign in to Jaye</title>
+<link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0;background:#000;color:#fff;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bar{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:62px;padding:0 10px;border-bottom:1px solid #1f1f1f}
+.back{display:grid;place-items:center;width:48px;height:48px;-webkit-tap-highlight-color:transparent}
+.where{text-align:center;font-size:12px;font-weight:700;letter-spacing:.36em;text-indent:.36em;text-transform:uppercase}
+svg.arrow{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;width:100%;max-width:428px;margin:0 auto;padding:clamp(32px,7vh,72px) 24px 40px}
+.intro{text-align:center;animation:rise .6s cubic-bezier(.2,.85,.2,1) backwards}
+.mark{display:block;position:relative;width:44px;height:44px;margin:0 auto;border:1.5px solid #fff}
+.mark::before{content:"";position:absolute;left:10px;top:7px;width:21px;height:27px;border:1.5px solid #fff}
+.mark i{position:absolute;left:13px;top:15px;width:12px;height:1.5px;background:#fff}
+.mark b{position:absolute;right:8px;bottom:8px;width:7px;height:7px;border-radius:50%;background:#fff}
+h1{margin:24px 0 0;font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.028em}
+.lead{margin:10px 0 0;font-size:15px;font-weight:300;line-height:1.6;color:#a6a6a6;text-wrap:balance}
+.access{margin-top:34px}
+#state{margin:0;text-align:center;font-size:13.5px;font-weight:300;line-height:1.65;color:#a6a6a6;overflow-wrap:anywhere}
+.button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;margin-top:12px;padding:0 20px;border:1px solid #fff;border-radius:2px;background:#fff;color:#000;font:700 11.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background-color .18s ease,opacity .18s ease}
+.button svg.arrow{width:18px;height:18px}
+.button.quiet{background:transparent;color:#fff}
+#signedIn{margin-top:22px}
+footer{padding:18px 24px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid #1f1f1f;text-align:center;font-size:11px;font-weight:300;letter-spacing:.04em;color:#8f8f8f}
+/* Clerk's box, set in the same type with the same edges */
+#signInBox:not(:empty){animation:rise .55s cubic-bezier(.2,.85,.2,1) backwards}
+#signInBox .cl-signIn-start .cl-header{display:none}
+#signInBox :is(.cl-rootBox,.cl-cardBox){width:100%;max-width:100%}
+#signInBox .cl-headerTitle{font:600 20px/1.25 var(--sans);letter-spacing:-.018em;color:#fff}
+#signInBox .cl-headerSubtitle{font:300 13px/1.6 var(--sans);color:#a6a6a6}
+#signInBox .cl-main{gap:18px}
+#signInBox .cl-form{gap:18px}
+#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton){min-height:52px;border:1px solid #3d3d3d;border-radius:2px;background:#0c0c0c;box-shadow:none;color:#fff;transition:border-color .18s ease}
+#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton):is(:focus-visible,:active){border-color:#fff}
+#signInBox :is(.cl-socialButtonsBlockButtonText,.cl-alternativeMethodsBlockButtonText){font:600 13.5px/1.3 var(--sans);color:#fff}
+#signInBox .cl-lastAuthenticationStrategyBadge{display:inline-flex;align-items:center;height:19px;padding:0 7px;border:1px solid #3d3d3d;border-radius:2px;background:#000;box-shadow:none;color:#c9c9c9;font:500 10px/1 var(--sans)}
+#signInBox .cl-dividerLine{height:1px;background:#262626}
+#signInBox .cl-dividerText{font:300 12.5px/1 var(--sans);color:#8f8f8f}
+#signInBox .cl-formFieldLabel{font:500 12.5px/1.4 var(--sans);color:#fff}
+#signInBox :is(.cl-formFieldInput,.cl-otpCodeFieldInput){min-height:52px;border:1px solid #3d3d3d;border-radius:2px;background:#0c0c0c;box-shadow:none;color:#fff;font:300 16px/1.3 var(--sans);transition:border-color .18s ease}
+#signInBox .cl-formFieldInput{padding-inline:15px}
+#signInBox :is(.cl-formFieldInput,.cl-otpCodeFieldInput):focus{border-color:#fff;box-shadow:none;outline:0}
+#signInBox .cl-formFieldInput::placeholder{color:#7a7a7a;opacity:1}
+#signInBox .cl-formFieldInput[aria-invalid="true"]{border-color:#ff8a80}
+#signInBox .cl-formButtonPrimary{min-height:54px;border:1px solid #fff;border-radius:2px;background:#fff;box-shadow:none;color:#000;font:700 11.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase}
+#signInBox .cl-formButtonPrimary:disabled{opacity:.55}
+#signInBox .cl-formButtonPrimary::after,#signInBox .cl-buttonArrowIcon{display:none}
+#signInBox :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:2px}
+#signInBox .cl-footer{margin-top:22px;row-gap:18px}
+#signInBox .cl-footerActionText{font:300 13px/1.5 var(--sans);color:#a6a6a6}
+#signInBox .cl-footerActionLink{font:600 13px/1.5 var(--sans);color:#fff;text-decoration:underline;text-underline-offset:3px}
+#signInBox .cl-footerItem{padding-top:16px;border-top:1px solid #1f1f1f}
+#signInBox .cl-identityPreview{border:1px solid #2b2b2b;border-radius:2px;box-shadow:none}
+@media(hover:hover){.back:hover{background:#141414}.button:hover{opacity:.86}#signInBox :is(.cl-socialButtonsBlockButton,.cl-socialButtonsIconButton,.cl-alternativeMethodsBlockButton):hover{border-color:#fff}#signInBox .cl-formButtonPrimary:hover{background:#dcdcdc}}
+@keyframes rise{from{opacity:0;translate:0 16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar"><a class="back" href="./" aria-label="Back to the archive"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/></svg></a><span class="where" aria-hidden="true">Jaye</span></header>
+<main>
+ <div class="intro">
+  <span class="mark" aria-hidden="true"><i></i><b></b></span>
+  <h1>Sign in</h1>
+  <p class="lead">Owner access to the Jaye archive.</p>
+ </div>
+ <div class="access">
+  <p id="state" role="status">Loading sign-in…</p>
+  <button type="button" class="button quiet" id="retry" hidden>Try again</button>
+  <div id="signInBox"></div>
+  <div id="signedIn" hidden><a class="button" href="./"><span>Go to the archive</span></a><button type="button" class="button quiet" id="signOut">Sign out</button></div>
+  <noscript><p>Sign-in needs JavaScript.</p></noscript>
+ </div>
+</main>
+<footer>© 2026 Cvechz. All rights reserved.</footer>
+<script defer crossorigin="anonymous" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js" type="text/javascript"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_ZW5oYW5jZWQtcmVpbmRlZXItODg4Ny5jbGVyay5hY2NvdW50cy5kZXYk" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js" type="text/javascript"></script>
+<script>
+// The same Clerk sign-in the archive used inside About, on a page of its own. The archive itself decides who the owner is.
+const APPEARANCE={
+ options:{elevation:'flush',unsafe_disableDevelopmentModeWarnings:true},
+ variables:{colorPrimary:'#ffffff',colorPrimaryForeground:'#000000',colorBackground:'#000000',colorForeground:'#ffffff',colorMutedForeground:'#b5b5b5',colorInput:'#0b0b0b',colorInputForeground:'#ffffff',colorNeutral:'#ffffff',borderRadius:'2px',fontFamily:'var(--sans)',fontFamilyButtons:'var(--sans)',fontSize:'12px',spacing:'0.75rem'},
+ elements:{
+  rootBox:{width:'100%'},
+  cardBox:{width:'100%',maxWidth:'100%',border:'0',borderRadius:'0',boxShadow:'none'},
+  card:{width:'100%',background:'transparent',border:'0',boxShadow:'none',padding:'0',gap:'12px'},
+  formButtonPrimary:{background:'#ffffff',backgroundImage:'none',boxShadow:'none',color:'#000000'},
+  footer:{background:'transparent',backgroundImage:'none','& > div':{background:'transparent',backgroundImage:'none'}}
+ }
+};
+const $=id=>document.getElementById(id);
+const say=text=>{$('state').textContent=text;$('state').hidden=!text};
+function unavailable(){say('Sign-in is temporarily unavailable. Check your connection and try again.');$('retry').hidden=false}
+function signedIn(){
+ say('You are signed in.');
+ $('signInBox').hidden=true;$('signedIn').hidden=false;
+}
+async function start(){
+ try{
+  await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  // Returning from Google with the session already made: go straight back to the archive.
+  if(window.Clerk.user&&location.hash.startsWith('#/')){location.replace('./');return}
+  // Mounting the sign-in box while signed in would redirect, so show the choices instead.
+  if(window.Clerk.user){signedIn();return}
+  window.Clerk.mountSignIn($('signInBox'),{appearance:APPEARANCE,forceRedirectUrl:'/',signUpForceRedirectUrl:'/'});
+  say('');
+  // Clerk normally moves on by itself after signing in; this covers the case where it stays.
+  let waiting=null;
+  window.Clerk.addListener(({user})=>{
+   if(user&&!waiting)waiting=setTimeout(()=>{window.Clerk.unmountSignIn($('signInBox'));signedIn()},4000);
+  });
+ }catch(error){
+  console.error('Clerk initialization failed:',error);
+  unavailable();
+ }
+}
+$('retry').onclick=()=>location.reload();
+$('signOut').onclick=async()=>{
+ const button=$('signOut');button.disabled=true;
+ try{await window.Clerk.signOut();location.replace('signin.html')}
+ catch(error){console.error(error);say('Sign-out did not finish. Please try again.');button.disabled=false}
+};
+addEventListener('load',()=>{if(window.Clerk)start();else unavailable()},{once:true});
+// A page restored by the Back button starts fresh.
+addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()});
+</script>
+</body>
+</html>
