@@ -756,6 +756,49 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 #entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.92);border-radius:9px;background:linear-gradient(135deg,#242a32 0%,#11151b 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 12px rgba(20,27,36,.18)}
 #entryViewer.music-view .viewer-foot{border-color:rgba(35,43,53,.15);color:rgba(29,36,45,.52)}
 @media(max-width:480px){#entryViewer.music-view{width:calc(93vw - 31.62px)!important}}
+
+/* Note reader: compact iPhone Notes-like page; height follows content. */
+#entryViewer.note-view{
+ width:min(560px,calc(100% - 32px))!important;
+ height:auto!important;
+ max-height:calc(100dvh - 32px)!important;
+ overflow:auto!important;
+}
+#entryViewer.note-view .viewer-inner{
+ padding:20px!important;
+}
+#entryViewer.note-view .viewer-head{
+ padding-bottom:10px!important;
+}
+#entryViewer.note-view .viewer-note-kicker{
+ margin:15px 0 12px!important;
+ padding-bottom:8px!important;
+}
+#entryViewer.note-view .viewer-title{
+ margin:0 0 12px!important;
+ font-size:clamp(24px,4.5vw,30px)!important;
+ line-height:1.18!important;
+}
+#entryViewer.note-view .viewer-note-body{
+ min-height:0!important;
+ padding:0 0 12px!important;
+ font-size:14.5px!important;
+ line-height:1.72!important;
+}
+#entryViewer.note-view .viewer-note-end{
+ margin:5px 0 2px!important;
+}
+#entryViewer.note-view .viewer-foot{
+ margin-top:10px!important;
+ padding-top:9px!important;
+}
+@media(max-width:480px){
+ #entryViewer.note-view .viewer-inner{padding:17px!important}
+ #entryViewer.note-view .viewer-note-kicker{margin:13px 0 10px!important}
+ #entryViewer.note-view .viewer-title{font-size:25px!important;line-height:1.2!important;margin-bottom:10px!important}
+ #entryViewer.note-view .viewer-note-body{min-height:0!important;font-size:14px!important;line-height:1.7!important;padding-bottom:10px!important}
+}
+
 </style>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
 <link rel="stylesheet" href="assets/jaye.css">
