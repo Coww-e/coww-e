@@ -3,6 +3,8 @@
 window.JAYE_PROFILE={
  name:'Cvechz',
  bio:'',            // a line or two about you
+ gender:'none',     // none, male or female
+ avatar_path:'',    // populated after the first saved upload
  language:'',       // e.g. 'Hindi, English'
  status:'',         // current mood or status
  links:[
