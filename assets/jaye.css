@@ -505,6 +505,42 @@ html.jv-lock #reading-progress{display:none}
  .jl-tile{transition:none!important}
  .jl-music.is-playing .jl-orb{animation:none!important}
 }
+
+/* Learn: header and profile feature artwork */
+#jayeLearn .jl-header-art{
+ display:flex;align-items:center;gap:11px;min-height:76px;padding:15px;
+ border:1px solid #292929;border-radius:4px;background:linear-gradient(115deg,#080808,#111);
+ color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)
+}
+.jl-header-mark{position:relative;display:block;flex:0 0 29px;width:29px;height:29px;border:1px solid #eee}
+.jl-header-mark:before{content:"";position:absolute;left:7px;top:4px;width:13px;height:18px;border:1px solid #eee}
+.jl-header-mark i{position:absolute;left:9px;top:11px;width:8px;height:1px;background:#eee}
+.jl-header-mark b{position:absolute;right:5px;bottom:5px;width:4px;height:4px;border-radius:50%;background:#eee}
+.jl-header-word{display:flex;flex-direction:column;gap:4px}
+.jl-header-word strong{font:500 17px/1 Georgia,serif;letter-spacing:-.04em}
+.jl-header-word small{font:500 6px/1.3 var(--sans);letter-spacing:.16em;color:#999}
+.jl-header-spacer{flex:1}
+.jl-header-search{position:relative;width:17px;height:17px;border:1px solid #aaa;border-radius:50%;scale:.68}
+.jl-header-search:after{content:"";position:absolute;width:8px;height:1px;right:-6px;bottom:-3px;background:#aaa;transform:rotate(48deg)}
+.jl-header-menu{display:grid;gap:5px;width:20px;margin-left:5px}
+.jl-header-menu i{height:1px;background:#eee}
+.jl-profile-art{padding:18px;border:1px solid #303030;border-radius:5px;background:radial-gradient(ellipse at 15% 0%,#252525 0%,#101010 48%,#080808 100%);color:#f5f5f5}
+.jl-profile-art-head{display:flex;align-items:center;gap:12px}
+.jl-profile-art-avatar{display:grid;place-items:center;width:46px;height:46px;border:1px solid #484848;border-radius:50%;background:linear-gradient(145deg,#dededb,#777);color:#101010;font:500 19px Georgia,serif}
+.jl-profile-art-head div{display:flex;flex-direction:column;gap:5px}
+.jl-profile-art-head strong{font-size:14px;font-weight:600;letter-spacing:-.02em}
+.jl-profile-art-head em{color:#aaa;font-size:11px;font-style:normal}
+.jl-profile-art-head small,.jl-profile-art-foot{color:#858585;font-size:8px;font-weight:600;letter-spacing:.16em}
+.jl-profile-art>p{max-width:40ch;margin:15px 0;color:#bdbdbd;font-size:12px;line-height:1.65}
+.jl-profile-art-links{display:flex;gap:7px}
+.jl-profile-art-links i{width:23px;height:23px;border:1px solid #454545;border-radius:50%;background:linear-gradient(135deg,#242424,#090909)}
+.jl-profile-art-rule{height:1px;margin:17px 0 10px;background:#292929}
+.jl-profile-note{margin-top:13px!important;color:#858585!important;font-size:12px!important}
+@media(max-width:520px){
+ #jayeLearn .jl-header-art{gap:9px;padding:13px}
+ .jl-profile-art{padding:15px}
+}
+
 /* Queries & Support */
 .jq-ask{display:flex;flex-direction:column;margin-top:30px}
 .jq-ask label{margin-bottom:12px}
