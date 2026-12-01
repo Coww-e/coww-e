@@ -448,6 +448,59 @@ html.jv-lock #reading-progress{display:none}
  .jl-music.is-playing .jl-orb::before{left:15px}
  .jl-ending{margin-top:24px;padding:23px 0 0 37px}
 }
+/* Learn refinement: remove the oversized editorial indent and give each demo a clear frame. */
+#jayeLearn .jl-content{margin-left:22px}
+#jayeLearn .jl-ending{padding-left:22px}
+#jayeLearn .jl-demo-wrap{margin-top:18px}
+#jayeLearn .jl-demo-heading{
+ margin-bottom:9px;
+ color:#a0a0a0;
+ font-size:10px;
+ font-weight:600;
+ letter-spacing:.18em;
+ line-height:1.55;
+}
+#jayeLearn .jl-demo{
+ padding:16px;
+ border:1px solid #292929;
+ border-radius:5px;
+ background:#090909;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+#jayeLearn .jl-tiles{gap:9px;max-width:520px}
+#jayeLearn .jl-tile{
+ aspect-ratio:4/5;
+ border:1px solid rgba(255,255,255,.09);
+ border-radius:3px;
+ background:#171717;
+}
+#jayeLearn .jl-tile img{object-fit:cover}
+#jayeLearn .jl-demo .jl-say{
+ margin-top:13px;
+ color:#a0a0a0;
+ font-size:12px;
+ line-height:1.6;
+}
+#jayeLearn .jl-music{min-height:64px;gap:14px}
+#jayeLearn .jl-orb{flex-basis:46px;height:46px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+#jayeLearn .jl-note{min-height:100px;padding:7px 5px;gap:10px}
+#jayeLearn .jl-note b{font-size:16px}
+#jayeLearn .jl-note span{max-width:54ch;line-height:1.75}
+#jayeLearn .jl-note small{padding-top:3px;font-size:10px;letter-spacing:.18em}
+#jayeLearn .jl-tabs{gap:8px}
+#jayeLearn .jl-tabs button{flex:1;min-width:0;letter-spacing:.12em}
+#jayeLearn .jl-pad{min-height:120px;padding:25px 0 17px;border:1px solid #242424;border-top:0;border-radius:0 0 3px 3px;background:#0c0c0c}
+#jayeLearn .jl-pad strong{font-size:25px}
+#jayeLearn .jl-pad span{font-size:12px}
+@media(max-width:520px){
+ #jayeLearn .jl-content{margin:11px 0 0 18px}
+ #jayeLearn .jl-ending{padding-left:18px}
+ #jayeLearn .jl-demo{padding:12px}
+ #jayeLearn .jl-tiles{gap:6px}
+ #jayeLearn .jl-demo-wrap{margin-top:16px}
+ #jayeLearn .jl-music{gap:12px}
+ #jayeLearn .jl-orb{flex-basis:44px;height:44px}
+}
 @media(prefers-reduced-motion:reduce){
  .jl-tile{transition:none!important}
  .jl-music.is-playing .jl-orb{animation:none!important}
