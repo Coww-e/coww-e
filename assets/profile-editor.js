@@ -44,6 +44,7 @@
   const socials=links.filter(link=>link!==instagram).map(link=>socialAnchor(link)).join('');
   const extraFacts=[config.status?'<div class="jp-row"><dt>Status</dt><dd>'+esc(config.status)+'</dd></div>':'',...(Array.isArray(config.extras)?config.extras.map(item=>item&&item.label&&item.value?'<div class="jp-row"><dt>'+esc(item.label)+'</dt><dd>'+esc(item.value)+'</dd></div>':''):[])].join('');
   card.innerHTML=
+   instagramControl+
    '<button type="button" class="jn-x" data-close aria-label="Close profile">'+
     '<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
    '<button type="button" class="jp-edit" data-edit-profile '+(isOwner?'':'hidden')+' aria-label="Edit profile">Edit</button>'+
