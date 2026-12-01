@@ -1,35 +1,37 @@
 /* Cowcos profile popup: scoped styles only. */
 dialog.jn-profile{
- width:min(390px,calc(100% - 28px));
+ width:min(363px,calc(93% - 26px));
  max-height:min(390px,38dvh);
  overflow-y:auto;
  overscroll-behavior:contain;
- border:1px solid #292929;
- border-radius:3px;
- background:#090909!important;
- color:#f5f5f5;
+ border:1px solid rgba(20,24,28,.10);
+ border-radius:20px;
+ background:linear-gradient(145deg,#fff 0%,#f7f7f4 58%,#eceeea 100%)!important;
+ color:#17191b;
+ box-shadow:0 22px 58px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(24,30,34,.045);
 }
 dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
-.jp-card{position:relative;padding:25px 22px 20px;text-align:left}
-.jp-card .jn-x{position:absolute;top:10px;right:10px;width:30px;height:30px;display:grid;place-items:center;color:#aaa}
+.jp-card{position:relative;box-sizing:border-box;min-height:218px;padding:25px 22px 45px;text-align:left}
+.jp-card .jn-x{position:absolute;top:auto!important;right:12px!important;bottom:11px!important;left:auto!important;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#5d6265}
 .jp-card .jn-x .jn-icon{width:15px;height:15px}
-.jp-head{display:flex;align-items:center;gap:14px;min-width:0;padding-right:44px}
-.jp-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;margin:0;overflow:hidden;border:1px solid #303030;border-radius:50%;background:#151515;color:#fff;font-size:22px;font-weight:500}
+.jp-instagram-top{position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;min-height:32px;border:0;background:rgba(20,25,29,.055);color:#343a3e}
+.jp-head{display:flex;align-items:center;gap:14px;min-width:0;padding-right:62px}
+.jp-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;margin:0;overflow:hidden;border:1px solid rgba(20,25,29,.10);border-radius:50%;background:#e6e8e5;color:#202427;font-size:22px;font-weight:500}
 .jp-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .jp-identity{min-width:0}
 .jp-name-row{display:flex;align-items:baseline;gap:6px;min-width:0}
-.jp-card h2{min-width:0;margin:0;color:#f7f7f7;font:600 20px/1.2 var(--sans);letter-spacing:-.035em;overflow-wrap:anywhere}
-.jp-gender{flex:0 0 auto;color:#999;font:400 13px/1 var(--sans)}
-.jp-handle-line{margin:5px 0 0;color:#858585;font-size:12px;font-weight:400;overflow-wrap:anywhere}
-.jp-edit{position:absolute;top:13px;right:48px;padding:5px 7px;border:1px solid #333;border-radius:2px;background:transparent;color:#bdbdbd;font:500 9px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
-.jp-edit:hover{border-color:#777;color:#fff}
-.jp-bio{margin:17px 0 0;color:#d0d0d0;font-size:13px;font-weight:350;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.jp-language{margin:12px 0 0;color:#858585;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+.jp-card h2{min-width:0;margin:0;color:#171a1c;font:600 20px/1.2 var(--sans);letter-spacing:-.035em;overflow-wrap:anywhere}
+.jp-gender{flex:0 0 auto;color:#666e72;font:400 13px/1 var(--sans)}
+.jp-handle-line{margin:5px 0 0;color:#737a7e;font-size:12px;font-weight:400;overflow-wrap:anywhere}
+.jp-edit{position:absolute;top:16px;right:52px;padding:5px 7px;border:0;border-radius:999px;background:rgba(20,25,29,.055);color:#51585c;font:500 9px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.jp-edit:hover{background:rgba(20,25,29,.10);color:#171a1c}
+.jp-bio{margin:17px 0 0;color:#343a3e;font-size:13px;font-weight:400;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.jp-language{margin:12px 0 0;color:#737a7e;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
 .jp-links{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex-wrap:wrap;margin:16px 0 0}
 .jp-links:empty{display:none}
-.jp-link{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:1px solid #303030;border-radius:50%;background:transparent;color:#c9c9c9;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.jp-link{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#42494d;transition:background .18s ease,color .18s ease}
 .jp-link .jp-social-icon{display:block;width:15px;height:15px}
-.jp-link:active,.jp-link:hover{border-color:#777;background:#171717;color:#fff}
+.jp-link:active,.jp-link:hover{background:rgba(20,25,29,.12);color:#101416}
 .jp-editor{width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;margin:auto;padding:0;border:1px solid #303030;border-radius:3px;background:#090909;color:#f5f5f5;box-shadow:0 24px 80px rgba(0,0,0,.5)}
 .jp-editor::backdrop{background:rgba(0,0,0,.78)}
 .jp-editor-form{padding:22px;font-family:var(--sans);font-size:13px}
@@ -68,7 +70,7 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-save{border-color:#eee!important;background:#eee;color:#080808}
 .jp-save:disabled{opacity:.55}
 @media(max-width:390px){
- .jp-card{padding:23px 18px 18px}
+ .jp-card{min-height:218px;padding:23px 18px 45px}
  .jp-editor-form{padding:18px}
  .jp-social-edit-row{grid-template-columns:92px minmax(0,1fr) 26px;gap:5px}
 }
