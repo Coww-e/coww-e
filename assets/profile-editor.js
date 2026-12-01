@@ -109,6 +109,7 @@
   if(!editor.open)editor.showModal();
  }
  dialog.addEventListener('click',event=>{if(event.target.closest('[data-edit-profile]'))openEditor()});
+ dialog.addEventListener('close',()=>{if(editor.open)editor.close()});
  editor.querySelectorAll('[data-cancel]').forEach(button=>button.addEventListener('click',()=>editor.close()));
  editor.addEventListener('click',event=>{if(event.target===editor)editor.close()});
  editor.addEventListener('cancel',()=>setError(''));
@@ -184,6 +185,7 @@
    try{const result=await client.rpc('archive_owner_status');isOwner=!result.error&&result.data===true}
    catch(error){console.warn('Profile owner check failed:',error)}
   }
+  if(!isOwner&&editor.open)editor.close();
   render();
  }
  async function loadProfile(){
