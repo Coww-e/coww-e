@@ -1135,3 +1135,33 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  47%{opacity:0;transform:translate3d(0,0,0)}
  100%{opacity:0;transform:translate3d(0,0,0)}
 }
+
+
+/* Cowcos rendering repair: keep the gradient clipped to glyphs, never the wrapper box. */
+.jn-menu .jn-wordmark .jn-wordmark-text{
+ background:none!important;
+ background-image:none!important;
+ color:inherit!important;
+ -webkit-text-fill-color:initial!important;
+ -webkit-background-clip:border-box!important;
+ background-clip:border-box!important;
+}
+.jn-menu .jn-wordmark .cowcos-base-text{
+ background:linear-gradient(105deg,#67b8ff 0%,#a9d8f5 42%,#f3f5ee 76%,#fff7d9 100%)!important;
+ -webkit-background-clip:text!important;
+ background-clip:text!important;
+ color:transparent!important;
+ -webkit-text-fill-color:transparent!important;
+}
+.jn-menu .jn-wordmark .cowcos-char{
+ color:transparent!important;
+ -webkit-text-fill-color:transparent!important;
+}
+.jn-menu .jn-wordmark .jn-wordmark-text::before,
+.jn-menu .jn-wordmark .jn-wordmark-text::after{
+ background:linear-gradient(105deg,#67b8ff 0%,#a9d8f5 42%,#f3f5ee 76%,#fff7d9 100%)!important;
+ -webkit-background-clip:text!important;
+ background-clip:text!important;
+ color:transparent!important;
+ -webkit-text-fill-color:transparent!important;
+}
