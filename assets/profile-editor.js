@@ -10,7 +10,7 @@
  const languageOptions=['English','Hindi','Hindi & English','Urdu','Bengali'];
  const defaultLinks=Array.isArray(config.links)?config.links.filter(x=>x&&x.url).map(x=>({label:x.label||'Website',url:x.url})).slice(0,5):[];
  let profile={display_name:config.name||'Jaye',bio:config.bio||'Creator of Jaye',gender:config.gender||'none',language:config.language||'',avatar_path:config.avatar_path||null,social_links:defaultLinks};
- let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false;
+ let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false,profileExists=false;
  const genderSymbol=gender=>gender==='male'?'♂':gender==='female'?'♀':'';
  const iconFor=label=>{
   const key=String(label||'').toLowerCase();
@@ -169,9 +169,10 @@
     nextAvatar=uploadedPath;
    }
    const payload={owner_id:ownerId,display_name:name,bio:about,gender:gender.value,language:lang,avatar_path:nextAvatar,social_links:socialLinks};
-   const result=await client.from('archive_profiles').upsert(payload,{onConflict:'owner_id'}).select('display_name,bio,gender,language,avatar_path,social_links').single();
+   const write=profileExists?client.from('archive_profiles').update(payload):client.from('archive_profiles').insert(payload);
+   const result=await write.select('display_name,bio,gender,language,avatar_path,social_links').single();
    if(result.error)throw result.error;
-   profile=result.data;
+   profile=result.data;profileExists=true;
    if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.startsWith('profile/')){
     const removed=await client.storage.from('archive-media').remove([oldAvatar]);
     if(removed.error)console.warn('Old profile image could not be removed:',removed.error);
@@ -199,7 +200,7 @@
   try{
    const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links').limit(1).maybeSingle();
    if(result.error)throw result.error;
-   if(result.data)profile={...profile,...result.data};
+   if(result.data){profile={...profile,...result.data};profileExists=true;}
   }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
   render();
  }
