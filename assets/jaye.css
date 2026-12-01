@@ -918,3 +918,48 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 @media(prefers-reduced-motion:reduce){
  .jn-menu[open] .cowcos-char{animation:none!important;transform:none!important}
 }
+
+
+/* Cowcos: stronger scale and active kinetic lettering, scoped strictly to the drawer wordmark. */
+.jn-menu .jn-wordmark .jn-wordmark-text{
+ font-size:38px!important;
+ line-height:1.04!important;
+ letter-spacing:-.09em!important;
+ background-size:220% 100%;
+ background-position:0% 50%;
+ animation:cowcos-gradient-travel 4.8s ease-in-out infinite!important;
+ perspective:520px;
+}
+.jn-menu[open] .cowcos-char{
+ display:inline-block;
+ transform-origin:50% 78%;
+ backface-visibility:visible;
+ animation:cowcos-kinetic-wave 3.65s cubic-bezier(.4,0,.2,1) infinite!important;
+ animation-delay:calc(var(--cowcos-step,0) * 95ms)!important;
+}
+.jn-menu[open] .cowcos-char:nth-child(1){--cowcos-step:0}
+.jn-menu[open] .cowcos-char:nth-child(2){--cowcos-step:1}
+.jn-menu[open] .cowcos-char:nth-child(3){--cowcos-step:2}
+.jn-menu[open] .cowcos-char:nth-child(4){--cowcos-step:3}
+.jn-menu[open] .cowcos-char:nth-child(5){--cowcos-step:4}
+.jn-menu[open] .cowcos-char:nth-child(6){--cowcos-step:5}
+@keyframes cowcos-kinetic-wave{
+ 0%,100%{transform:translate3d(0,0,0) rotateX(0) rotateZ(0) skewX(0) scaleX(1) scaleY(1);filter:blur(0)}
+ 8%{transform:translate3d(0,-3px,0) rotateX(-7deg) rotateZ(-2deg) skewX(-4deg) scaleX(.96) scaleY(1.05);filter:blur(0)}
+ 17%{transform:translate3d(-2px,-8px,0) rotateX(13deg) rotateZ(-6deg) skewX(-11deg) scaleX(.78) scaleY(1.12);filter:blur(.15px)}
+ 27%{transform:translate3d(1px,-4px,0) rotateX(-5deg) rotateZ(3deg) skewX(5deg) scaleX(1.08) scaleY(.96);filter:blur(0)}
+ 38%{transform:translate3d(0,1px,0) rotateX(0) rotateZ(0) skewX(0) scaleX(1) scaleY(1)}
+ 48%,100%{transform:translate3d(0,0,0) rotateX(0) rotateZ(0) skewX(0) scaleX(1) scaleY(1);filter:blur(0)}
+}
+@keyframes cowcos-gradient-travel{
+ 0%,12%{background-position:0% 50%}
+ 55%{background-position:100% 50%}
+ 100%{background-position:0% 50%}
+}
+@media(max-width:370px){
+ .jn-menu .jn-wordmark .jn-wordmark-text{font-size:35px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .jn-menu .jn-wordmark .jn-wordmark-text{animation:none!important;background-position:50% 50%}
+ .jn-menu[open] .cowcos-char{animation:none!important;transform:none!important;filter:none!important}
+}
