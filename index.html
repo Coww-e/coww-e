@@ -327,7 +327,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
 .music-title{font:20.5px/1.2 var(--serif);font-weight:400;margin:0;overflow-wrap:anywhere;color:inherit}
 
-.music-card-play{margin-top:15px;display:inline-flex;align-items:center;justify-content:center;min-width:60px;padding:7.5px 12px;border:1px solid #c9c6bc;background:transparent;color:#292923;font:500 10px/1 var(--sans);letter-spacing:.4px}
+.music-card-play{margin-top:15px;display:inline-flex;align-items:center;justify-content:center;min-width:60px;padding:7.5px 12px;border:1px solid #c9c6bc;background:transparent;color:#292923;font:500 10px/1 var(--sans);letter-spacing:.4px;transform:translateY(-5px)}
 .music-card-play:hover{background:#e5e3dc}
 @media(max-width:650px){.music-entry{padding:14.4px 12px}.music-title{font-size:17.7px}.music-card-copy{flex-wrap:wrap}}
 .note-card-open{width:100%;min-height:147px;text-align:left;display:block;cursor:pointer}.note-card-preview{display:block;margin-top:11px;font:12px/1.55 var(--serif);color:#6e6b63;white-space:pre-wrap;overflow-wrap:anywhere}.note-card-hint{display:block;margin-top:16px;color:#77746b}
@@ -700,6 +700,53 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 @keyframes rule-in{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.top.is-entering,.top.is-entering *,.top.is-entering *:before,.top.is-entering:after{animation:none!important}.tabs .tab .word,.top-rule{transition:none}}
 
+
+
+/* Music listening view: compact smoked glass with live transport controls. */
+#entryViewer.music-view{width:min(500px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:auto;border:1px solid rgba(255,255,255,.2)!important;border-radius:26px!important;background:linear-gradient(145deg,#24272c 0%,#111316 58%,#090a0c 100%)!important;color:#f5f5f2!important;box-shadow:0 34px 110px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16)!important}
+#entryViewer.music-view::backdrop{background:rgba(5,7,10,.72);backdrop-filter:blur(13px) saturate(1.2);-webkit-backdrop-filter:blur(13px) saturate(1.2)}
+#entryViewer.music-view .viewer-inner{position:relative;overflow:hidden;padding:23px 25px 20px;background:radial-gradient(ellipse at 72% 18%,rgba(255,255,255,.12),transparent 43%),linear-gradient(145deg,rgba(39,42,47,.98),rgba(11,13,16,.99))!important;color:#f5f5f2!important}
+#entryViewer.music-view .viewer-inner:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.045) 48%,transparent 72%);opacity:.9}
+#entryViewer.music-view .viewer-head{position:relative;z-index:1;padding-bottom:14px;border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.58)}
+#entryViewer.music-view .viewer-head .close{width:30px;height:30px;border:1px solid rgba(255,255,255,.18);border-radius:50%;color:#fff;background:rgba(255,255,255,.06)}
+#entryViewer.music-view .viewer-music-layout{position:relative;z-index:1;display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center;gap:22px;padding:20px 0 4px}
+#entryViewer.music-view .viewer-music-vinyl{grid-column:1;grid-row:1;width:132px;height:132px;padding:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),rgba(255,255,255,.015) 68%,transparent 69%)}
+#entryViewer.music-view .viewer-music-vinyl .music-vinyl-stage{transform:scale(1.62);filter:drop-shadow(0 12px 18px rgba(0,0,0,.35))}
+#entryViewer.music-view .viewer-music-copy{grid-column:2;grid-row:1;min-width:0}
+#entryViewer.music-view .viewer-music-status{display:flex;align-items:center;gap:9px;margin-bottom:12px;font:600 8px/1 var(--sans);letter-spacing:1.6px;color:rgba(255,255,255,.58)}
+#entryViewer.music-view .viewer-equalizer{height:13px;display:flex;align-items:center;gap:2px}
+#entryViewer.music-view .viewer-equalizer i{display:block;width:2px;height:4px;border-radius:2px;background:#d9d9d4}
+#entryViewer.music-view .viewer-equalizer.is-active i{animation:viewer-eq .72s ease-in-out infinite alternate}
+#entryViewer.music-view .viewer-equalizer.is-active i:nth-child(2){animation-delay:-.4s}
+#entryViewer.music-view .viewer-equalizer.is-active i:nth-child(3){animation-delay:-.2s}
+#entryViewer.music-view .viewer-equalizer.is-active i:nth-child(4){animation-delay:-.55s}
+@keyframes viewer-eq{from{height:3px;opacity:.5}to{height:12px;opacity:1}}
+#entryViewer.music-view .viewer-title{margin:0 0 6px;color:#fff!important;font:500 clamp(20px,4vw,27px)/1.12 var(--sans);letter-spacing:-.8px;overflow-wrap:anywhere}
+#entryViewer.music-view .viewer-music-artist{margin:0;color:rgba(255,255,255,.56);font:400 11px/1.5 var(--sans);letter-spacing:.25px}
+#entryViewer.music-view .viewer-music-progress{margin-top:20px}
+#entryViewer.music-view #viewerSeek{display:block;width:100%;height:16px;margin:0;accent-color:#f3f3ef;cursor:pointer;--p:0%}
+#entryViewer.music-view #viewerSeek:disabled{opacity:.42;cursor:default}
+#entryViewer.music-view .viewer-music-times{display:flex;justify-content:space-between;margin-top:3px;color:rgba(255,255,255,.5);font:500 9px/1 var(--sans);font-variant-numeric:tabular-nums}
+#entryViewer.music-view .viewer-music-controls{display:flex;align-items:center;gap:8px;margin-top:14px}
+#entryViewer.music-view .viewer-music-controls>button{min-height:34px;border:1px solid rgba(255,255,255,.17);border-radius:11px;background:rgba(255,255,255,.055);color:#f5f5f2;font:500 11px/1 var(--sans);transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#entryViewer.music-view .viewer-music-controls>button:not(.viewer-play){width:34px;font-size:19px}
+#entryViewer.music-view .viewer-music-controls>button:disabled{opacity:.28;cursor:default}
+#entryViewer.music-view .viewer-music-controls .viewer-play{flex:1;min-width:0;max-width:none;margin:0;padding:0 10px;border-color:#f0f0eb;background:linear-gradient(135deg,#f4f4f0,#c9c9c4);color:#17191c;font:650 10px/1 var(--sans);letter-spacing:.35px}
+#entryViewer.music-view #viewerMute{padding:0 9px;font-size:8px;letter-spacing:.6px}
+#entryViewer.music-view .viewer-music-controls>button:not(:disabled):active{transform:scale(.96);background:rgba(255,255,255,.14)}
+#entryViewer.music-view .viewer-music-controls .viewer-play:active{background:#fff}
+#entryViewer.music-view .viewer-foot{position:relative;z-index:1;margin-top:19px;padding-top:12px;border-color:rgba(255,255,255,.13);color:rgba(255,255,255,.48);font:8px/1.5 var(--sans);letter-spacing:1px}
+#entryViewer.music-view button:focus-visible,#entryViewer.music-view input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:480px){
+ #entryViewer.music-view{width:calc(100% - 28px)}
+ #entryViewer.music-view .viewer-inner{padding:19px 17px 16px}
+ #entryViewer.music-view .viewer-music-layout{grid-template-columns:1fr;gap:17px;padding-top:15px}
+ #entryViewer.music-view .viewer-music-vinyl{grid-column:1;grid-row:1;width:100%;height:112px}
+ #entryViewer.music-view .viewer-music-vinyl .music-vinyl-stage{transform:scale(1.38)}
+ #entryViewer.music-view .viewer-music-copy{grid-column:1;grid-row:2}
+ #entryViewer.music-view .viewer-music-progress{margin-top:16px}
+}
+@media(prefers-reduced-motion:reduce){#entryViewer.music-view .viewer-equalizer.is-active i{animation:none}}
 
 </style>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
@@ -1128,6 +1175,7 @@ function nameInHeader(text){
  if(headerMoves())headerLine.animate([{transform:'translateY(110%)',opacity:0},{transform:'none',opacity:1}],{duration:460,easing:'cubic-bezier(.2,.9,.25,1)'});
 }
 // The audio element is the only source of truth; cards, viewer, vinyl and tonearm all follow it.
+function musicClock(value){const seconds=Math.max(0,Math.floor(value||0));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
 function playbackState(){
  if(!persistentAudio.dataset.entryId)return 'idle';
  if(persistentAudio.error)return 'error';
@@ -1155,9 +1203,16 @@ function syncPlayback(){
  const viewerButton=$('viewerPlay');
  if(!viewerButton)return;
  const viewer=$('entryViewer'),mine=Boolean(id)&&viewer.dataset.entryId===id;
- label(viewerButton,mine&&busy?word:'Play track ↗');
+ label(viewerButton,mine&&busy?word:'Play track');
  viewerButton.setAttribute('aria-pressed',mine&&busy?'true':'false');
  viewer.querySelector('.viewer-music-vinyl')?.classList.toggle('is-playing',mine&&state==='playing');
+ const seek=$('viewerSeek'),elapsed=$('viewerElapsed'),total=$('viewerDuration'),status=$('viewerStatus'),mute=$('viewerMute');
+ if(seek){seek.disabled=!mine||!Number.isFinite(duration)||duration<=0;if(!seek.matches(':active'))seek.value=mine?Math.round(progress*1000):0;seek.style.setProperty('--p',(mine?progress*100:0)+'%')}
+ if(elapsed)elapsed.textContent=musicClock(mine?persistentAudio.currentTime:0);
+ if(total)total.textContent=musicClock(mine&&Number.isFinite(duration)?duration:0);
+ if(status)status.textContent=mine?(state==='loading'?'PREPARING AUDIO':state==='playing'?'NOW PLAYING':state==='error'?'PLAYBACK UNAVAILABLE':'PAUSED'):'READY TO LISTEN';
+ if(mute){mute.setAttribute('aria-pressed',persistentAudio.muted?'true':'false');mute.textContent=persistentAudio.muted?'SOUND OFF':'SOUND ON'}
+ viewer.querySelector('.viewer-equalizer')?.classList.toggle('is-active',mine&&state==='playing');
  arm(viewer,mine);
 }
 function showAudioProblem(){audioBuffering=false;$('playerTrackTitle').textContent='Couldn’t play this track';syncPlayback()}
@@ -1203,7 +1258,7 @@ async function toggleAudio(entry){
 persistentAudio.addEventListener('play',()=>{audioBuffering=persistentAudio.readyState<3;syncPlayback()});
 persistentAudio.addEventListener('waiting',()=>{audioBuffering=true;syncPlayback()});
 persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlayback()});
-['pause','ended','emptied','loadedmetadata','durationchange','timeupdate','seeked'].forEach(name=>persistentAudio.addEventListener(name,syncPlayback));
+['pause','ended','emptied','loadedmetadata','durationchange','timeupdate','seeked','volumechange'].forEach(name=>persistentAudio.addEventListener(name,syncPlayback));
 persistentAudio.addEventListener('error',()=>{if(persistentAudio.dataset.entryId&&persistentAudio.getAttribute('src'))showAudioProblem()});
 const wordCount=text=>{const n=(text||'').split(/\s+/).filter(Boolean).length;return n+(n===1?' WORD':' WORDS')};
 function openEntryViewer(entry){
@@ -1211,11 +1266,17 @@ function openEntryViewer(entry){
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
  $('viewerType').textContent=entry.kind==='music'?'MUSIC / LISTENING VIEW':'NOTES';
- $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-note-body">A track kept in the archive.</p><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track ↗</button></div><div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
+ $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-vinyl"><span class="music-vinyl-stage" aria-hidden="true"><span class="music-vinyl"><span class="music-vinyl-label"></span></span><span class="music-tonearm"><span class="music-tonearm-needle"></span></span></span></div><div class="viewer-music-copy"><div class="viewer-music-status"><span class="viewer-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="viewerStatus">READY TO LISTEN</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2><p class="viewer-music-artist">'+safe(entry.artist_name||'Jaye Archive')+'</p><div class="viewer-music-progress"><input type="range" id="viewerSeek" min="0" max="1000" value="0" step="1" aria-label="Track position" disabled><div class="viewer-music-times"><span id="viewerElapsed">0:00</span><span id="viewerDuration">0:00</span></div></div><div class="viewer-music-controls"><button type="button" id="viewerPrevious" aria-label="Previous track">‹</button><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false">Play track</button><button type="button" id="viewerNext" aria-label="Next track">›</button><button type="button" id="viewerMute" aria-label="Mute" aria-pressed="false">SOUND ON</button></div></div></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[wordCount(entry.body)]:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
  $('entryViewer').showModal();
  if(entry.kind==='music'){
   $('viewerPlay').onclick=()=>toggleAudio(entry);
+  $('viewerMute').onclick=()=>{persistentAudio.muted=!persistentAudio.muted;syncPlayback()};
+  $('viewerSeek').addEventListener('input',ev=>{if(persistentAudio.dataset.entryId===entry.id&&Number.isFinite(persistentAudio.duration))persistentAudio.currentTime=Number(ev.target.value)/1000*persistentAudio.duration});
+  const tracks=entries.filter(x=>x.kind==='music'&&x.audio_path),at=tracks.findIndex(x=>x.id===entry.id),previous=tracks[at-1],next=tracks[at+1];
+  $('viewerPrevious').disabled=!previous;$('viewerNext').disabled=!next;
+  $('viewerPrevious').onclick=()=>{if(previous)startAudio(previous)};
+  $('viewerNext').onclick=()=>{if(next)startAudio(next)};
   syncPlayback();
  }
 }
