@@ -11,7 +11,7 @@ dialog.jn-profile{
  box-shadow:0 22px 58px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(24,30,34,.045);
 }
 dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
-.jp-card{position:relative;box-sizing:border-box;min-height:218px;padding:25px 22px 45px;text-align:left}
+.jp-card{position:relative;box-sizing:border-box;min-height:233px;padding:25px 22px 45px;text-align:left}
 .jp-card .jn-x{position:absolute;top:auto!important;right:12px!important;bottom:11px!important;left:auto!important;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#5d6265}
 .jp-card .jn-x .jn-icon{width:15px;height:15px}
 .jp-instagram-top{position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;min-height:32px;border:0;background:rgba(20,25,29,.055);color:#343a3e}
@@ -70,7 +70,7 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-save{border-color:#eee!important;background:#eee;color:#080808}
 .jp-save:disabled{opacity:.55}
 @media(max-width:390px){
- .jp-card{min-height:218px;padding:23px 18px 45px}
+ .jp-card{min-height:233px;padding:23px 18px 45px}
  .jp-editor-form{padding:18px}
  .jp-social-edit-row{grid-template-columns:92px minmax(0,1fr) 26px;gap:5px}
 }
