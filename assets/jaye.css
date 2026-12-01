@@ -1347,7 +1347,7 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 #jayeSupport .jq-ask{
  position:relative;isolation:isolate;overflow:hidden;gap:11px;
  margin:0;padding:clamp(18px,4vw,30px);
- border:1px solid rgba(255,255,255,.13);border-radius:16px;
+ border:1px solid rgba(255,255,255,.13);border-radius:3px;
  background:
   radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.085),transparent 44%),
   linear-gradient(145deg,rgba(34,34,34,.78),rgba(8,8,8,.94) 58%,rgba(19,19,19,.82));
@@ -1388,7 +1388,7 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 @media(max-width:520px){
  #jayeSupport .jv-body{padding-left:20px;padding-right:20px}
  #jayeSupport .jv-title{font-size:clamp(43px,12vw,58px)}
- #jayeSupport .jq-ask{border-radius:13px}
+ #jayeSupport .jq-ask{border-radius:3px}
  #jayeSupport .jq-ask textarea{min-height:150px}
 }
 
