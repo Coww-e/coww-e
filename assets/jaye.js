@@ -73,17 +73,14 @@
   lesson('08','Queries &amp; Support','Questions, feedback or help.','<p>Open the navigation menu and choose Queries &amp; Support. You can use the available contact options to ask a question, report a problem or request archive access.</p>')+
   '<section class="jl-ending"><h2>That’s all you need to know.</h2><p class="jl-ending-line">The rest is yours to discover.</p><p>Take your time. Explore what catches your attention, return to what you like, and let the archive unfold naturally.</p><p class="jl-signature">Cowcos — a personal archive.</p></section>');
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
- const contactRow=(label,handle,attributes)=>'<a class="jq-row" '+attributes+'><span>'+safe(label)+'</span><span class="jp-handle">'+safe(handle||'')+'</span>'+ICONS.out+'</a>';
  const SUPPORT_EMAIL='Telekinesisk8@gmail.com';
- const support=page('jayeSupport','Support','Talk to the archive.','<div class="jq-intro"><span class="jq-kicker">COWCOS / SUPPORT</span><p class="jv-lead">Questions, issues, or something worth sharing? Send a note directly to the archive owner.</p></div>'+
-  '<section class="jq-ask" aria-label="Send a report or message"><div class="jq-panel-top"><span class="jq-panel-index">01 / MESSAGE</span><span class="jq-panel-state">PRIVATE ROUTE</span></div>'+
+ const support=page('jayeSupport','Support','','  '<section class="jq-ask" aria-label="Send a report or message"><div class="jq-panel-top"><span class="jq-panel-index">01 / MESSAGE</span><span class="jq-panel-state">PRIVATE ROUTE</span></div>'+
   '<label class="jv-label" for="supportKind">Choose a topic</label><select class="jq-select" id="supportKind"><option value="Report an issue">Report an issue</option><option value="Ask a question">Ask a question</option><option value="Share feedback">Share feedback</option><option value="Request archive access">Request archive access</option></select>'+
   '<label class="jv-label" for="supportText">Tell us what happened</label><textarea id="supportText" rows="6" maxlength="3000" placeholder="Write your question, describe the issue, or share your feedback…"></textarea>'+
   '<label class="jv-label" for="supportReply">Reply address <span class="jq-optional">OPTIONAL</span></label><input class="jq-reply" id="supportReply" type="email" maxlength="160" placeholder="you@example.com" autocomplete="email">'+
   '<div class="jq-send"><a class="jq-button" id="supportMail" href="mailto:'+SUPPORT_EMAIL+'"><span>Prepare email report</span>'+ICONS.out+'</a></div>'+
   '<p class="jq-said" id="supportSaid" role="status">Your email app opens with the report ready to review. Nothing is sent until you press Send.</p></section>'+
-  '<section class="jq-contact"><div class="jq-contact-head"><span class="jq-panel-index">02 / ELSEWHERE</span><h2 class="jv-label">Around the web</h2></div>'+contactRow('Instagram','@cvechz',away('https://www.instagram.com/cvechz/'))+'</section>'+
-  '<section class="jq-faq"><div class="jq-faq-head"><span class="jq-panel-index">03 / QUICK HELP</span><h2 class="jv-label">Before you send</h2><p class="jq-faq-lead">A few quick answers that may save you a message.</p></div>'+
+  '<section class="jq-faq"><div class="jq-faq-head"><span class="jq-panel-index">02 / QUICK HELP</span><h2 class="jv-label">Before you send</h2><p class="jq-faq-lead">A few quick answers that may save you a message.</p></div>'+
   faq('How do I view an image on its own?','Press and hold an image briefly to focus it. Tap outside the image to return to the archive.')+
   faq('Why is a track silent?','Playback begins when you press Play. Check your device volume and make sure the player is not muted.')+
   faq('Something will not load.','Check your connection and refresh the page. If it keeps happening, include the entry title and what went wrong in your report.')+
