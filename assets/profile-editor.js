@@ -168,9 +168,14 @@
     if(upload.error)throw upload.error;
     nextAvatar=uploadedPath;
    }
-   const payload={owner_id:ownerId,display_name:name,bio:about,gender:gender.value,language:lang,avatar_path:nextAvatar,social_links:socialLinks};
-   const write=profileExists?client.from('archive_profiles').update(payload):client.from('archive_profiles').insert(payload);
-   const result=await write.select('display_name,bio,gender,language,avatar_path,social_links').single();
+   const result=await client.rpc('save_archive_profile',{
+    p_display_name:name,
+    p_bio:about,
+    p_gender:gender.value,
+    p_language:lang,
+    p_avatar_path:nextAvatar,
+    p_social_links:socialLinks
+   });
    if(result.error)throw result.error;
    profile=result.data;profileExists=true;
    if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.startsWith('profile/')){
