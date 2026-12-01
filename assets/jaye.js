@@ -55,20 +55,22 @@
   '<div class="js-kinds" role="group" aria-label="Show">'+[['all','All'],['image','Images'],['music','Music'],['note','Notes']].map(([k,l],i)=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(i===0)+'">'+l+'</button>').join('')+'</div>'+
   '<div class="js-tags" id="studioTags" aria-label="Tags"></div><div id="studioResults" aria-live="polite"></div>');
 
- const lesson=(title,text,demo)=>'<section class="jl"><h2>'+title+'</h2><p>'+text+'</p>'+(demo?'<div class="jl-demo">'+demo+'</div>':'')+'</section>';
- const learn=page('jayeLearn','Learn','How Jaye works','<p class="jv-lead">Try each one here. Nothing in the archive changes.</p>'+
-  lesson('Hold an image to focus it','Press and hold any image for 2 seconds. The others blur and dim. Letting go early cancels, and a single tap does nothing. Tap outside the images to clear. With a keyboard, select an image and press Enter.',
-   '<div class="jl-hold" id="holdDemo"><div class="jl-tiles">'+[1,2,3].map(n=>'<button type="button" class="jl-tile t'+n+'" aria-pressed="false" aria-label="Demo picture '+n+'. Hold for 2 seconds"><span class="jl-fill"></span></button>').join('')+'</div><p class="jl-say" role="status">Hold a picture.</p></div>')+
-  lesson('The image archive','Entries run from newest to oldest and each one appears as you scroll to it. A caption, date or label shows only when it was added to that entry.')+
-  lesson('Music','Tap Play on a track and the glass player appears at the bottom. It shows the time played. Drag the thin line to move through the track, mute it, or close it with the cross. The next track follows on its own, the header names what is playing, and supported phones show controls on the lock screen.',
-   '<div class="jl-music" id="musicDemo"><button type="button" class="jl-orb" aria-label="Play the silent demo" aria-pressed="false"></button><span><b>Demo track</b><small>Silent</small></span><output>0:00</output></div>')+
-  lesson('Notes','A note card shows the opening lines. Tap it to read the whole note, with its word count and tags.',
-   '<button type="button" class="jl-note" id="noteDemo" aria-expanded="false"><b>A demo note</b><span class="jl-short">The first lines show on the card…</span><span class="jl-long" hidden>The first lines show on the card, and the rest opens in a reading view.</span><small>Read note</small></button>')+
-  lesson('Moving between sections','Tap Images, Music, Notes or All. On a touch screen you can also swipe left or right across the entries. With a keyboard, use the arrow keys on the section names.',
-   '<div id="swipeDemo"><div class="jl-tabs" role="group" aria-label="Demo sections">'+['Images','Music','Notes','All'].map((n,i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+n+'</button>').join('')+'</div><div class="jl-pad" aria-live="polite"><strong>Images</strong><span>Swipe here</span></div></div>')+
-  lesson('Getting around','The menu button opens Feed, Studio, Profile, Learn, Sign In and Queries &amp; Support. Swipe the menu to the left, or tap outside it, to close it. Studio searches titles, artists, note text and tags. Tap the Jaye symbol in the header to return to the top. Your phone’s back button closes whatever is open.')+
-  lesson('Owner access','Open the menu, then Sign In. Adding, editing and deleting entries are offered only to the archive owner.'));
-
+ const lesson=(number,title,deck,content)=>'<section class="jl"><div class="jl-heading"><span class="jl-number">'+number+'</span><div class="jl-heading-copy"><h2>'+title+'</h2><p class="jl-deck">'+deck+'</p></div></div><div class="jl-content">'+content+'</div></section>';
+ const learn=page('jayeLearn','Learn','A little guide to Cowcos.',
+  '<div class="jl-intro"><p>Cowcos is a personal archive of images, music, and notes — a small space for things worth keeping.</p><p>Explore the collection, search for something specific in Studio, or learn how its features work. There is no set route; move through it at your own pace.</p></div>'+
+  lesson('02','Feed','Your starting point.','<p>Feed brings the archive together. Choose Images, Music, Notes or All to browse by type. Entries appear from newest to oldest; on touch screens, swipe across the collection where supported.</p>')+
+  lesson('03','Studio','Find something specific.','<p>Studio searches titles, artist names, note text and tags. Use the available type filters to narrow the results, then open an entry or return to its place in the archive.</p>')+
+  lesson('04','Explore the details','A little more than simply opening an entry.',
+   '<div class="jl-detail-grid">'+
+    '<article class="jl-detail"><h3>Images</h3><p>Press and hold an image for two seconds to bring it into focus. The other images soften into the background. Releasing before the focus completes cancels the action; tap outside the images to clear the focus.</p></article>'+
+    '<article class="jl-detail"><h3>Notes</h3><p>A note card shows its opening lines. Select it to read the complete note and view the details available with that entry.</p></article>'+
+    '<article class="jl-detail"><h3>Music</h3><p>Select Play to open the glass-style player. It shows the track details and elapsed time, with controls for playback, seeking, mute and closing. The player remains available while you browse.</p></article>'+
+   '</div>'+
+   '<div class="jl-demo jl-hold" id="holdDemo"><div class="jl-tiles">'+[1,2,3].map(n=>'<button type="button" class="jl-tile t'+n+'" aria-pressed="false" aria-label="Demo picture '+n+'. Hold for 2 seconds"><span class="jl-fill"></span></button>').join('')+'</div><p class="jl-say" role="status">Press and hold a picture for two seconds.</p></div>')+
+  lesson('05','Profile','A small introduction.','<p>Profile opens a compact personal card. It displays the profile details and links configured for Cowcos; optional fields appear when they have been added.</p>')+
+  lesson('06','Access','Getting into the available tools.','<p>On desktop, open About and choose Sign in. The navigation menu also includes Sign In. After signing in, archive-management actions are available only to accounts with the required permission.</p>')+
+  lesson('07','Queries &amp; Support','Need a little help?','<p>Open the navigation menu and choose Queries &amp; Support to find the existing common questions and available contact methods.</p>')+
+  '<section class="jl-ending"><h2>That’s all you need to know.</h2><p class="jl-ending-line">The rest is yours to discover.</p><p>Take your time. Explore what catches your attention, return to what you like, and let the archive unfold naturally.</p><p class="jl-signature">Cowcos — a personal archive.</p></section>');
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
  const contactRow=(label,handle,attributes)=>'<a class="jq-row" '+attributes+'><span>'+safe(label)+'</span><span class="jp-handle">'+safe(handle||'')+'</span>'+ICONS.out+'</a>';
  const support=page('jayeSupport','Support','Queries &amp; Support','<p class="jv-lead">Ask a question, report a problem or get in touch.</p>'+
@@ -301,34 +303,6 @@
  hold.addEventListener('contextmenu',ev=>ev.preventDefault());
  hold.addEventListener('keydown',ev=>{const tile=ev.target.closest('.jl-tile');if(tile&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();focusTile(tile)}});
  learn.addEventListener('click',ev=>{if(!ev.target.closest('.jl-tile'))focusTile(null)});
- const music=byId('musicDemo'),orb=music.querySelector('button'),time=music.querySelector('output');
- let seconds=0,ticking=null;
- orb.addEventListener('click',()=>{
-  const on=!ticking;
-  if(on)ticking=setInterval(()=>{if(learn.hidden)return;seconds++;time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')},1000);
-  else{clearInterval(ticking);ticking=null}
-  music.classList.toggle('is-playing',on);orb.setAttribute('aria-pressed',String(on));orb.setAttribute('aria-label',(on?'Pause':'Play')+' the silent demo');
- });
- byId('noteDemo').addEventListener('click',ev=>{
-  const note=ev.currentTarget,open=note.getAttribute('aria-expanded')!=='true';
-  note.setAttribute('aria-expanded',String(open));
-  note.querySelector('.jl-short').hidden=open;note.querySelector('.jl-long').hidden=!open;note.querySelector('small').textContent=open?'Close note':'Read note';
- });
- const swipeBox=byId('swipeDemo'),tabs=[...swipeBox.querySelectorAll('.jl-tabs button')],pad=swipeBox.querySelector('.jl-pad');
- let section=0,swipeFrom=null;
- const pick=wanted=>{
-  const next=Math.max(0,Math.min(tabs.length-1,wanted));
-  if(next===section)return;
-  const by=Math.sign(next-section),name=pad.querySelector('strong');
-  section=next;name.textContent=tabs[next].textContent;
-  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===next)));
-  if(!calm.matches)name.animate?.([{opacity:0,transform:'translateX('+by*28+'px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
- };
- tabs.forEach((tab,i)=>tab.addEventListener('click',()=>pick(i)));
- pad.addEventListener('pointerdown',ev=>{swipeFrom=ev.clientX;pad.setPointerCapture?.(ev.pointerId)});
- pad.addEventListener('pointerup',ev=>{if(swipeFrom===null)return;const dx=ev.clientX-swipeFrom;swipeFrom=null;if(Math.abs(dx)>36)pick(section+(dx<0?1:-1))});
- pad.addEventListener('pointercancel',()=>{swipeFrom=null});
-
  /* ---------- Queries & Support ---------- */
  const text=byId('supportText'),send=byId('supportSend'),mail=byId('supportMail'),said=byId('supportSaid');
  text?.addEventListener('input',()=>{
