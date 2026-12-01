@@ -75,20 +75,20 @@
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
  const contactRow=(label,handle,attributes)=>'<a class="jq-row" '+attributes+'><span>'+safe(label)+'</span><span class="jp-handle">'+safe(handle||'')+'</span>'+ICONS.out+'</a>';
  const SUPPORT_EMAIL='Telekinesisk8@gmail.com';
- const support=page('jayeSupport','Support','A direct line.','<div class="jq-intro"><span class="jq-kicker">COWCOS / CONTACT DESK</span><p class="jv-lead">Something to ask, flag or share? Leave a note for the archive.</p></div>'+
+ const support=page('jayeSupport','Support','Talk to the archive.','<div class="jq-intro"><span class="jq-kicker">COWCOS / SUPPORT</span><p class="jv-lead">Questions, issues, or something worth sharing? Send a note directly to the archive owner.</p></div>'+
   '<section class="jq-ask" aria-label="Send a report or message"><div class="jq-panel-top"><span class="jq-panel-index">01 / MESSAGE</span><span class="jq-panel-state">PRIVATE ROUTE</span></div>'+
-  '<label class="jv-label" for="supportKind">What is this about?</label><select class="jq-select" id="supportKind"><option value="Report an issue">Report an issue</option><option value="Ask a question">Ask a question</option><option value="Share feedback">Share feedback</option><option value="Request archive access">Request archive access</option></select>'+
-  '<label class="jv-label" for="supportText">Your message</label><textarea id="supportText" rows="6" maxlength="3000" placeholder="Describe what happened, what you expected, or what you would like to ask…"></textarea>'+
-  '<label class="jv-label" for="supportReply">Your email <span class="jq-optional">OPTIONAL · FOR A REPLY</span></label><input class="jq-reply" id="supportReply" type="email" maxlength="160" placeholder="you@example.com" autocomplete="email">'+
+  '<label class="jv-label" for="supportKind">Choose a topic</label><select class="jq-select" id="supportKind"><option value="Report an issue">Report an issue</option><option value="Ask a question">Ask a question</option><option value="Share feedback">Share feedback</option><option value="Request archive access">Request archive access</option></select>'+
+  '<label class="jv-label" for="supportText">Tell us what happened</label><textarea id="supportText" rows="6" maxlength="3000" placeholder="Write your question, describe the issue, or share your feedback…"></textarea>'+
+  '<label class="jv-label" for="supportReply">Reply address <span class="jq-optional">OPTIONAL</span></label><input class="jq-reply" id="supportReply" type="email" maxlength="160" placeholder="you@example.com" autocomplete="email">'+
   '<div class="jq-send"><a class="jq-button" id="supportMail" href="mailto:'+SUPPORT_EMAIL+'"><span>Prepare email report</span>'+ICONS.out+'</a></div>'+
-  '<p class="jq-said" id="supportSaid" role="status">Your email app will open with the message addressed to the archive owner. Review it and tap Send.</p></section>'+
-  '<section class="jq-contact"><div class="jq-contact-head"><span class="jq-panel-index">02 / ELSEWHERE</span><h2 class="jv-label">Find the archive</h2></div>'+contactRow('Instagram','@cvechz',away('https://www.instagram.com/cvechz/'))+'</section>'+
-  '<section class="jq-faq"><h2 class="jv-label">Common questions</h2>'+
-  faq('How do I focus an image?','Press and hold it for 2 seconds. Tap outside the images to clear it.')+
-  faq('Why is there no sound?','Music starts only when you tap Play. Check that the player is not muted and that your phone’s volume is up.')+
-  faq('A picture or track will not load.','Check your connection and refresh the page. If it still fails, send a message with the title of the entry.')+
-  faq('Can I add something to the archive?','Adding and editing are for the archive owner.')+
-  faq('Can I reuse something from Jaye?','The original content, design and code belong to their creator. Ask for written permission first.')+
+  '<p class="jq-said" id="supportSaid" role="status">Your email app opens with the report ready to review. Nothing is sent until you press Send.</p></section>'+
+  '<section class="jq-contact"><div class="jq-contact-head"><span class="jq-panel-index">02 / ELSEWHERE</span><h2 class="jv-label">Around the web</h2></div>'+contactRow('Instagram','@cvechz',away('https://www.instagram.com/cvechz/'))+'</section>'+
+  '<section class="jq-faq"><div class="jq-faq-head"><span class="jq-panel-index">03 / QUICK HELP</span><h2 class="jv-label">Before you send</h2><p class="jq-faq-lead">A few quick answers that may save you a message.</p></div>'+
+  faq('How do I view an image on its own?','Press and hold an image briefly to focus it. Tap outside the image to return to the archive.')+
+  faq('Why is a track silent?','Playback begins when you press Play. Check your device volume and make sure the player is not muted.')+
+  faq('Something will not load.','Check your connection and refresh the page. If it keeps happening, include the entry title and what went wrong in your report.')+
+  faq('Can I submit something to the archive?','The archive is currently curated by its owner. Use the contact form to ask about a contribution.')+
+  faq('Can I reuse content from the archive?','Please ask the creator for permission before reusing original content, visuals, or code.')+
   '</section>');
 
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
