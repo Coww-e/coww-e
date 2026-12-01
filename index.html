@@ -415,60 +415,46 @@ body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important
 
 @media(max-width:650px){.tab.active{font-size:16px!important}}
 
-/* NOTE CARD — editorial paper treatment; geometry intentionally unchanged */
+/* Note cards: restrained editorial paper, with serif-led reading typography. */
 .note-card-open{
  position:relative;
  isolation:isolate;
  overflow:hidden;
- border:1px solid #d8d6cd;
- background-color:#efeee9;
- background-image:
-  linear-gradient(112deg,rgba(255,255,255,.22),transparent 42%,rgba(112,108,96,.025)),
-  repeating-linear-gradient(0deg,rgba(72,68,58,.012) 0,rgba(72,68,58,.012) 1px,transparent 1px,transparent 4px);
- color:#20201d;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 1px 0 rgba(40,38,32,.025);
- transition:background-color .28s ease,border-color .28s ease,box-shadow .28s ease,transform .28s cubic-bezier(.2,.7,.2,1);
-}
-.note-card-open::before{
- content:"";
- position:absolute;
- z-index:-1;
- top:13px;
- bottom:13px;
- left:9px;
- width:1px;
- background:linear-gradient(to bottom,transparent,rgba(91,87,76,.22) 12%,rgba(91,87,76,.22) 88%,transparent);
- pointer-events:none;
-}
-.note-card-open::after{
- content:"";
- position:absolute;
- top:12px;
- right:12px;
- width:17px;
- height:17px;
- border-top:1px solid rgba(92,88,77,.32);
- border-right:1px solid rgba(92,88,77,.32);
- pointer-events:none;
-}
-.note-card-open .note-title{
+ border:1px solid #d9d6cd;
+ border-radius:2px;
+ background:#f2f0e9;
  color:#24231f;
- letter-spacing:-.7px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 1px 2px rgba(35,33,27,.035);
+ transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.note-card-open::before,.note-card-open::after{content:none!important}
+.note-card-open .note-title{
+ font:400 23px/1.2 var(--serif)!important;
+ letter-spacing:-.55px;
+ color:#24231f;
  text-wrap:pretty;
+ margin:0 0 12px;
 }
 .note-card-open .note-card-preview{
- color:#68665e;
+ font:13px/1.65 var(--serif)!important;
+ color:#666259;
 }
 .note-card-open .note-card-hint{
- text-decoration-color:rgba(85,83,75,.38);
- text-underline-offset:4px;
- transition:color .2s ease,text-decoration-color .2s ease;display:block;width:max-content;margin-top:8px;font:500 8px/1.2 var(--sans);letter-spacing:.7px;text-transform:uppercase;text-decoration:none!important;color:#77746b;
+ display:block;
+ width:max-content;
+ margin-top:13px;
+ font:500 8px/1.2 var(--sans);
+ letter-spacing:1px;
+ text-transform:uppercase;
+ text-decoration:none!important;
+ color:#77746b;
+ transition:color .2s ease;
 }
 .note-card-open:hover{
- background-color:#ebeae4;
- border-color:#c9c6bc;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 7px 18px rgba(35,33,27,.055);
- transform:translateY(-2px);
+ background:#eeece5;
+ border-color:#c8c4b9;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 10px rgba(35,33,27,.045);
+ transform:none;
 }
 .note-card-open:hover .note-card-hint{
  text-decoration-color:#24231f;
@@ -1177,7 +1163,7 @@ function syncPlayback(){
  const viewerButton=$('viewerPlay');
  if(!viewerButton)return;
  const viewer=$('entryViewer'),mine=Boolean(id)&&viewer.dataset.entryId===id;
- label(viewerButton,mine&&busy?word:'Play track ↗');
+ label(viewerButton,mine&&busy?word:'Play track');
  viewerButton.setAttribute('aria-pressed',mine&&busy?'true':'false');
  viewer.querySelector('.viewer-music-vinyl')?.classList.toggle('is-playing',mine&&state==='playing');
  arm(viewer,mine);
