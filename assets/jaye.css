@@ -849,3 +849,41 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 @media(prefers-reduced-motion:reduce){
  .jn-menu[open] .cowcos-char{animation:none!important;transform:none!important}
 }
+
+
+/* Final Cowcos-only treatment: screenshot gradient, slightly larger type, no decorative twinkle. */
+.jn-menu .jn-brand.jn-wordmark{
+ gap:0!important;
+ min-height:40px;
+}
+.jn-menu .jn-wordmark .jn-wordmark-text{
+ display:inline-flex!important;
+ align-items:baseline;
+ font-size:31px!important;
+ line-height:1!important;
+ font-weight:900!important;
+ letter-spacing:-.085em!important;
+ background:linear-gradient(105deg,#67b8ff 0%,#a9d8f5 42%,#f3f5ee 76%,#fff7d9 100%);
+ -webkit-background-clip:text;
+ background-clip:text;
+ color:transparent!important;
+ -webkit-text-fill-color:transparent;
+}
+.jn-menu .jn-wordmark .jn-sigil{display:none!important;animation:none!important}
+.jn-menu .jn-wordmark::before,.jn-menu .jn-wordmark::after{display:none!important;content:none!important;animation:none!important}
+.jn-menu[open] .cowcos-char{
+ animation:cowcos-letter-form 5.6s cubic-bezier(.42,0,.22,1) infinite!important;
+}
+@keyframes cowcos-letter-form{
+ 0%,100%{transform:translate3d(0,0,0) rotate(0) skewX(0) scaleX(1) scaleY(1)}
+ 13%{transform:translate3d(-1px,-2px,0) rotate(-2deg) skewX(-4deg) scaleX(.94) scaleY(1.04)}
+ 25%{transform:translate3d(-4px,-5px,0) rotate(-5deg) skewX(-10deg) scaleX(.82) scaleY(1.08)}
+ 36%{transform:translate3d(-2px,-3px,0) rotate(-2deg) skewX(-4deg) scaleX(.94) scaleY(1.035)}
+ 48%,100%{transform:translate3d(0,0,0) rotate(0) skewX(0) scaleX(1) scaleY(1)}
+}
+@media(max-width:370px){
+ .jn-menu .jn-wordmark .jn-wordmark-text{font-size:29px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .jn-menu[open] .cowcos-char{animation:none!important;transform:none!important}
+}
