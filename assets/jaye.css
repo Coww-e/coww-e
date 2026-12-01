@@ -587,3 +587,43 @@ html.jv-lock #reading-progress{display:none}
  .jn-row,dialog.jn-dialog.jn-menu,.js-kinds button::after,.js-image img,.jl-tile,.about-signin svg,.about-signin,.about-action{transition:none!important}
  .jl-tile.is-holding .jl-fill{transition:transform 2s linear!important}
 }
+
+/* Access section — make the important instructions easy to spot */
+#jayeLearn .jl-access{
+ margin:8px -12px;
+ padding:22px 12px 24px;
+ border:1px solid #383838;
+ border-left:2px solid #fff;
+ border-radius:3px;
+ background:linear-gradient(100deg,#101010 0%,#080808 72%);
+}
+#jayeLearn .jl-access .jl-number{color:#fff}
+#jayeLearn .jl-access .jl-heading-copy h2{color:#fff}
+#jayeLearn .jl-access .jl-deck{color:#bcbcbc}
+#jayeLearn .jl-access-urgent{
+ margin-top:16px;
+ padding:14px 15px;
+ border:1px solid #333;
+ border-radius:3px;
+ background:#050505;
+}
+#jayeLearn .jl-access-kicker{
+ display:block;
+ margin-bottom:7px;
+ color:#fff;
+ font-size:9px;
+ font-weight:700;
+ letter-spacing:.19em;
+}
+#jayeLearn .jl-access-urgent p{
+ margin:0;
+ color:#c2c2c2;
+ font-size:13px;
+ font-weight:300;
+ line-height:1.75;
+}
+#jayeLearn .jl-access-urgent strong{color:#fff;font-weight:650}
+@media(max-width:520px){
+ #jayeLearn .jl-access{margin:6px -7px;padding:18px 10px 20px}
+ #jayeLearn .jl-access-urgent{padding:12px}
+}
