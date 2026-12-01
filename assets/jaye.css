@@ -1221,3 +1221,60 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  .jn-menu .jn-wordmark .jn-wordmark-text{animation:none!important;background-position:50% 50%!important}
  .jn-menu[open] .jn-wordmark .cowcos-char{animation:none!important;transform:none!important;filter:none!important}
 }
+
+
+/* Final Cowcos restore: original blue-to-white glyph colour + enlarged 38px wordmark.
+   Keep the earlier subtle letter movement; remove every attack/slice layer. */
+.jn-menu .jn-wordmark .jn-wordmark-text{
+ display:inline-block!important;
+ position:relative!important;
+ font-size:38px!important;
+ line-height:1.04!important;
+ letter-spacing:-.09em!important;
+ background:none!important;
+ color:inherit!important;
+ -webkit-text-fill-color:initial!important;
+ -webkit-background-clip:border-box!important;
+ background-clip:border-box!important;
+ animation:none!important;
+}
+.jn-menu .jn-wordmark .cowcos-base-text{
+ display:inline-block!important;
+ opacity:1!important;
+ background:none!important;
+}
+.jn-menu .jn-wordmark .cowcos-char{
+ display:inline-block!important;
+ background:linear-gradient(105deg,#67b8ff 0%,#a9d8f5 42%,#f3f5ee 76%,#fff7d9 100%)!important;
+ -webkit-background-clip:text!important;
+ background-clip:text!important;
+ color:transparent!important;
+ -webkit-text-fill-color:transparent!important;
+ transform-origin:50% 78%;
+ animation:none!important;
+ filter:none!important;
+}
+.jn-menu[open] .jn-wordmark .cowcos-char{
+ animation:cowcos-letter-form 5.6s ease-in-out infinite!important;
+ animation-delay:calc(var(--cowcos-step,0) * 115ms)!important;
+}
+.jn-menu[open] .jn-wordmark .cowcos-char:nth-child(1){--cowcos-step:0}
+.jn-menu[open] .jn-wordmark .cowcos-char:nth-child(2){--cowcos-step:1}
+.jn-menu[open] .jn-wordmark .cowcos-char:nth-child(3){--cowcos-step:2}
+.jn-menu[open] .jn-wordmark .cowcos-char:nth-child(4){--cowcos-step:3}
+.jn-menu[open] .jn-wordmark .cowcos-char:nth-child(5){--cowcos-step:4}
+.jn-menu[open] .jn-wordmark .cowcos-char:nth-child(6){--cowcos-step:5}
+.jn-menu .jn-wordmark .jn-wordmark-text::before,
+.jn-menu .jn-wordmark .jn-wordmark-text::after,
+.jn-menu .jn-wordmark .cowcos-cut-streak{
+ display:none!important;
+ content:none!important;
+ animation:none!important;
+ opacity:0!important;
+}
+@media(max-width:370px){
+ .jn-menu .jn-wordmark .jn-wordmark-text{font-size:35px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .jn-menu[open] .jn-wordmark .cowcos-char{animation:none!important;transform:none!important;filter:none!important}
+}
