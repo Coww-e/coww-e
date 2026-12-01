@@ -29,7 +29,7 @@
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
-  '<div class="jn-panel"><div class="jn-top"><button type="button" class="jn-brand jn-wordmark" data-brand-interact aria-label="Activate Cowcos identity" aria-pressed="false"><span class="jn-wordmark-text">Cowcos</span><span class="jn-sigil" aria-hidden="true">⟡</span><span class="jn-brand-state" aria-hidden="true">COWCOS / IDENTITY</span></button><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
+  '<div class="jn-panel"><div class="jn-top"><div class="jn-brand jn-wordmark" aria-label="Cowcos"><span class="jn-wordmark-text">Cowcos</span><span class="jn-sigil" aria-hidden="true">⟡</span></div><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
   '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li class="jn-signin-item"><a class="jn-row jn-signin-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label-stack"><span class="jn-label">Sign In</span><span class="jn-sublabel">ARCHIVE ACCESS</span></span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
   '</div>');
 
@@ -165,15 +165,6 @@
  }));
  menuButton.addEventListener('click',()=>go('menu'));
  menu.addEventListener('click',ev=>{
-  const brand=ev.target.closest('[data-brand-interact]');
-  if(brand){
-   const active=brand.classList.toggle('is-active');
-   brand.setAttribute('aria-pressed',String(active));
-   brand.querySelector('.jn-wordmark-text').textContent=active?'COWCOS':'Cowcos';
-   brand.querySelector('.jn-sigil').textContent=active?'✳':'⟡';
-   brand.classList.remove('is-playing');void brand.offsetWidth;brand.classList.add('is-playing');
-   return;
-  }
   const target=ev.target.closest('[data-go]')?.dataset.go;
   if(!target)return;
   if(target==='feed'){home(openFeed);return}
