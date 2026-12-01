@@ -50,8 +50,7 @@
    '<button type="button" class="jp-edit" data-edit-profile '+(isOwner?'':'hidden')+' aria-label="Edit profile">Edit</button>'+
    '<div class="jp-head"><span class="jp-avatar" aria-hidden="true">'+(image?'<img src="'+esc(image)+'" alt="">':'<span>'+esc(initial)+'</span>')+'</span>'+
     '<div class="jp-identity"><div class="jp-name-row"><h2>'+esc(name)+'</h2>'+(gender?'<span class="jp-gender" aria-label="'+(profile.gender==='male'?'Male':'Female')+'">'+gender+'</span>':'')+'</div>'+
-    (config.links?.find(x=>x&&x.handle)?'<p class="jp-handle-line">'+esc(config.links.find(x=>x&&x.handle).handle)+'</p>':'')+
-    '</div></div>'+
+     '</div></div>'+
    (profile.bio?'<p class="jp-bio">'+esc(profile.bio)+'</p>':'')+
    (profile.language?'<p class="jp-language">'+esc(profile.language)+'</p>':'')+
    (extraFacts?'<dl class="jp-facts">'+extraFacts+'</dl>':'')+
