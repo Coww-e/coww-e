@@ -790,3 +790,29 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 @keyframes jn-sigil-react{0%{rotate:0deg}55%{rotate:210deg;scale:1.18}100%{rotate:135deg;scale:1.13}}
 .jn-wordmark:focus-visible{outline:1px solid #aaa;outline-offset:5px;border-radius:2px}
 @media(prefers-reduced-motion:reduce){.jn-wordmark .jn-wordmark-text,.jn-wordmark .jn-sigil{transition:none!important;animation:none!important}}
+
+
+/* Cowcos: quiet continuous presence. No tap, hover, or entrance effect. */
+.jn-brand.jn-wordmark{
+ position:relative;display:flex;align-items:center;gap:0;min-height:40px;padding:0;
+ border:0;background:transparent;color:#f5f5f5;cursor:default;perspective:none;
+ text-shadow:none;-webkit-text-stroke:0;
+}
+.jn-wordmark .jn-wordmark-text{
+ display:inline-block;color:#f5f5f5;font:900 28px/1 var(--sans);
+ letter-spacing:-.085em;text-shadow:none;transform:none;animation:none!important;
+}
+.jn-wordmark .jn-sigil{
+ display:inline-grid;place-items:center;width:23px;height:23px;margin-left:11px;
+ border:1px solid #777;border-radius:50%;color:#f4f4f4;
+ font:500 14px/1 var(--sans);animation:cowcos-presence 4.2s ease-in-out infinite;
+ transform-origin:center;will-change:transform,opacity,border-color;
+}
+.jn-wordmark::before,.jn-wordmark::after{content:none!important;display:none!important;animation:none!important}
+.jn-wordmark .jn-letter{animation:none!important;transform:none!important;filter:none!important}
+@keyframes cowcos-presence{
+ 0%,100%{transform:scale(1);opacity:.82;border-color:#666}
+ 50%{transform:scale(1.045);opacity:1;border-color:#aaa}
+}
+@media(max-width:370px){.jn-wordmark .jn-wordmark-text{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.jn-wordmark .jn-sigil{animation:none!important;opacity:1;transform:none}}
