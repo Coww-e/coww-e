@@ -9,7 +9,7 @@
  const platforms=['Instagram','X','YouTube','GitHub','Website'];
  const languageOptions=['English','Hindi','Hindi & English','Urdu','Bengali'];
  const defaultLinks=Array.isArray(config.links)?config.links.filter(x=>x&&x.url).map(x=>({label:x.label||'Website',url:x.url})).slice(0,5):[];
- let profile={display_name:config.name||'Jaye',bio:config.bio||'',gender:config.gender||'none',language:config.language||'',avatar_path:config.avatar_path||null,social_links:defaultLinks};
+ let profile={display_name:config.name||'Jaye',bio:config.bio||'Creator of Jaye',gender:config.gender||'none',language:config.language||'',avatar_path:config.avatar_path||null,social_links:defaultLinks};
  let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false;
  const genderSymbol=gender=>gender==='male'?'♂':gender==='female'?'♀':'';
  const iconFor=label=>{
@@ -39,6 +39,7 @@
   const gender=genderSymbol(profile.gender);
   const links=getLinks().filter(link=>link&&safeHttps(link.url)).slice(0,5);
   const socials=links.map(link=>'<a class="jp-link" href="'+esc(safeHttps(link.url))+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(link.label||'Website')+'" title="'+esc(link.label||'Website')+'">'+iconFor(link.label)+'</a>').join('');
+  const extraFacts=[config.status?'<div class="jp-row"><dt>Status</dt><dd>'+esc(config.status)+'</dd></div>':'',...(Array.isArray(config.extras)?config.extras.map(item=>item&&item.label&&item.value?'<div class="jp-row"><dt>'+esc(item.label)+'</dt><dd>'+esc(item.value)+'</dd></div>':''):[])].join('');
   card.innerHTML=
    '<button type="button" class="jn-x" data-close aria-label="Close profile">'+
     '<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
@@ -49,6 +50,7 @@
     '</div></div>'+
    (profile.bio?'<p class="jp-bio">'+esc(profile.bio)+'</p>':'')+
    (profile.language?'<p class="jp-language">'+esc(profile.language)+'</p>':'')+
+   (extraFacts?'<dl class="jp-facts">'+extraFacts+'</dl>':'')+
    '<div class="jp-links" aria-label="Social links">'+socials+'</div>';
  }
  function linksForEditor(){
@@ -133,7 +135,8 @@
   rows.querySelectorAll('.jp-social-edit-row').forEach(row=>{
    const label=row.querySelector('select').value,raw=row.querySelector('input').value.trim();
    if(!raw)return;
-   const normalized=safeHttps(/^https:\/\//i.test(raw)?raw:'https://'+raw);
+   const candidate=/^[a-z][a-z0-9+.-]*:/i.test(raw)?raw:'https://'+raw;
+   const normalized=safeHttps(candidate);
    if(!normalized)throw new Error('Enter a valid HTTPS URL for '+label+'.');
    result.push({label,url:normalized});
   });
