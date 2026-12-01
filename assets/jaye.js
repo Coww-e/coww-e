@@ -30,7 +30,7 @@
  const menu=dialog('jayeMenu','jn-menu','Navigation',
   '<div class="jn-panel"><div class="jn-top"><span class="jn-brand">'+mark+'<span>Jaye</span></span><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
   '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'</ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
-  '<div class="jn-foot">'+(main?'<a '+away(main.url)+'><span>'+safe(main.label)+'</span>'+ICONS.out+'</a>':'')+'<p>'+copyright+'</p></div></div>');
+  '<p class="jn-foot">'+copyright+'</p></div>');
 
  // Only what has been filled in is shown, so the card never looks half finished.
  const row=(label,value)=>value?'<div class="jp-row"><dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd></div>':'';
