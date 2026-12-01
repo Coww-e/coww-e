@@ -12,6 +12,7 @@
   profile:icon('<circle cx="12" cy="7.200" r="4.200"/><path d="M4.200 20.800c0-3.900 3.500-6.300 7.800-6.300s7.800 2.400 7.800 6.300z"/>'),
   learn:icon('<path d="M12 6.800C10.200 5.200 7.600 4.500 3 4.500v14c4.600 0 7.200.7 9 2.300 1.800-1.600 4.400-2.300 9-2.300v-14c-4.600 0-7.200.7-9 2.300zM12 6.800v14"/>'),
   support:icon('<circle cx="12" cy="12" r="9"/><path d="M9.300 9.400a2.750 2.750 0 0 1 5.4.7c0 1.900-2.7 2.200-2.7 4"/><circle class="dot" cx="12" cy="17.200" r="1"/>'),
+  signin:icon('<path d="M13.500 3.800h6.200v16.400h-6.200M3.800 12h11.200M10.800 7.600l4.400 4.400-4.400 4.400"/>'),
   back:icon('<path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/>'),
   close:icon('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
   menu:'<svg class="jn-menu-icon" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 4.500h20M1 11.500h20"/></svg>',
@@ -29,7 +30,7 @@
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
   '<div class="jn-panel"><div class="jn-top"><span class="jn-brand">'+mark+'<span>Jaye</span></span><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
-  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'</ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
+  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li><a class="jn-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label">Sign In</span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Queries &amp; Support'])+'</ul></nav>'+
   '<p class="jn-foot">'+copyright+'</p></div>');
 
  // Only what has been filled in is shown, so the card never looks half finished.
@@ -65,8 +66,8 @@
    '<button type="button" class="jl-note" id="noteDemo" aria-expanded="false"><b>A demo note</b><span class="jl-short">The first lines show on the card…</span><span class="jl-long" hidden>The first lines show on the card, and the rest opens in a reading view.</span><small>Read note</small></button>')+
   lesson('Moving between sections','Tap Images, Music, Notes or All. On a touch screen you can also swipe left or right across the entries. With a keyboard, use the arrow keys on the section names.',
    '<div id="swipeDemo"><div class="jl-tabs" role="group" aria-label="Demo sections">'+['Images','Music','Notes','All'].map((n,i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+n+'</button>').join('')+'</div><div class="jl-pad" aria-live="polite"><strong>Images</strong><span>Swipe here</span></div></div>')+
-  lesson('Getting around','The menu button opens Feed, Studio, Profile, Learn and Queries &amp; Support. Swipe the menu to the left, or tap outside it, to close it. Studio searches titles, artists, note text and tags. Tap the Jaye symbol in the header to return to the top. Your phone’s back button closes whatever is open.')+
-  lesson('Owner access','Open About, then Sign in. Adding, editing and deleting entries are offered only to the archive owner.'));
+  lesson('Getting around','The menu button opens Feed, Studio, Profile, Learn, Sign In and Queries &amp; Support. Swipe the menu to the left, or tap outside it, to close it. Studio searches titles, artists, note text and tags. Tap the Jaye symbol in the header to return to the top. Your phone’s back button closes whatever is open.')+
+  lesson('Owner access','Open the menu, then Sign In. Adding, editing and deleting entries are offered only to the archive owner.'));
 
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
  const contactRow=(label,handle,attributes)=>'<a class="jq-row" '+attributes+'><span>'+safe(label)+'</span><span class="jp-handle">'+safe(handle||'')+'</span>'+ICONS.out+'</a>';
@@ -164,6 +165,11 @@
   if(!target)return;
   if(target==='feed'){home(openFeed);return}
   if(target==='profile'){go('profile',true);return}
+  // The sign-in page is its own address: tidy the drawer away first, so Back returns to a clean archive.
+  if(target==='signin'){
+   if(ev.ctrlKey||ev.metaKey||ev.shiftKey)return;
+   ev.preventDefault();home(()=>location.assign('signin.html'));return;
+  }
   go(target);
  });
  // The drawer follows a finger back the way it came; past a quarter, or with a quick flick, it closes.

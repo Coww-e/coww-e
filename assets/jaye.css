@@ -22,24 +22,31 @@ body{font-family:var(--sans)}
 .empty{font-weight:300}
 
 /* ---------- Menu button ---------- */
-.top .menu-btn{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;margin-left:-9px;padding:0;border:0;background:transparent;color:#fff;transform:translateY(calc(var(--c) * var(--tuck) / 2));-webkit-tap-highlight-color:transparent}
+.top .menu-btn{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;order:-1;margin-left:-9px;padding:0;border:0;background:transparent;color:#fff;transform:translateY(calc(var(--c) * var(--tuck) / 2));-webkit-tap-highlight-color:transparent}
 .jn-menu-icon{width:22px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
 .top .menu-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .top.is-entering .menu-btn{animation:slide-in .65s cubic-bezier(.2,.8,.2,1) 1s backwards}
 @media(min-width:761px){.top .menu-btn{transform:none}}
+/* On phones there is no About button: the menu button takes its place and size at the right edge */
+@media(max-width:760px){
+ .top #aboutBtn{display:none}
+ .top .menu-btn{order:0;flex-basis:74px;width:74px;margin-left:0;justify-items:end}
+}
 @media(max-width:520px){
+ .shell>.top{column-gap:6px}
  .top .brand-lockup{gap:10px!important}
+ .top .menu-btn{flex-basis:64px;width:64px}
  .top .topright{gap:6px}
  .top .brand small{letter-spacing:1.1px;font-size:7.2px}
  .top.now-playing .brand small{max-width:calc(100vw - 236px)}
  .top #aboutBtn{padding:9px 10px;letter-spacing:.12em;font-size:10px}
 }
 @media(max-width:380px){
- .shell>.top{column-gap:3px}
+ .shell>.top{column-gap:2px}
  .top .brand-lockup{gap:8px!important}
  .top .topright{gap:2px}
  .top .search-toggle{width:34px}
- .top .menu-btn{flex-basis:34px;width:34px;margin-left:-6px}
+ .top .menu-btn{flex-basis:53px;width:53px}
  .top .brand small{letter-spacing:.35px;font-size:6.6px}
  .top #aboutBtn{padding:8px 7px;letter-spacing:.07em;font-size:9.5px}
 }
@@ -68,6 +75,7 @@ dialog.jn-dialog.jn-menu.is-leaving{animation:jn-out .24s cubic-bezier(.5,0,.75,
 .jn-menu nav{display:flex;flex:1;flex-direction:column}
 .jn-menu ul{margin:0;padding:10px 0;list-style:none}
 .jn-menu li{min-width:0}
+.jn-menu a.jn-row{text-decoration:none}
 .jn-row{display:flex;align-items:center;gap:24px;width:100%;min-height:clamp(60px,8.2vh,70px);padding:0 24px;border:0;background:transparent;color:#e9eaec;text-align:left;cursor:pointer;transition:background-color .18s ease}
 .jn-menu .jn-row .jn-icon{width:27px;height:27px;stroke-width:1.85}
 .jn-label{min-width:0;font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.014em}
@@ -79,7 +87,7 @@ dialog.jn-dialog.jn-menu.is-leaving{animation:jn-out .24s cubic-bezier(.5,0,.75,
 .jn-secondary .jn-label{font-size:16px;font-weight:600;letter-spacing:-.008em}
 .jn-foot{margin:0;padding:19px 24px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--k2);font-size:11px;font-weight:300;line-height:1.5;letter-spacing:.02em;color:var(--kg)}
 .jn-menu li{animation:jn-row .5s cubic-bezier(.2,.85,.15,1) backwards}
-.jn-primary li:nth-child(1){animation-delay:.07s}.jn-primary li:nth-child(2){animation-delay:.1s}.jn-primary li:nth-child(3){animation-delay:.13s}.jn-primary li:nth-child(4){animation-delay:.16s}.jn-secondary li{animation-delay:.19s}
+.jn-primary li:nth-child(1){animation-delay:.07s}.jn-primary li:nth-child(2){animation-delay:.1s}.jn-primary li:nth-child(3){animation-delay:.13s}.jn-primary li:nth-child(4){animation-delay:.16s}.jn-primary li:nth-child(5){animation-delay:.19s}.jn-secondary li{animation-delay:.22s}
 @media(max-width:370px){.jn-row{gap:18px;padding:0 20px}.jn-label{font-size:20px}.jn-secondary .jn-label{font-size:15px}.jn-top,.jn-foot{padding-left:20px}}
 @media(max-height:640px){.jn-row{min-height:52px}.jn-menu .jn-secondary .jn-row{min-height:50px}.jn-menu ul{padding:6px 0}.jn-top{height:60px}.jn-label{font-size:20px}}
 
