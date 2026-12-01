@@ -1341,17 +1341,9 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 
 /* Queries & Support — black-glass contact desk */
 #jayeSupport .jv-body{max-width:720px}
-#jayeSupport .jv-title{
- max-width:620px;margin:8px 0 12px;
- font-family:Georgia,"Times New Roman",serif;
- font-size:clamp(42px,8vw,68px);font-weight:400;line-height:.98;
- letter-spacing:-.055em;color:#f4f2ed;
-}
-#jayeSupport .jq-intro{margin:0 0 28px}
-#jayeSupport .jq-kicker,.jq-panel-index,.jq-panel-state{
+#jayeSupport .jq-panel-index,#jayeSupport .jq-panel-state{
  display:block;font-size:9px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#888;
 }
-#jayeSupport .jv-lead{max-width:430px;margin:0;color:#a5a5a5;font-size:14px;line-height:1.8;font-weight:300}
 #jayeSupport .jq-ask{
  position:relative;isolation:isolate;overflow:hidden;gap:11px;
  margin:0;padding:clamp(18px,4vw,30px);
@@ -1391,11 +1383,6 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 }
 #jayeSupport .jq-button:hover{opacity:.88;transform:translateY(-1px)}
 #jayeSupport .jq-said{margin:5px 0 0;text-align:left;color:#888;font-size:11px;line-height:1.7}
-#jayeSupport .jq-contact{margin-top:34px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
-#jayeSupport .jq-contact-head{display:flex;flex-direction:column;gap:9px;margin-bottom:8px}
-#jayeSupport .jq-contact .jv-label{margin:0;color:#eee;font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:400;letter-spacing:-.025em;text-transform:none}
-#jayeSupport .jq-row{min-height:58px;border-bottom-color:rgba(255,255,255,.1);font-size:13px}
-#jayeSupport .jq-row:hover{color:#c9dfff}
 #jayeSupport .jq-faq{margin-top:40px}
 #jayeSupport .jq-faq>.jv-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#888}
 @media(max-width:520px){
@@ -1407,21 +1394,11 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 
 
 /* Support typography and lower-page copy refinement */
-#jayeSupport .jv-title{
- font-family:var(--sans),Arial,sans-serif;
- font-size:clamp(34px,6.2vw,52px);
- font-weight:600;line-height:1.08;letter-spacing:-.045em;
-}
-#jayeSupport .jq-intro{margin-bottom:32px}
-#jayeSupport .jq-kicker{margin-bottom:13px;color:#9a9a9a;letter-spacing:.2em}
-#jayeSupport .jv-lead{max-width:490px;font-size:14px;line-height:1.85;color:#a9a9a9}
 #jayeSupport .jq-panel-index{letter-spacing:.19em}
-#jayeSupport .jq-contact .jv-label,
 #jayeSupport .jq-faq .jv-label{
  font-family:var(--sans),Arial,sans-serif;
  font-size:20px;font-weight:600;letter-spacing:-.035em;text-transform:none;
 }
-#jayeSupport .jq-contact-head{gap:8px}
 #jayeSupport .jq-faq{margin-top:42px;padding-top:24px;border-top:1px solid rgba(255,255,255,.1)}
 #jayeSupport .jq-faq-head{display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
 #jayeSupport .jq-faq-lead{max-width:430px;margin:0;color:#858585;font-size:12px;line-height:1.75;font-weight:300}
