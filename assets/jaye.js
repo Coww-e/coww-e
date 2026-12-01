@@ -74,7 +74,7 @@
   '<section class="jl-ending"><h2>That’s all you need to know.</h2><p class="jl-ending-line">The rest is yours to discover.</p><p>Take your time. Explore what catches your attention, return to what you like, and let the archive unfold naturally.</p><p class="jl-signature">Cowcos — a personal archive.</p></section>');
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
  const SUPPORT_EMAIL='Telekinesisk8@gmail.com';
- const support=page('jayeSupport','Support','','  '<section class="jq-ask" aria-label="Send a report or message"><div class="jq-panel-top"><span class="jq-panel-index">01 / MESSAGE</span><span class="jq-panel-state">PRIVATE ROUTE</span></div>'+
+ const support=page('jayeSupport','Support','','<section class="jq-ask" aria-label="Send a report or message"><div class="jq-panel-top"><span class="jq-panel-index">01 / MESSAGE</span><span class="jq-panel-state">PRIVATE ROUTE</span></div>'+
   '<label class="jv-label" for="supportKind">Choose a topic</label><select class="jq-select" id="supportKind"><option value="Report an issue">Report an issue</option><option value="Ask a question">Ask a question</option><option value="Share feedback">Share feedback</option><option value="Request archive access">Request archive access</option></select>'+
   '<label class="jv-label" for="supportText">Tell us what happened</label><textarea id="supportText" rows="6" maxlength="3000" placeholder="Write your question, describe the issue, or share your feedback…"></textarea>'+
   '<label class="jv-label" for="supportReply">Reply address <span class="jq-optional">OPTIONAL</span></label><input class="jq-reply" id="supportReply" type="email" maxlength="160" placeholder="you@example.com" autocomplete="email">'+
