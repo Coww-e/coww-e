@@ -1525,3 +1525,8 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 #jayeLearn .jl-access-urgent p{color:#3a3e46}
 #jayeLearn button:focus-visible,#jayeLearn .jl-tile:focus-visible{outline:2px solid var(--lr-cobalt);outline-offset:2px}
 #jayeLearn .jl-profile-art>p{color:#bdbdbd}
+
+/* Learn — red raised to about 5%: a short rule under the title, the Access number, and the closing signature */
+#jayeLearn .jv-title::after{content:"";display:block;width:36px;height:3px;margin-top:18px;background:var(--lr-red)}
+#jayeLearn .jl-access .jl-number{color:var(--lr-red)}
+#jayeLearn .jl-ending .jl-signature{color:var(--lr-red)}
