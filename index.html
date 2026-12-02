@@ -735,26 +735,34 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 
 
 
-/* Music viewer: slightly shorter and 3% narrower; artwork dimensions stay unchanged. */
+/* Music viewer: translucent liquid-glass shell; artwork owns its edge, no bright outer frame. */
 #entryViewer.music-view{
  width:min(392px,63.15vw)!important;
- border:1px solid transparent!important;
+ border:1px solid rgba(225,235,246,.17)!important;
  border-radius:22px!important;
- background:linear-gradient(145deg,#ffffff 0%,#f3f5f7 52%,#e7eaee 100%) padding-box,linear-gradient(135deg,#fff 0%,#c9d0d8 18%,#fff 34%,#aeb7c2 52%,#fff 70%,#d4d9df 86%,#fff 100%) border-box!important;
- color:#171a1e!important;
- box-shadow:0 24px 72px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(95,105,118,.12)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.035) 42%,rgba(145,165,190,.09)) padding-box!important;
+ color:#f1f4f8!important;
+ box-shadow:0 26px 80px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.045)!important;
+ -webkit-backdrop-filter:blur(28px) saturate(155%)!important;
+ backdrop-filter:blur(28px) saturate(155%)!important;
 }
-#entryViewer.music-view::backdrop{background:rgba(12,16,22,.24);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#entryViewer.music-view::backdrop{background:rgba(5,8,13,.48);backdrop-filter:blur(7px) saturate(115%)!important;-webkit-backdrop-filter:blur(7px) saturate(115%)!important}
 #entryViewer.music-view .viewer-inner{
- background:radial-gradient(ellipse at 76% 8%,rgba(255,255,255,.98),transparent 44%),linear-gradient(145deg,rgba(255,255,255,.98) 0%,rgba(247,249,251,.97) 48%,rgba(229,233,238,.98) 100%)!important;
- color:#171a1e!important;
+ background:radial-gradient(ellipse at 82% 0%,rgba(205,222,244,.13),transparent 46%),radial-gradient(ellipse at 0% 100%,rgba(135,158,190,.08),transparent 48%),linear-gradient(145deg,rgba(25,31,41,.72),rgba(13,17,24,.78))!important;
+ color:#f1f4f8!important;
 }
-#entryViewer.music-view .viewer-head{border-color:rgba(35,43,53,.16);color:rgba(29,36,45,.62)}
-#entryViewer.music-view .viewer-head .close{border:1px solid rgba(45,55,68,.22);border-radius:50%;background:linear-gradient(145deg,#fff,#e9edf1);color:#20252c;box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(25,35,48,.08)}
-#entryViewer.music-view .viewer-title{color:#15191f!important}
-#entryViewer.music-view .viewer-note-body{color:rgba(28,34,42,.72)}
-#entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.92);border-radius:9px;background:linear-gradient(135deg,#242a32 0%,#11151b 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 12px rgba(20,27,36,.18)}
-#entryViewer.music-view .viewer-foot{border-color:rgba(35,43,53,.15);color:rgba(29,36,45,.52)}
+#entryViewer.music-view .viewer-head{border-color:rgba(225,235,246,.16);color:rgba(230,237,246,.62)}
+#entryViewer.music-view .viewer-head .close{border:1px solid rgba(230,239,250,.2);border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.055));color:#f1f4f8;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 12px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#entryViewer.music-view .viewer-title{color:#f5f7fa!important}
+#entryViewer.music-view .viewer-music-artist{color:rgba(224,232,242,.62)}
+#entryViewer.music-view .viewer-music-art{border:1px solid rgba(235,243,252,.24);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 28px rgba(0,0,0,.24)}
+#entryViewer.music-view .viewer-music-art img{border-radius:12px}
+#entryViewer.music-view .viewer-progress{background:rgba(235,242,250,.22);accent-color:#eef3fa}
+#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{background:#f1f5fa;box-shadow:0 0 0 3px rgba(235,242,250,.12)}
+#entryViewer.music-view .viewer-progress::-moz-range-thumb{background:#f1f5fa;box-shadow:0 0 0 3px rgba(235,242,250,.12)}
+#entryViewer.music-view .viewer-time{color:rgba(225,233,243,.58)}
+#entryViewer.music-view .viewer-play{border:1px solid rgba(235,243,252,.24);border-radius:9px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.075));color:#f6f8fb;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 5px 16px rgba(0,0,0,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#entryViewer.music-view .viewer-foot{border-color:rgba(225,235,246,.14);color:rgba(225,233,243,.5)}
 @media(max-width:480px){#entryViewer.music-view{width:calc(90.2vw - 30.67px)!important}}
 
 /* Note reader typography: preserve the original popup geometry. */
