@@ -733,40 +733,38 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 
 
 
-/* Music viewer: pearl-clear liquid glass with an opaque enough body to keep page content from showing through. */
+/* Music viewer: clear optical liquid glass, softly tinted rather than solid white. */
 #entryViewer.music-view{
  width:min(392px,63.15vw)!important;
- border:1px solid rgba(255,255,255,.82)!important;
+ border:1px solid rgba(255,255,255,.38)!important;
  border-radius:24px!important;
  background:
-  radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.98),transparent 44%),
-  radial-gradient(ellipse at 100% 88%,rgba(215,226,241,.5),transparent 48%),
-  linear-gradient(132deg,rgba(248,250,253,.97),rgba(237,241,247,.94) 48%,rgba(245,247,251,.97)) padding-box!important;
- color:#20242a!important;
- box-shadow:0 26px 80px rgba(22,30,42,.22),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(150,163,181,.2)!important;
- -webkit-backdrop-filter:blur(14px) saturate(1.18)!important;
- backdrop-filter:blur(14px) saturate(1.18)!important;
+  radial-gradient(ellipse at 14% 0%,rgba(255,255,255,.52),transparent 46%),
+  radial-gradient(ellipse at 100% 88%,rgba(174,195,222,.26),transparent 48%),
+  linear-gradient(132deg,rgba(218,228,240,.82),rgba(183,199,219,.78) 48%,rgba(207,219,234,.84)) padding-box!important;
+ color:#202833!important;
+ box-shadow:0 26px 80px rgba(22,30,42,.24),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -1px 0 rgba(112,132,158,.22)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(1.42)!important;
+ backdrop-filter:blur(26px) saturate(1.42)!important;
 }
-#entryViewer.music-view::backdrop{background:rgba(18,22,28,.34);backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
+#entryViewer.music-view::backdrop{background:rgba(18,22,28,.34);backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
 #entryViewer.music-view .viewer-inner{
- background:
-  radial-gradient(ellipse at 82% 0%,rgba(255,255,255,.96),transparent 48%),
-  linear-gradient(145deg,rgba(249,250,252,.97),rgba(239,243,248,.95) 55%,rgba(247,249,252,.97))!important;
- color:#20242a!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(226,235,246,.08) 55%,rgba(190,207,227,.12))!important;
+ color:#202833!important;
 }
-#entryViewer.music-view .viewer-head{border-color:rgba(60,70,84,.17);color:rgba(39,47,58,.66)}
-#entryViewer.music-view .viewer-head .close{border:1px solid rgba(255,255,255,.92);border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(229,235,243,.9));color:#20242a;box-shadow:inset 0 1px 0 #fff,0 3px 12px rgba(35,45,60,.1)}
-#entryViewer.music-view .viewer-title{color:#20242a!important}
-#entryViewer.music-view .viewer-music-artist{color:rgba(39,47,58,.64)}
-/* Artwork has no surrounding frame: its own image edge is the complete boundary. */
-#entryViewer.music-view .viewer-music-art{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden}
+#entryViewer.music-view .viewer-head{border-color:rgba(255,255,255,.34);color:rgba(35,46,60,.72)}
+#entryViewer.music-view .viewer-head .close{border:1px solid rgba(255,255,255,.62);border-radius:50%;background:linear-gradient(145deg,rgba(244,248,253,.62),rgba(187,203,222,.5));color:#202833;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 3px 12px rgba(35,45,60,.12);backdrop-filter:blur(12px)}
+#entryViewer.music-view .viewer-title{color:#202833!important}
+#entryViewer.music-view .viewer-music-artist{color:rgba(35,46,60,.68)}
+/* The artwork stays raw on top, bottom and left; only its right edge gets a fine glass catchlight. */
+#entryViewer.music-view .viewer-music-art{border:0!important;border-right:1px solid rgba(255,255,255,.82)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden}
 #entryViewer.music-view .viewer-music-art img{display:block;width:100%;height:100%;border:0!important;border-radius:0!important;box-shadow:none!important;object-fit:cover}
-#entryViewer.music-view .viewer-progress{background:rgba(45,54,66,.2);accent-color:#303946}
-#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{background:#303946;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
-#entryViewer.music-view .viewer-progress::-moz-range-thumb{background:#303946;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
-#entryViewer.music-view .viewer-time{color:rgba(39,47,58,.58)}
-#entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.92);border-radius:9px;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(224,231,240,.88));color:#20242a;box-shadow:inset 0 1px 0 #fff,0 5px 16px rgba(35,45,60,.12)}
-#entryViewer.music-view .viewer-foot{border-color:rgba(60,70,84,.16);color:rgba(39,47,58,.52)}
+#entryViewer.music-view .viewer-progress{background:rgba(44,57,74,.28);accent-color:#303d50}
+#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{background:#303d50;box-shadow:0 0 0 3px rgba(255,255,255,.42)}
+#entryViewer.music-view .viewer-progress::-moz-range-thumb{background:#303d50;box-shadow:0 0 0 3px rgba(255,255,255,.42)}
+#entryViewer.music-view .viewer-time{color:rgba(35,46,60,.62)}
+#entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.58);border-radius:9px;background:linear-gradient(135deg,rgba(246,249,253,.66),rgba(184,201,222,.52));color:#202833;box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 5px 16px rgba(35,45,60,.13);backdrop-filter:blur(12px)}
+#entryViewer.music-view .viewer-foot{border-color:rgba(255,255,255,.32);color:rgba(35,46,60,.56)}
 @media(max-width:480px){#entryViewer.music-view{width:calc(90.2vw - 30.67px)!important}}
 
 /* Note reader typography: preserve the original popup geometry. */
