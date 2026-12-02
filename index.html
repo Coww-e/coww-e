@@ -735,9 +735,9 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 
 
 
-/* Music viewer: 68% liquid-white crystal, original controls preserved. */
+/* Music viewer: slightly shorter and 3% narrower; artwork dimensions stay unchanged. */
 #entryViewer.music-view{
- width:min(404px,65.1vw)!important;
+ width:min(392px,63.15vw)!important;
  border:1px solid transparent!important;
  border-radius:22px!important;
  background:linear-gradient(145deg,#ffffff 0%,#f3f5f7 52%,#e7eaee 100%) padding-box,linear-gradient(135deg,#fff 0%,#c9d0d8 18%,#fff 34%,#aeb7c2 52%,#fff 70%,#d4d9df 86%,#fff 100%) border-box!important;
@@ -755,7 +755,7 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 #entryViewer.music-view .viewer-note-body{color:rgba(28,34,42,.72)}
 #entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.92);border-radius:9px;background:linear-gradient(135deg,#242a32 0%,#11151b 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 12px rgba(20,27,36,.18)}
 #entryViewer.music-view .viewer-foot{border-color:rgba(35,43,53,.15);color:rgba(29,36,45,.52)}
-@media(max-width:480px){#entryViewer.music-view{width:calc(93vw - 31.62px)!important}}
+@media(max-width:480px){#entryViewer.music-view{width:calc(90.2vw - 30.67px)!important}}
 
 /* Note reader typography: preserve the original popup geometry. */
 #entryViewer.note-view .viewer-head{
@@ -817,27 +817,28 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 .music-artist{display:block;font:11px/1.4 var(--sans);color:#77746b;overflow-wrap:anywhere}
 .music-card-play{margin-top:12px;transform:none}
 .entry-viewer.music-view{width:min(620px,calc(100% - 28px))}
-.entry-viewer.music-view .viewer-inner{padding:20px}
+.entry-viewer.music-view .viewer-inner{padding:14px 19.4px}
+.entry-viewer.music-view .viewer-head{padding-bottom:14px}
 .entry-viewer.music-view .viewer-music-layout{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:stretch;gap:22px;min-height:220px}
 .entry-viewer.music-view .viewer-music-art{min-height:220px;overflow:hidden;background:linear-gradient(145deg,#292923,#77756b);display:grid;place-items:center;color:#e8e6de;font:46px/1 var(--serif)}
 .entry-viewer.music-view .viewer-music-art img{width:100%;height:100%;min-height:220px;display:block;object-fit:cover}
 .entry-viewer.music-view .viewer-music-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:stretch}
 .entry-viewer.music-view .viewer-title{margin:0 0 8px;font-size:clamp(22px,4vw,30px);overflow-wrap:anywhere}
 .entry-viewer.music-view .viewer-music-artist{margin:0;color:#77746b;font:12px/1.5 var(--sans)}
-.entry-viewer.music-view .viewer-audio-controls{margin-top:26px}
+.entry-viewer.music-view .viewer-audio-controls{margin-top:24.4px}
 .entry-viewer.music-view .viewer-progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:3px;margin:0;background:#d4d2c9;border:0;border-radius:5px;cursor:pointer;accent-color:#292923}
 .entry-viewer.music-view .viewer-progress::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:9px;height:9px;border-radius:50%;background:#292923}
 .entry-viewer.music-view .viewer-progress::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#292923}
 .entry-viewer.music-view .viewer-progress:disabled{opacity:.55;cursor:default}
 .entry-viewer.music-view .viewer-time{display:flex;justify-content:space-between;margin-top:8px;color:#858279;font:10px/1 var(--sans);font-variant-numeric:tabular-nums}
-.entry-viewer.music-view .viewer-play{align-self:flex-start;min-width:74px;margin-top:20px;padding:10px 18px;cursor:pointer}
+.entry-viewer.music-view .viewer-play{align-self:flex-start;min-width:74px;margin-top:18.8px;padding:10px 18px;cursor:pointer}
 @media(max-width:480px){
  .music-card-art{width:64px;height:64px;flex-basis:64px}
- .entry-viewer.music-view .viewer-inner{padding:15px}
+ .entry-viewer.music-view .viewer-inner{padding:10.5px 14.55px}
  .entry-viewer.music-view .viewer-music-layout{grid-template-columns:30% minmax(0,1fr);gap:12px;min-height:180px}
  .entry-viewer.music-view .viewer-music-art,.entry-viewer.music-view .viewer-music-art img{min-height:180px}
  .entry-viewer.music-view .viewer-title{font-size:20px}
- .entry-viewer.music-view .viewer-audio-controls{margin-top:18px}
+ .entry-viewer.music-view .viewer-audio-controls{margin-top:16.9px}
 }
 </style>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
