@@ -57,7 +57,7 @@ function init(){
  camera=new THREE.PerspectiveCamera(35,stage.clientWidth/stage.clientHeight,.01,5000); camera.position.set(0,1.4,4);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'}); renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5)); renderer.setSize(stage.clientWidth,stage.clientHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1;
  stage.appendChild(renderer.domElement);
- controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.07; controls.target.set(0,1,0); controls.update();
+ controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.12; controls.rotateSpeed=.42; controls.panSpeed=.45; controls.zoomSpeed=.7; controls.target.set(0,1,0); controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0x343b48,2.1));
  const key=new THREE.DirectionalLight(0xffffff,2.0); key.position.set(3,5,4); scene.add(key);
  const fill=new THREE.DirectionalLight(0xb8c8e8,.8); fill.position.set(-4,2,-3); scene.add(fill);
