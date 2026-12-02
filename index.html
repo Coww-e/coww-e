@@ -930,7 +930,7 @@ function orderEntries(...lists){
 async function fetchEntries(){
  let all=[],last=null;
  for(;;){
-  let query=client.from('archive_entries').select('*',{count:'exact'}).eq('published',true).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(PAGE_SIZE);
+  let query=client.from('archive_entries').select('id,kind,title,body,tags,image_path,created_at,updated_at,published,audio_path,show_date,show_kind,show_watermark,watermark,artist_name',{count:'exact'}).eq('published',true).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(PAGE_SIZE);
   if(last)query=last.created_at==null?query.is('created_at',null).lt('id',last.id):query.or('created_at.lt."'+last.created_at+'",and(created_at.eq."'+last.created_at+'",id.lt."'+last.id+'"),created_at.is.null');
   const {data,error,count}=await query;
   if(error)throw error;
