@@ -397,8 +397,7 @@ html,body{max-width:100%;overflow-x:hidden}
 #deleteConfirm .delete-actions button:not(.delete-accept){color:#000000!important}
 
 /* Site-wide pure-white surfaces; About popup intentionally excluded */
-body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important}
-.item img{background:#FFFFFF!important}
+body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important}.item img{background:#FFFFFF!important}
 .entry-viewer,#editor{background:#FFFFFF!important;color:#000000!important}
 .entry-viewer .viewer-inner,#editor .modal{background:#FFFFFF!important;color:#000000!important}
 .entry-viewer .viewer-title,.entry-viewer .viewer-note-body,.entry-viewer .viewer-head{color:#000000!important}
@@ -734,40 +733,40 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
 
 
 
-/* Music viewer: clear optical liquid glass, with the cover image itself defining its own edge. */
+/* Music viewer: pearl-clear liquid glass with an opaque enough body to keep page content from showing through. */
 #entryViewer.music-view{
  width:min(392px,63.15vw)!important;
- border:1px solid rgba(255,255,255,.3)!important;
+ border:1px solid rgba(255,255,255,.82)!important;
  border-radius:24px!important;
  background:
-  radial-gradient(ellipse at 14% 0%,rgba(255,255,255,.52),transparent 42%),
-  radial-gradient(ellipse at 100% 82%,rgba(196,220,255,.2),transparent 48%),
-  linear-gradient(132deg,rgba(255,255,255,.3),rgba(255,255,255,.1) 38%,rgba(238,245,255,.18) 72%,rgba(255,255,255,.24)) padding-box!important;
+  radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.98),transparent 44%),
+  radial-gradient(ellipse at 100% 88%,rgba(215,226,241,.5),transparent 48%),
+  linear-gradient(132deg,rgba(248,250,253,.97),rgba(237,241,247,.94) 48%,rgba(245,247,251,.97)) padding-box!important;
  color:#20242a!important;
- box-shadow:0 26px 80px rgba(22,30,42,.2),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -1px 0 rgba(255,255,255,.18)!important;
- -webkit-backdrop-filter:url(#liquid-glass-refraction) saturate(1.42) brightness(1.06)!important;
- backdrop-filter:url(#liquid-glass-refraction) saturate(1.42) brightness(1.06)!important;
+ box-shadow:0 26px 80px rgba(22,30,42,.22),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(150,163,181,.2)!important;
+ -webkit-backdrop-filter:blur(14px) saturate(1.18)!important;
+ backdrop-filter:blur(14px) saturate(1.18)!important;
 }
-#entryViewer.music-view::backdrop{background:rgba(18,22,28,.16);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#entryViewer.music-view::backdrop{background:rgba(18,22,28,.34);backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
 #entryViewer.music-view .viewer-inner{
  background:
-  radial-gradient(ellipse at 82% 0%,rgba(255,255,255,.32),transparent 48%),
-  linear-gradient(145deg,rgba(255,255,255,.17),rgba(244,248,255,.09) 55%,rgba(255,255,255,.13))!important;
+  radial-gradient(ellipse at 82% 0%,rgba(255,255,255,.96),transparent 48%),
+  linear-gradient(145deg,rgba(249,250,252,.97),rgba(239,243,248,.95) 55%,rgba(247,249,252,.97))!important;
  color:#20242a!important;
 }
-#entryViewer.music-view .viewer-head{border-color:rgba(60,70,84,.18);color:rgba(39,47,58,.62)}
-#entryViewer.music-view .viewer-head .close{border:1px solid rgba(255,255,255,.46);border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.2));color:#20242a;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 3px 12px rgba(35,45,60,.1);-webkit-backdrop-filter:saturate(1.3);backdrop-filter:saturate(1.3)}
+#entryViewer.music-view .viewer-head{border-color:rgba(60,70,84,.17);color:rgba(39,47,58,.66)}
+#entryViewer.music-view .viewer-head .close{border:1px solid rgba(255,255,255,.92);border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(229,235,243,.9));color:#20242a;box-shadow:inset 0 1px 0 #fff,0 3px 12px rgba(35,45,60,.1)}
 #entryViewer.music-view .viewer-title{color:#20242a!important}
 #entryViewer.music-view .viewer-music-artist{color:rgba(39,47,58,.64)}
-/* No added artwork frame: the image ends exactly at its own edge. */
+/* Artwork has no surrounding frame: its own image edge is the complete boundary. */
 #entryViewer.music-view .viewer-music-art{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden}
-#entryViewer.music-view .viewer-music-art img{border:0!important;border-radius:0!important;box-shadow:none!important}
+#entryViewer.music-view .viewer-music-art img{display:block;width:100%;height:100%;border:0!important;border-radius:0!important;box-shadow:none!important;object-fit:cover}
 #entryViewer.music-view .viewer-progress{background:rgba(45,54,66,.2);accent-color:#303946}
-#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{background:#303946;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
-#entryViewer.music-view .viewer-progress::-moz-range-thumb{background:#303946;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{background:#303946;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+#entryViewer.music-view .viewer-progress::-moz-range-thumb{background:#303946;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
 #entryViewer.music-view .viewer-time{color:rgba(39,47,58,.58)}
-#entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.52);border-radius:9px;background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.24));color:#20242a;box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 5px 16px rgba(35,45,60,.12);-webkit-backdrop-filter:saturate(1.3);backdrop-filter:saturate(1.3)}
-#entryViewer.music-view .viewer-foot{border-color:rgba(60,70,84,.16);color:rgba(39,47,58,.5)}
+#entryViewer.music-view .viewer-play{border:1px solid rgba(255,255,255,.92);border-radius:9px;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(224,231,240,.88));color:#20242a;box-shadow:inset 0 1px 0 #fff,0 5px 16px rgba(35,45,60,.12)}
+#entryViewer.music-view .viewer-foot{border-color:rgba(60,70,84,.16);color:rgba(39,47,58,.52)}
 @media(max-width:480px){#entryViewer.music-view{width:calc(90.2vw - 30.67px)!important}}
 
 /* Note reader typography: preserve the original popup geometry. */
@@ -797,8 +796,7 @@ body.is-audio-playing .top .brand-mark b{animation:mark-dot .62s ease-in-out .2s
  font-style:italic;
  line-height:1.12!important;
  letter-spacing:-.75px!important;
- font-kerning:normal;
- font-feature-settings:"kern" 1,"liga" 1;
+ font-kerning:normal; font-feature-settings:"kern" 1,"liga" 1;
  text-wrap:balance;
 }
 #entryViewer.note-view .viewer-note-body{
@@ -1197,8 +1195,7 @@ function cancelImageHold(ev){
 $('grid').addEventListener('pointerdown',ev=>{
  const image=ev.target.closest('[data-focus-image]');
  if(!image||ev.button!==0||ev.isPrimary===false)return;
- cancelImageHold();
- imageHoldTarget=image;
+ cancelImageHold(); imageHoldTarget=image;
  imageHoldPointerId=ev.pointerId;
  imageHoldTimer=setTimeout(()=>{
   if(imageHoldTarget===image&&image.isConnected)setImageFocus(image);
@@ -1597,8 +1594,7 @@ function reveal(item,delay){
  revealed.set(item.dataset.entryId,{at:performance.now(),delay,quick});
 }
 const revealObserver=new IntersectionObserver(records=>{
- records.filter(record=>record.isIntersecting&&!record.target.classList.contains('is-visible'))
-  .sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left)
+ records.filter(record=>record.isIntersecting&&!record.target.classList.contains('is-visible'))  .sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left)
   .forEach((record,index)=>{
    const item=record.target,img=item.querySelector('img.archive-image');
    // Wait for the picture, so the shutter never opens onto an empty box.
