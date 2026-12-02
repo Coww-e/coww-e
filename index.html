@@ -1295,11 +1295,11 @@ function syncPlayback(){
  const viewer=$('entryViewer'),mine=Boolean(id)&&viewer.dataset.entryId===id;
  const viewerButton=$('viewerPlay');
  if(viewerButton){label(viewerButton,mine&&busy?'Stop':'Start');viewerButton.setAttribute('aria-pressed',mine&&busy?'true':'false')}
- const slider=$('viewerProgress'),duration=Number.isFinite(persistentAudio.duration)?persistentAudio.duration:0;
- if(slider){slider.value=String(duration>0&&mine?Math.round(persistentAudio.currentTime/duration*1000):0);slider.disabled=!mine||duration<=0;slider.setAttribute('aria-valuetext',audioTime(mine?persistentAudio.currentTime:0)+' of '+audioTime(mine?duration:0))}
+ const slider=$('viewerProgress'),mediaDuration=Number.isFinite(persistentAudio.duration)?persistentAudio.duration:0;
+ if(slider){slider.value=String(mediaDuration>0&&mine?Math.round(persistentAudio.currentTime/mediaDuration*1000):0);slider.disabled=!mine||mediaDuration<=0;slider.setAttribute('aria-valuetext',audioTime(mine?persistentAudio.currentTime:0)+' of '+audioTime(mine?mediaDuration:0))}
  const elapsed=$('viewerElapsed'),total=$('viewerDuration');
  if(elapsed)elapsed.textContent=audioTime(mine?persistentAudio.currentTime:0);
- if(total)total.textContent=audioTime(mine?duration:0);
+ if(total)total.textContent=audioTime(mine?mediaDuration:0);
 }
 function showAudioProblem(){audioBuffering=false;$('playerTrackTitle').textContent='Couldn’t play this track';syncPlayback()}
 function stopPlayer(){
