@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<title>Jaye — 3D Character Test</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#090a0c;color:#e9e9eb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#171a20 0,#0b0d11 48%,#08090b 100%)}
+main{min-height:100vh;display:flex;flex-direction:column}.top{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,4vw,42px);border-bottom:1px solid #ffffff16}
+.brand{font:500 13px/1.2 Georgia,serif;letter-spacing:.08em}.tag{font:10px system-ui;color:#858b96;letter-spacing:.14em;text-transform:uppercase}
+.stage{position:relative;flex:1;min-height:58vh;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;padding:24px}
+.empty{max-width:340px;color:#a6aab2}.empty h1{font:400 clamp(25px,5vw,42px)/1.1 Georgia,serif;color:#f0f0f0;margin:0 0 12px}.empty p{font-size:12px;line-height:1.7;color:#9298a3;margin:0}
+.panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px clamp(14px,4vw,42px);border-top:1px solid #ffffff16;background:#0a0c10}
+button,.filelabel,select,input{font:11px system-ui;color:#e7e8eb;background:#151920;border:1px solid #ffffff20;border-radius:4px;padding:10px 12px}
+button,.filelabel{cursor:pointer}button:disabled,select:disabled{opacity:.4;cursor:not-allowed}
+.filelabel input{display:none}.status{font-size:11px;color:#9da3ad;flex:1;min-width:150px}.status strong{color:#e6e8eb;font-weight:500}
+select{min-width:150px;max-width:100%}.group{display:flex;align-items:center;gap:7px}.group label{font-size:10px;color:#9298a3}
+.details{padding:0 clamp(14px,4vw,42px) 18px;color:#858c97;font-size:10px;line-height:1.7}
+.details code{color:#c8ccd3}.warning{color:#c5a879}
+@media(max-width:560px){.top{padding:15px}.panel{gap:8px}.panel>*{flex:1}.status{flex-basis:100%;order:5}.group{justify-content:space-between}.group select{flex:1}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">JAYE / CHARACTER LAB</div><div class="tag">Isolated test · no site integration</div></header>
+<section class="stage" id="stage">
+<div class="overlay" id="empty"><div class="empty"><h1>Character preview</h1><p>Choose the FBX model from your device to inspect its appearance and any animation clips already included.</p></div></div>
+</section>
+<section class="panel">
+<label class="filelabel">Choose FBX + textures<input id="files" type="file" accept=".fbx,.png,.jpg,.jpeg,.tga,.bmp,.webp" multiple></label>
+<div class="group"><label for="clips">Animation</label><select id="clips" disabled><option>No clips loaded</option></select></div>
+<button id="play" disabled>Play</button>
+<div class="group"><label for="speed">Speed</label><select id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
+<button id="reset" disabled>Reset view</button>
+<div class="status" id="status"><strong>Waiting for model</strong> · Nothing is uploaded to the repository.</div>
+</section>
+<div class="details" id="details">Tip: select the <code>.fbx</code> and its texture images together if the model uses external textures. Drag to orbit · pinch to zoom · two-finger drag to pan.</div>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.querySelector('#stage'), status=document.querySelector('#status'), details=document.querySelector('#details');
+const filesInput=document.querySelector('#files'), clipsSelect=document.querySelector('#clips'), playButton=document.querySelector('#play'), resetButton=document.querySelector('#reset'), speedSelect=document.querySelector('#speed');
+let scene,camera,renderer,controls,mixer,model,clock,actions=[],activeAction=null,frame=0,objectUrls=[],currentCenter=new THREE.Vector3();
+function setStatus(main,sub=''){status.innerHTML='<strong>'+main.replace(/[<>]/g,'')+'</strong>'+ (sub?' · '+sub.replace(/[<>]/g,''):'');}
+function init(){
+ scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b0d11);
+ camera=new THREE.PerspectiveCamera(35,stage.clientWidth/stage.clientHeight,.01,5000); camera.position.set(0,1.4,4);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'}); renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5)); renderer.setSize(stage.clientWidth,stage.clientHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1;
+ stage.appendChild(renderer.domElement);
+ controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.07; controls.target.set(0,1,0); controls.update();
+ scene.add(new THREE.HemisphereLight(0xffffff,0x343b48,2.1));
+ const key=new THREE.DirectionalLight(0xffffff,2.0); key.position.set(3,5,4); scene.add(key);
+ const fill=new THREE.DirectionalLight(0xb8c8e8,.8); fill.position.set(-4,2,-3); scene.add(fill);
+ clock=new THREE.Clock();
+ const resize=new ResizeObserver(()=>{if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);});resize.observe(stage);
+ animate();
+}
+function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);}
+function clearModel(){if(mixer){mixer.stopAllAction();mixer=null;}if(model){scene.remove(model);model.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const v of (Array.isArray(o.material)?o.material:[o.material])){for(const k in v)if(v[k]?.isTexture)v[k].dispose();v.dispose();}}});model=null;}actions=[];activeAction=null;objectUrls.forEach(URL.revokeObjectURL);objectUrls=[];clipsSelect.innerHTML='<option>No clips loaded</option>';clipsSelect.disabled=true;playButton.disabled=true;playButton.textContent='Play';resetButton.disabled=true;}
+function fitObject(root){
+ const box=new THREE.Box3().setFromObject(root);if(box.isEmpty())throw new Error('The FBX has no visible mesh.');const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());root.position.sub(center);const max=Math.max(size.x,size.y,size.z);const dist=max/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.65;camera.position.set(dist*.15,dist*.12,dist);camera.near=Math.max(max/1000,.001);camera.far=max*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=max*.25;controls.maxDistance=max*12;controls.update();currentCenter.copy(center);}
+function showClips(animations){
+ clipsSelect.innerHTML='';if(!animations.length){clipsSelect.add(new Option('No animation clips found',''));clipsSelect.disabled=true;setStatus('Model loaded','No embedded animation clips detected');return;}
+ animations.forEach((clip,i)=>clipsSelect.add(new Option(clip.name||('Animation '+(i+1)),String(i))));clipsSelect.disabled=false;mixer=new THREE.AnimationMixer(model);actions=animations.map(clip=>mixer.clipAction(clip));actions.forEach(a=>a.setLoop(THREE.LoopRepeat));clipsSelect.value='0';playButton.disabled=false;setStatus('Model loaded',animations.length+' animation clip(s) found');details.textContent='Clips found: '+animations.map((c,i)=>(i+1)+'. '+(c.name||'Unnamed')+' ('+c.duration.toFixed(2)+'s)').join(' · ')+' — select a clip and press Play.';
+}
+function selectClip(){if(!actions.length)return;if(activeAction)activeAction.stop();activeAction=actions[Number(clipsSelect.value)];activeAction.reset();activeAction.timeScale=Number(speedSelect.value);activeAction.play();playButton.textContent='Pause';}
+playButton.addEventListener('click',()=>{if(!activeAction){selectClip();return;}if(activeAction.paused){activeAction.paused=false;playButton.textContent='Pause';}else{activeAction.paused=true;playButton.textContent='Play';}});
+clipsSelect.addEventListener('change',selectClip);
+speedSelect.addEventListener('change',()=>{if(activeAction)activeAction.timeScale=Number(speedSelect.value);});
+resetButton.addEventListener('click',()=>{if(model)fitObject(model);});
+filesInput.addEventListener('change',async()=>{
+ const chosen=Array.from(filesInput.files||[]);const fbx=chosen.find(f=>f.name.toLowerCase().endsWith('.fbx'));if(!fbx){setStatus('Choose an FBX file first');return;}
+ clearModel();setStatus('Loading model','Preparing local files');const map=new Map();
+ chosen.forEach(f=>{const u=URL.createObjectURL(f);objectUrls.push(u);map.set(f.name.toLowerCase(),u);});
+ const manager=new THREE.LoadingManager();manager.setURLModifier(url=>{const base=decodeURIComponent(url.split(/[\\/]/).pop().split('?')[0]).toLowerCase();return map.get(base)||url;});
+ try{const loader=new FBXLoader(manager);const buffer=await fbx.arrayBuffer();const root=loader.parse(buffer,'');root.traverse(o=>{if(o.isMesh){o.frustumCulled=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.needsUpdate=true;});}}});model=root;scene.add(model);fitObject(model);document.querySelector('#empty').style.display='none';resetButton.disabled=false;showClips(root.animations||[]);if(!root.animations?.length)setStatus('Model loaded','Appearance ready · no embedded clips found');}
+ catch(err){console.error(err);setStatus('Could not load FBX',err.message||'Check file and textures');details.textContent='If the FBX references external textures, select those image files together with the FBX. If loading still fails, the file may need to be exported again from a 3D editor.';}
+});
+init();
+</script>
+</body></html>
