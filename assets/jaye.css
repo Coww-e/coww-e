@@ -864,9 +864,12 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  font-weight:900;
  line-height:1.04;
  letter-spacing:-.09em;
- --cw-1:#5eb4ff;--cw-2:#78c1ff;--cw-3:#a2caff;--cw-4:#b7c4ff;--cw-5:#c0b1f7;--cw-6:#b29cf0;
+ --cw-1:#62b6ff;--cw-2:#86c8ff;--cw-3:#eef1f6;--cw-4:#c5d2ff;--cw-5:#d6cbfb;--cw-6:#e6defd;
 }
 .jn-menu .jn-wordmark .cowcos-base-text{display:inline-block;white-space:nowrap}
+/* The w is drawn as an angular blade W with a diagonal cut; it sits on the baseline and inherits the letter colour. */
+.jn-menu .jn-wordmark .cowcos-w{margin-inline:.02em -.02em}
+.jn-menu .jn-wordmark .cowcos-w-mark{display:block;width:.68em;height:.565em;overflow:visible;fill:none}
 .jn-menu .jn-wordmark .cowcos-cut-streak{display:none}
 .jn-menu .jn-wordmark .cowcos-char{display:inline-block;transform-origin:50% 78%;color:var(--cw,#67b8ff)}
 .jn-menu .jn-wordmark .cowcos-char:nth-child(1){--cw:var(--cw-1);--cowcos-step:0}
