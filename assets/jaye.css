@@ -872,11 +872,11 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 .jn-menu .jn-wordmark .cowcos-cut-streak{display:none}
 .jn-menu .jn-wordmark .cowcos-char{display:inline-block;transform-origin:50% 78%;color:var(--cw,#67b8ff)}
 .jn-menu .jn-wordmark .cowcos-char:nth-child(1){--cw:#67b8ff;--cowcos-step:0}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(2){--cw:#8fcaf8;--cowcos-step:1}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(3){--cw:#b3dbe6;--cowcos-step:2}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(4){--cw:#d0e5d0;--cowcos-step:3}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(5){--cw:#e4eccf;--cowcos-step:4}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(6){--cw:#f3f2d2;--cowcos-step:5}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(2){--cw:#9fd0f6;--cowcos-step:1}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(3){--cw:#d0e5d0;--cowcos-step:2}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(4){--cw:#f3f2d2;--cowcos-step:3}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(5){--cw:#ffffff;--cowcos-step:4}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(6){--cw:#c9ccd2;--cowcos-step:5}
 @media(prefers-reduced-motion:no-preference){
  /* Entrance: the letters rise into place one after another, once each time the drawer opens. */
  .jn-menu[open] .jn-wordmark .cowcos-char{animation:cowcos-hue 14s linear infinite;animation-delay:calc(var(--cowcos-step,0) * -1.4s)}
@@ -888,7 +888,7 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1){z-index:2}
  .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){animation-name:cowcos-hue,cowcos-swap-b}
 }
-@keyframes cowcos-hue{0%,100%{color:#67b8ff}10%,90%{color:#8fcaf8}20%,80%{color:#b3dbe6}30%,70%{color:#d0e5d0}40%,60%{color:#e4eccf}50%{color:#f3f2d2}}
+@keyframes cowcos-hue{0%,100%{color:#67b8ff}10%,90%{color:#9fd0f6}20%,80%{color:#d0e5d0}30%,70%{color:#f3f2d2}40%,60%{color:#fff}50%{color:#c9ccd2}}
 @keyframes cowcos-enter{from{opacity:0;translate:0 .4em}}
 @keyframes cowcos-swap-a{
  0%{translate:0 0;scale:1}
