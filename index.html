@@ -979,6 +979,25 @@ dialog#editor::backdrop{background:rgba(9,10,10,.62);backdrop-filter:blur(5px)}
 #deleteConfirm .delete-actions .delete-accept:hover{background:#4a4942}
 @media(max-width:650px){#deleteConfirm .delete-panel{padding:21px}}
 
+
+/* Typography-only refinement: preserve every existing dimension and spacing. */
+#editor, #editor * , #deleteConfirm, #deleteConfirm *{font-style:normal!important}
+#editor .modalhead h2{font-weight:600}
+#editor .modal-subtitle{font-weight:500}
+#editor .modal-kicker{font-weight:600}
+#editor .field>span:first-child{font-weight:600}
+#editor .field input:not([type=file]),
+#editor .field textarea,
+#editor .field select{font-weight:500}
+#editor .field input::placeholder,
+#editor .field textarea::placeholder{font-weight:400}
+#editor .hint{font-weight:500}
+#editor .metadata-options label{font-weight:500}
+#editor .primary{font-weight:600}
+#deleteConfirm .delete-heading{font-weight:600}
+#deleteConfirm .delete-copy{font-weight:500}
+#deleteConfirm .delete-actions button{font-weight:600}
+
 </style>
 <link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co" crossorigin><link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://enhanced-reindeer-8887.clerk.accounts.dev" crossorigin>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
