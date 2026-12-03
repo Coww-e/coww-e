@@ -1,0 +1,52 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import vm from 'node:vm';
+
+const root = process.cwd();
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const failures = [];
+const check = (name, fn) => {
+  try { fn(); console.log('PASS', name); }
+  catch (error) { failures.push({ name, message: error.message }); console.error('FAIL', name, error.message); }
+};
+
+const html = read('index.html');
+const jsFiles = [
+  'assets/player.js',
+  'assets/jaye.js',
+  'assets/profile-editor.js',
+  'assets/profile.js'
+];
+
+check('JavaScript assets parse', () => {
+  for (const path of jsFiles) new vm.Script(read(path), { filename: path });
+});
+
+const inlineBlocks = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+check('Inline JavaScript parses', () => {
+  if (!inlineBlocks.length) throw new Error('No inline script blocks found');
+  inlineBlocks.forEach((match, index) => new vm.Script(match[1], { filename: 'index.html:inline-' + index }));
+});
+
+check('No duplicate static HTML IDs', () => {
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (duplicates.length) throw new Error('Duplicate IDs: ' + [...new Set(duplicates)].join(', '));
+});
+
+check('Inline script ID references exist in HTML', () => {
+  const blocks = inlineBlocks.map((match) => match[1]).join('\n');
+  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]));
+  const refs = [...blocks.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map((match) => match[1]);
+  const missing = [...new Set(refs.filter((id) => !ids.has(id)))];
+  if (missing.length) throw new Error('Missing element IDs: ' + missing.join(', '));
+});
+
+check('Local script and stylesheet references exist', () => {
+  const refs = [...html.matchAll(/(?:src|href)=["'](assets\/[^"'?#]+)/g)].map((match) => match[1]);
+  const missing = refs.filter((path) => !existsSync(join(root, path)));
+  if (missing.length) throw new Error('Missing local assets: ' + missing.join(', '));
+});
+
+if (failures.length) process.exitCode = 1;
+else console.log('All Cowcos static checks passed.');
