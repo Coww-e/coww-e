@@ -77,7 +77,7 @@ dialog.jn-dialog.jn-menu.is-leaving{animation:jn-out .24s cubic-bezier(.5,0,.75,
 .jn-menu ul{margin:0;padding:10px 0;list-style:none}
 .jn-menu li{min-width:0}
 .jn-menu a.jn-row{text-decoration:none}
-.jn-row{display:flex;align-items:center;gap:24px;width:100%;min-height:clamp(60px,8.2vh,70px);padding:0 24px;border:0;background:transparent;color:#e9eaec;text-align:left;cursor:pointer;transition:background-color .18s ease}
+.jn-row{display:flex;align-items:center;gap:max(9px,calc(24px - 4vw));width:100%;min-height:clamp(60px,8.2vh,70px);padding:0 24px;border:0;background:transparent;color:#e9eaec;text-align:left;cursor:pointer;transition:background-color .18s ease}
 .jn-menu .jn-row .jn-icon{width:27px;height:27px;stroke-width:1.85}
 .jn-label{min-width:0;font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.014em}
 .jn-row[aria-current]{background:#151517;color:#fff}
@@ -89,7 +89,7 @@ dialog.jn-dialog.jn-menu.is-leaving{animation:jn-out .24s cubic-bezier(.5,0,.75,
 .jn-foot{margin:0;padding:19px 24px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--k2);font-size:11px;font-weight:300;line-height:1.5;letter-spacing:.02em;color:var(--kg)}
 .jn-menu li{animation:jn-row .5s cubic-bezier(.2,.85,.15,1) backwards}
 .jn-primary li:nth-child(1){animation-delay:.07s}.jn-primary li:nth-child(2){animation-delay:.1s}.jn-primary li:nth-child(3){animation-delay:.13s}.jn-primary li:nth-child(4){animation-delay:.16s}.jn-primary li:nth-child(5){animation-delay:.19s}.jn-secondary li{animation-delay:.22s}
-@media(max-width:370px){.jn-row{gap:18px;padding:0 20px}.jn-label{font-size:20px}.jn-secondary .jn-label{font-size:15px}.jn-top,.jn-foot{padding-left:20px}}
+@media(max-width:370px){.jn-row{gap:max(9px,calc(18px - 4vw));padding:0 20px}.jn-label{font-size:20px}.jn-secondary .jn-label{font-size:15px}.jn-top,.jn-foot{padding-left:20px}}
 @media(max-height:640px){.jn-row{min-height:52px}.jn-menu .jn-secondary .jn-row{min-height:50px}.jn-menu ul{padding:6px 0}.jn-top{height:60px}.jn-label{font-size:20px}}
 
 /* ---------- Profile ---------- */
@@ -708,7 +708,7 @@ html.jv-lock{overflow:hidden}
 .jn-menu .jn-row.jn-signin-row{
  position:relative;
  min-height:62px;
- gap:20px;
+ gap:max(9px,calc(20px - 4vw));
  padding:0 15px;
  border:1px solid #303030;
  border-left:2px solid #e9e9e9;
@@ -854,7 +854,8 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
 @media(prefers-reduced-motion:reduce){.jn-wordmark .jn-sigil{animation:none!important;opacity:1;transform:none}}
 
 
-/* Cowcos drawer wordmark: size, letter movement and colour cycle, in one place.
+/* Cowcos drawer wordmark: size, static colour, a one-time entrance and the C swap.
+   Nothing here loops except the swap (every 5 seconds, two letters, transform only), so the wordmark costs almost nothing to paint.
    The panel takes focus when the drawer opens, so the close button shows its ring only when tabbed to. */
 .jn-menu .jn-panel:focus{outline:none}
 .jn-menu .jn-wordmark .jn-wordmark-text{
@@ -863,71 +864,37 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  font-weight:900;
  line-height:1.04;
  letter-spacing:-.09em;
+ --cw-1:#5eb4ff;--cw-2:#78c1ff;--cw-3:#a2caff;--cw-4:#b7c4ff;--cw-5:#c0b1f7;--cw-6:#b29cf0;
 }
 .jn-menu .jn-wordmark .cowcos-base-text{display:inline-block;white-space:nowrap}
 .jn-menu .jn-wordmark .cowcos-cut-streak{display:none}
-/* At rest, and with reduced motion: the still blue-to-ivory letters. */
-.jn-menu .jn-wordmark .cowcos-char{
- display:inline-block;
- transform-origin:50% 78%;
- will-change:transform;
- background:linear-gradient(105deg,#67b8ff 0%,#a9d8f5 42%,#f3f5ee 76%,#fff7d9 100%) 50% 50%/220% 100%;
- -webkit-background-clip:text;
- background-clip:text;
- color:transparent;
- -webkit-text-fill-color:transparent;
-}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(1){--cowcos-step:0}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(2){--cowcos-step:1}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(3){--cowcos-step:2}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(4){--cowcos-step:3}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(5){--cowcos-step:4}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(6){--cowcos-step:5}
+.jn-menu .jn-wordmark .cowcos-char{display:inline-block;transform-origin:50% 78%;color:var(--cw,#67b8ff)}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(1){--cw:var(--cw-1);--cowcos-step:0}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(2){--cw:var(--cw-2);--cowcos-step:1}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(3){--cw:var(--cw-3);--cowcos-step:2}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(4){--cw:var(--cw-4);--cowcos-step:3}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(5){--cw:var(--cw-5);--cowcos-step:4}
+.jn-menu .jn-wordmark .cowcos-char:nth-child(6){--cw:var(--cw-6);--cowcos-step:5}
 @media(prefers-reduced-motion:no-preference){
- .jn-menu[open] .jn-wordmark .cowcos-char{
-  background:none;
-  color:#67b8ff;
-  -webkit-text-fill-color:currentColor;
-  animation:cowcos-letter-form 5.6s ease-in-out infinite,cowcos-colour 6s linear infinite;
-  /* Each letter trails the one before it, so the colours travel from C to s. */
-  animation-delay:calc(var(--cowcos-step,0) * 115ms),calc((var(--cowcos-step,0) - 5) * .22s - .1s);
- }
-}
-/* Every 5 seconds (script adds .is-swapping): the first C and the c of "cos" trade places, one over the top, one underneath.
-   Uses the separate translate and scale properties, so the letter wave keeps running underneath without restarting. */
-@media(prefers-reduced-motion:no-preference){
+ /* Entrance: the letters rise into place one after another, once each time the drawer opens. */
+ .jn-menu[open] .jn-wordmark-text.is-entering .cowcos-char{animation:cowcos-enter .65s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(120ms + var(--cowcos-step,0) * 65ms)}
+ /* Every 5 seconds (script adds .is-swapping): the first C and the c of "cos" trade places, one over the top, one underneath.
+    The C shrinks to a c on the way and takes the c's colour; the c grows into a C and takes the C's colour. */
  .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1),
- .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){
-  position:relative;
-  animation:cowcos-letter-form 5.6s ease-in-out infinite,cowcos-colour 6s linear infinite,cowcos-swap-a 1.15s cubic-bezier(.62,0,.3,1) 1 both;
-  animation-delay:calc(var(--cowcos-step,0) * 115ms),calc((var(--cowcos-step,0) - 5) * .22s - .1s),0s;
- }
+ .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){position:relative;animation:cowcos-swap-a 1.15s cubic-bezier(.62,0,.3,1) 1 both;animation-delay:0s}
  .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1){z-index:2}
- .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){animation-name:cowcos-letter-form,cowcos-colour,cowcos-swap-b}
+ .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){animation-name:cowcos-swap-b}
 }
+@keyframes cowcos-enter{from{opacity:0;translate:0 .4em}}
 @keyframes cowcos-swap-a{
- 0%{translate:0 0;scale:1}
+ 0%{translate:0 0;scale:1;color:var(--cw-1)}
  50%{translate:calc(var(--swap-dx,0px) * .5) -.46em;scale:.96}
- 100%{translate:var(--swap-dx,0px) 0;scale:var(--swap-shrink,.74)}
+ 100%{translate:var(--swap-dx,0px) 0;scale:var(--swap-shrink,.74);color:var(--cw-4)}
 }
 @keyframes cowcos-swap-b{
- 0%{translate:0 0;scale:1}
+ 0%{translate:0 0;scale:1;color:var(--cw-4)}
  50%{translate:calc(var(--swap-dx,0px) * -.5) .12em;scale:1.12}
- 100%{translate:calc(var(--swap-dx,0px) * -1) 0;scale:var(--swap-grow,1.35)}
-}
-@keyframes cowcos-letter-form{
- 0%,100%{transform:translate3d(0,0,0) rotate(0) skewX(0) scaleX(1) scaleY(1)}
- 13%{transform:translate3d(-1px,-2px,0) rotate(-2deg) skewX(-4deg) scaleX(.94) scaleY(1.04)}
- 25%{transform:translate3d(-4px,-5px,0) rotate(-5deg) skewX(-10deg) scaleX(.82) scaleY(1.08)}
- 36%{transform:translate3d(-2px,-3px,0) rotate(-2deg) skewX(-4deg) scaleX(.94) scaleY(1.035)}
- 48%,100%{transform:translate3d(0,0,0) rotate(0) skewX(0) scaleX(1) scaleY(1)}
-}
-@keyframes cowcos-colour{
- 0%,100%{color:#67b8ff}
- 20%{color:#c4e8fc}
- 40%{color:#fff}
- 60%{color:#f2d99a}
- 80%{color:#b6a0f0}
+ 100%{translate:calc(var(--swap-dx,0px) * -1) 0;scale:var(--swap-grow,1.35);color:var(--cw-1)}
 }
 @media(max-width:370px){
  .jn-menu .jn-wordmark .jn-wordmark-text{font-size:35px}

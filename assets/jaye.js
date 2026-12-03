@@ -183,9 +183,10 @@
    text.style.setProperty('--swap-grow',(1/shrink).toFixed(3));
   };
   const swap=()=>{if(!menu.open||calm.matches)return;measure();text.classList.remove('is-swapping');void text.offsetWidth;text.classList.add('is-swapping')};
-  const stop=()=>{clearTimeout(first_t);clearInterval(every);text.classList.remove('is-swapping')};
+  let entering=0;
+  const stop=()=>{clearTimeout(first_t);clearTimeout(entering);clearInterval(every);text.classList.remove('is-swapping','is-entering')};
   text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
-  new MutationObserver(()=>{stop();if(menu.open){first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
+  new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
  })();
  [menu,profile,studio,learn,support].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
