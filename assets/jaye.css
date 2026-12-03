@@ -115,7 +115,6 @@ dialog.jn-profile{width:min(340px,calc(100% - 40px));max-height:calc(100vh - 40p
 
 /* ---------- Pages ---------- */
 html.jv-lock{overflow:hidden}
-html.jv-lock #reading-progress{display:none}
 .jv{position:fixed;inset:0;z-index:25;overflow-y:auto;overscroll-behavior:contain;background:var(--k0);color:#fff;font-family:var(--sans);letter-spacing:0;color-scheme:dark;-webkit-font-smoothing:antialiased;animation:jv-in .44s cubic-bezier(.2,.85,.15,1)}
 .jv[hidden]{display:none}
 .jv:focus{outline:0}
