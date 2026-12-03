@@ -282,3 +282,28 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
  .jp-archive-stat strong{font-size:25px}
  .jp-fingerprint-legend{font-size:6.5px;letter-spacing:.015em}
 }
+
+
+/* Profile header controls: keep close beside Instagram; give the bio a classic italic voice. */
+.jp-card .jn-x{
+ top:12px!important;
+ right:52px!important;
+ bottom:auto!important;
+ left:auto!important;
+ width:32px;
+ height:32px;
+ background:rgba(20,25,29,.055);
+}
+.jp-edit{
+ top:52px;
+ right:12px;
+}
+.jp-bio{
+ color:#343a3e;
+ font-family:Georgia,"Times New Roman",serif;
+ font-size:15px;
+ font-style:italic;
+ font-weight:400;
+ line-height:1.5;
+ letter-spacing:.005em;
+}
