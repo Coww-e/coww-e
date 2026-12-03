@@ -96,6 +96,13 @@
  const menuButton=byId('menuBtn');
  let stack=[],whenBack=null,returnTo=null;
  const leaving=new Map();
+ function cleanupLearnDemo(){
+  stopHold();
+  if(ticking){clearInterval(ticking);ticking=null}
+  if(music&&orb){music.classList.remove('is-playing');orb.setAttribute('aria-pressed','false');orb.setAttribute('aria-label','Play the silent demo')}
+  if(hold){hold.classList.remove('has-focus');hold.querySelectorAll('.jl-tile').forEach(tile=>tile.setAttribute('aria-pressed','false'))}
+  swipeFrom=null;
+ }
  function show(next){
   const before=stack;stack=next.filter(known);
   Object.entries(dialogs).forEach(([name,el])=>{
@@ -110,6 +117,7 @@
    }
   });
   const top=[...stack].reverse().find(name=>name in pages);
+  if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
    if(open&&el.hidden){el.hidden=false;el.scrollTop=0;if(name==='studio')drawStudio();if(name==='learn')fillDemo()}
@@ -273,9 +281,10 @@
  }
 
  /* ---------- Learn demonstrations ---------- */
- const hold=byId('holdDemo'),say=hold.querySelector('.jl-say');
+ const hold=byId('holdDemo'),say=hold?.querySelector('.jl-say');
  // The demo borrows the three newest pictures; plain tiles stand in until the archive has them.
  function fillDemo(){
+  if(!hold)return;
   const pictures=entries.filter(e=>e.kind==='image').slice(0,3);
   hold.querySelectorAll('.jl-tile').forEach((tile,i)=>{
    const source=pictures[i]?imageUrl(pictures[i].image_path):'';
@@ -289,37 +298,38 @@
  const stopHold=(early)=>{
   if(!held)return;
   clearTimeout(holdTimer);held.classList.remove('is-holding');held=null;
-  if(early===true)say.textContent='Released early, so nothing changed.';
+  if(early===true&&say)say.textContent='Released early, so nothing changed.';
  };
  const focusTile=tile=>{
+  if(!hold||!say)return;
   hold.classList.toggle('has-focus',Boolean(tile));
   hold.querySelectorAll('.jl-tile').forEach(t=>t.setAttribute('aria-pressed',String(t===tile)));
   say.textContent=tile?'Focused. Tap outside the pictures to clear.':'Hold a picture.';
  };
- hold.addEventListener('pointerdown',ev=>{
+ if(hold)hold.addEventListener('pointerdown',ev=>{
   const tile=ev.target.closest('.jl-tile');
   if(!tile||ev.button!==0)return;
   stopHold();held=tile;tile.classList.add('is-holding');say.textContent='Keep holding…';
   holdTimer=setTimeout(()=>{const target=held;stopHold();focusTile(target)},2000);
  });
- ['pointerup','pointercancel','pointerleave'].forEach(name=>hold.querySelectorAll('.jl-tile').forEach(tile=>tile.addEventListener(name,()=>{if(held===tile)stopHold(true)})));
- hold.addEventListener('contextmenu',ev=>ev.preventDefault());
- hold.addEventListener('keydown',ev=>{const tile=ev.target.closest('.jl-tile');if(tile&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();focusTile(tile)}});
+ if(hold)['pointerup','pointercancel','pointerleave'].forEach(name=>hold.querySelectorAll('.jl-tile').forEach(tile=>tile.addEventListener(name,()=>{if(held===tile)stopHold(true)})));
+ hold?.addEventListener('contextmenu',ev=>ev.preventDefault());
+ hold?.addEventListener('keydown',ev=>{const tile=ev.target.closest('.jl-tile');if(tile&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();focusTile(tile)}});
  learn.addEventListener('click',ev=>{if(!ev.target.closest('.jl-tile'))focusTile(null)});
- const music=byId('musicDemo'),orb=music.querySelector('button'),time=music.querySelector('output');
+ const music=byId('musicDemo'),orb=music?.querySelector('button'),time=music?.querySelector('output');
  let seconds=0,ticking=null;
- orb.addEventListener('click',()=>{
+ orb?.addEventListener('click',()=>{
   const on=!ticking;
-  if(on)ticking=setInterval(()=>{if(learn.hidden)return;seconds++;time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')},1000);
+  if(on)ticking=setInterval(()=>{seconds++;time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')},1000);
   else{clearInterval(ticking);ticking=null}
   music.classList.toggle('is-playing',on);orb.setAttribute('aria-pressed',String(on));orb.setAttribute('aria-label',(on?'Pause':'Play')+' the silent demo');
  });
- byId('noteDemo').addEventListener('click',ev=>{
+ byId('noteDemo')?.addEventListener('click',ev=>{
   const note=ev.currentTarget,open=note.getAttribute('aria-expanded')!=='true';
   note.setAttribute('aria-expanded',String(open));
   note.querySelector('.jl-short').hidden=open;note.querySelector('.jl-long').hidden=!open;note.querySelector('small').textContent=open?'Close note':'Read note';
  });
- const swipeBox=byId('swipeDemo'),tabs=[...swipeBox.querySelectorAll('.jl-tabs button')],pad=swipeBox.querySelector('.jl-pad');
+ const swipeBox=byId('swipeDemo'),tabs=[...(swipeBox?.querySelectorAll('.jl-tabs button')||[])],pad=swipeBox?.querySelector('.jl-pad');
  let section=0,swipeFrom=null;
  const pick=wanted=>{
   const next=Math.max(0,Math.min(tabs.length-1,wanted));
@@ -330,9 +340,9 @@
   if(!calm.matches)name.animate?.([{opacity:0,transform:'translateX('+by*28+'px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
  };
  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>pick(i)));
- pad.addEventListener('pointerdown',ev=>{swipeFrom=ev.clientX;pad.setPointerCapture?.(ev.pointerId)});
- pad.addEventListener('pointerup',ev=>{if(swipeFrom===null)return;const dx=ev.clientX-swipeFrom;swipeFrom=null;if(Math.abs(dx)>36)pick(section+(dx<0?1:-1))});
- pad.addEventListener('pointercancel',()=>{swipeFrom=null});
+ pad?.addEventListener('pointerdown',ev=>{swipeFrom=ev.clientX;pad.setPointerCapture?.(ev.pointerId)});
+ pad?.addEventListener('pointerup',ev=>{if(swipeFrom===null)return;const dx=ev.clientX-swipeFrom;swipeFrom=null;if(Math.abs(dx)>36)pick(section+(dx<0?1:-1))});
+ pad?.addEventListener('pointercancel',()=>{swipeFrom=null});
 
  /* ---------- Queries & Support ---------- */
  const text=byId('supportText'),kind=byId('supportKind'),reply=byId('supportReply'),mail=byId('supportMail'),said=byId('supportSaid');
@@ -358,6 +368,7 @@
  });
  updateSupportMail();
 
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cleanupLearnDemo()});
  // A link such as /#learn opens that page directly.
  const asked=location.hash.slice(1);
  if(known(asked)){
