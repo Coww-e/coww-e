@@ -323,3 +323,9 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-chronology{
  transform:translateY(6px);
 }
+
+
+/* Fine alignment: move only the chronology contents lower; preserve popup dimensions. */
+.jp-chronology{
+ transform:translateY(12px)!important;
+}
