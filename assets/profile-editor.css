@@ -1,8 +1,9 @@
 /* Cowcos profile popup: scoped styles only. */
 dialog.jn-profile{
- width:min(374px,calc(95.79% - 26.78px));
- max-height:min(459px,44.73dvh);
- overflow-y:auto;
+ width:min(393px,calc(95.79% - 26.78px));
+ min-height:min(473px,calc(100dvh - 32px));
+ max-height:calc(100dvh - 32px);
+ overflow:visible;
  overscroll-behavior:contain;
  border:1px solid rgba(20,24,28,.10);
  border-radius:20px;
@@ -253,14 +254,18 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
  white-space:nowrap;
 }
 .jp-chronology{
+ position:relative;
  display:grid;
  grid-template-columns:1fr 1fr;
+ align-items:end;
  gap:12px;
+ min-height:42px;
  margin-top:14px;
  padding-top:12px;
  border-top:1px solid rgba(20,25,29,.12);
 }
 .jp-chronology>div{display:flex;min-width:0;flex-direction:column;gap:5px}
+.jp-chronology>div:last-child{justify-self:end;align-self:end;text-align:right}
 .jp-chronology span{
  color:#858b8e;
  font:600 7px/1.2 var(--sans);
