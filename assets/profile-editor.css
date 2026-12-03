@@ -307,3 +307,19 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
  line-height:1.5;
  letter-spacing:.005em;
 }
+
+
+/* Profile popup: swap the two top-right controls and lower chronology visually only. */
+.jp-card .jn-x{
+ top:12px!important;
+ right:12px!important;
+ bottom:auto!important;
+ left:auto!important;
+}
+.jp-card .jp-instagram-top{
+ top:12px!important;
+ right:52px!important;
+}
+.jp-chronology{
+ transform:translateY(6px);
+}
