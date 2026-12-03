@@ -893,6 +893,28 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
   animation-delay:calc(var(--cowcos-step,0) * 115ms),calc((var(--cowcos-step,0) - 5) * .22s - .1s);
  }
 }
+/* Every 5 seconds (script adds .is-swapping): the first C and the c of "cos" trade places, one over the top, one underneath.
+   Uses the separate translate and scale properties, so the letter wave keeps running underneath without restarting. */
+@media(prefers-reduced-motion:no-preference){
+ .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1),
+ .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){
+  position:relative;
+  animation:cowcos-letter-form 5.6s ease-in-out infinite,cowcos-colour 6s linear infinite,cowcos-swap-a 1.15s cubic-bezier(.62,0,.3,1) 1 both;
+  animation-delay:calc(var(--cowcos-step,0) * 115ms),calc((var(--cowcos-step,0) - 5) * .22s - .1s),0s;
+ }
+ .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1){z-index:2}
+ .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){animation-name:cowcos-letter-form,cowcos-colour,cowcos-swap-b}
+}
+@keyframes cowcos-swap-a{
+ 0%{translate:0 0;scale:1}
+ 50%{translate:calc(var(--swap-dx,0px) * .5) -.46em;scale:.96}
+ 100%{translate:var(--swap-dx,0px) 0;scale:var(--swap-shrink,.74)}
+}
+@keyframes cowcos-swap-b{
+ 0%{translate:0 0;scale:1}
+ 50%{translate:calc(var(--swap-dx,0px) * -.5) .12em;scale:1.12}
+ 100%{translate:calc(var(--swap-dx,0px) * -1) 0;scale:var(--swap-grow,1.35)}
+}
 @keyframes cowcos-letter-form{
  0%,100%{transform:translate3d(0,0,0) rotate(0) skewX(0) scaleX(1) scaleY(1)}
  13%{transform:translate3d(-1px,-2px,0) rotate(-2deg) skewX(-4deg) scaleX(.94) scaleY(1.04)}
