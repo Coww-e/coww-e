@@ -905,6 +905,7 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
  .entry-viewer.music-view .viewer-audio-controls{margin-top:16.9px}
 }
 </style>
+<link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co" crossorigin><link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://enhanced-reindeer-8887.clerk.accounts.dev" crossorigin>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
 <link rel="stylesheet" href="assets/jaye.css">
 <link rel="stylesheet" href="assets/profile-editor.css">
@@ -1087,6 +1088,7 @@ function clearImageFocus(){
 const fitCard=item=>{item.style.gridRowEnd='span '+Math.ceil((item.offsetHeight+parseFloat(getComputedStyle(item).marginBottom))/4)};
 const cardSizes=new ResizeObserver(changes=>changes.forEach(change=>fitCard(change.target)));
 let shownHtml='';
+var gridVersion=0,syncedCards='',activeArms=[];
 function render(){
  ['images','music','all'].forEach(view=>$('archiveMain').classList.toggle(view+'-view',filter===view));
  ['images','music','all'].forEach(view=>document.body.classList.toggle(view+'-view',filter===view));
@@ -1101,7 +1103,7 @@ function render(){
   const caption=e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'';
   const watermark=e.show_watermark&&String(e.watermark||'').trim()?'<div class="entry-watermark">'+safe(String(e.watermark).trim())+'</div>':'';
   const content=e.kind==='image'
-   ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'"></div>'
+   ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" decoding="async" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'"></div>'
    :e.kind==='music'
     ?'<div class="music-entry"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Start '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Start</span></button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
@@ -1111,7 +1113,7 @@ function render(){
  shownHtml=html;
  // Hold the old height while the new cards are measured, so the page does not jump to the top.
  $('grid').style.minHeight=$('grid').offsetHeight+'px';
- $('grid').innerHTML=html;
+ $('grid').innerHTML=html;gridVersion++;
  cardSizes.disconnect();
  $('grid').classList.toggle('is-ordered',list.length>0);
  $('grid').querySelectorAll('.item').forEach(item=>{fitCard(item);cardSizes.observe(item)});
@@ -1315,6 +1317,7 @@ async function deleteEntry(id){
  }catch(error){console.error(error);alert('Could not delete this entry: '+error.message);await load()}
  finally{deleting.delete(id)}
 }
+$('grid').addEventListener('pointerdown',ev=>{const play=ev.target.closest('[data-play-entry]');if(play)warmTrack(entries.find(x=>x.id===play.dataset.playEntry))},{passive:true});
 $('grid').onclick=async ev=>{
  if(ev.target.closest('[data-focus-image]'))return;
  const play=ev.target.closest('[data-play-entry]');
@@ -1354,14 +1357,22 @@ function syncPlayback(){
  const playingEntry=busy&&entries.find(x=>x.id===id);
  nameInHeader(playingEntry?'♫ '+(playingEntry.title||'Untitled track'):tagline);
  header.style.setProperty('--played',playingEntry?progress.toFixed(4):'1');
- document.querySelectorAll('.item[data-entry-kind="music"]').forEach(item=>{
-  const mine=Boolean(id)&&item.dataset.entryId===id,button=item.querySelector('[data-play-entry]');
-  item.querySelector('.music-entry')?.classList.toggle('is-playing',mine&&state==='playing');
-  arm(item,mine);
-  label(button?.querySelector('.music-card-play-label'),mine&&busy?'Stop':'Start');
-  button?.setAttribute('aria-label',(mine&&busy?'Stop ':'Start ')+(entries.find(x=>x.id===item.dataset.entryId)?.title||'audio track'));
-  button?.setAttribute('aria-pressed',mine&&busy?'true':'false');
- });
+ // The card pass touches every music card, so it runs only when the track, its state or the cards change; a playback tick only moves the playing card's tonearm.
+ const cardKey=gridVersion+'|'+id+'|'+state;
+ if(cardKey!==syncedCards){
+  syncedCards=cardKey;
+  const titles=new Map(entries.map(x=>[x.id,x.title]));
+  document.querySelectorAll('.item[data-entry-kind="music"]').forEach(item=>{
+   const mine=Boolean(id)&&item.dataset.entryId===id,button=item.querySelector('[data-play-entry]');
+   item.querySelector('.music-entry')?.classList.toggle('is-playing',mine&&state==='playing');
+   arm(item,mine);
+   label(button?.querySelector('.music-card-play-label'),mine&&busy?'Stop':'Start');
+   button?.setAttribute('aria-label',(mine&&busy?'Stop ':'Start ')+(titles.get(item.dataset.entryId)||'audio track'));
+   button?.setAttribute('aria-pressed',mine&&busy?'true':'false');
+  });
+  activeArms=id?[...document.querySelectorAll('.item[data-entry-kind="music"] .music-tonearm')].filter(el=>el.closest('.item').dataset.entryId===id):[];
+ }
+ else activeArms.forEach(el=>el.style.setProperty('--tonearm-angle',(-62+progress*7)+'deg'));
  const viewer=$('entryViewer'),mine=Boolean(id)&&viewer.dataset.entryId===id;
  const viewerButton=$('viewerPlay');
  if(viewerButton){viewerButton.dataset.state=mine&&busy?'playing':'paused';viewerButton.setAttribute('aria-label',mine&&state==='loading'?'Loading':mine&&busy?'Pause':'Play');viewerButton.setAttribute('aria-pressed',mine&&busy?'true':'false')}
@@ -1381,7 +1392,7 @@ function syncPlayback(){
 function trackBeside(id,step){const tracks=entries.filter(x=>x.kind==='music'&&x.audio_path),at=tracks.findIndex(x=>x.id===id);return at<0?null:tracks[at+step]||null}
 function showAudioProblem(){audioBuffering=false;$('playerTrackTitle').textContent='Couldn’t play this track';syncPlayback()}
 function stopPlayer(){
- persistentAudio.pause();persistentAudio.dataset.entryId='';delete persistentAudio.dataset.path;
+ persistentAudio.pause();persistentAudio.dataset.entryId='';delete persistentAudio.dataset.path;delete persistentAudio.dataset.warm;
  persistentAudio.removeAttribute('src');persistentAudio.load();
  audioBuffering=false;$('persistentPlayer').hidden=true;syncPlayback();
 }
@@ -1393,17 +1404,28 @@ function syncPlayerWithEntries(){
  if(!entry||entry.audio_path!==persistentAudio.dataset.path)stopPlayer();
  else if(!persistentAudio.error)$('playerTrackTitle').textContent=entry.title||'Untitled track';
 }
+// Starting to fetch a track before Play is pressed (viewer opened, finger down on Play) hides most of the network wait.
+// Only an empty player, or one holding a track that was only prepared, is touched, so a paused track keeps its place.
+function loadTrack(entry){
+ persistentAudio.pause();
+ persistentAudio.dataset.entryId=entry.id;persistentAudio.dataset.path=entry.audio_path;
+ audioBuffering=true;persistentAudio.preload='auto';
+ persistentAudio.src=audioUrl(entry.audio_path);
+ persistentAudio.load();
+}
+function warmTrack(entry){
+ if(!entry||!entry.audio_path)return;
+ const d=persistentAudio.dataset;
+ if(d.entryId&&d.warm!=='1')return;
+ if(d.entryId===entry.id&&d.path===entry.audio_path&&!persistentAudio.error)return;
+ loadTrack(entry);d.warm='1';
+}
 async function startAudio(entry){
  if(!entry.audio_path){console.warn('This music entry has no audio file.');return}
  $('persistentPlayer').hidden=false;
  // A new track, a replaced file or a failed one is (re)loaded.
- if(persistentAudio.dataset.entryId!==entry.id||persistentAudio.dataset.path!==entry.audio_path||persistentAudio.error){
-  persistentAudio.pause();
-  persistentAudio.dataset.entryId=entry.id;persistentAudio.dataset.path=entry.audio_path;
-  audioBuffering=true;
-  persistentAudio.src=audioUrl(entry.audio_path);
-  persistentAudio.load();
- }
+ if(persistentAudio.dataset.entryId!==entry.id||persistentAudio.dataset.path!==entry.audio_path||persistentAudio.error)loadTrack(entry);
+ delete persistentAudio.dataset.warm;
  $('playerTrackTitle').textContent=entry.title||'Untitled track';
  syncPlayback();
  try{await persistentAudio.play()}
@@ -1435,6 +1457,7 @@ function openEntryViewer(entry){
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[wordCount(entry.body)]:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
  if(!$('entryViewer').open)$('entryViewer').showModal();
  if(entry.kind==='music'){
+  warmTrack(entry);
   $('viewerPlay').onclick=()=>toggleAudio(entry);
   const go=target=>{openEntryViewer(target);startAudio(target)};
   $('viewerNext').onclick=()=>{const next=trackBeside(entry.id,1);if(next)go(next)};
