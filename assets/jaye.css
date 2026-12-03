@@ -1425,3 +1425,108 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  #jayeSupport .jq-contact .jv-label,#jayeSupport .jq-faq .jv-label{font-size:19px}
  #jayeSupport .jq-faq summary{font-size:12.5px}
 }
+
+
+/* Menu entrance — the drawer eases in a little slower and the rows follow it in, instead of finishing before the drawer is on screen */
+dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic-bezier(.25,.8,.25,1)}
+.jn-menu::backdrop{animation-duration:.42s}
+.jn-menu li{animation:jn-row-v2 .6s cubic-bezier(.2,.8,.2,1) backwards}
+.jn-menu .jn-primary li:nth-child(1){animation-delay:.14s}
+.jn-menu .jn-primary li:nth-child(2){animation-delay:.18s}
+.jn-menu .jn-primary li:nth-child(3){animation-delay:.22s}
+.jn-menu .jn-primary li:nth-child(4){animation-delay:.26s}
+.jn-menu .jn-primary li:nth-child(5){animation-delay:.30s}
+.jn-menu .jn-secondary li{animation-delay:.36s}
+@keyframes jn-row-v2{from{opacity:0;translate:-16px 0}}
+.top .menu-btn .jn-menu-icon{transition:scale .18s cubic-bezier(.2,.8,.2,1)}
+.top .menu-btn:active .jn-menu-icon{scale:.86}
+@media(prefers-reduced-motion:reduce){.top .menu-btn .jn-menu-icon{transition:none}}
+
+
+/* Queries & Support — colour only: white glass 65%, black 25%, grey 8%, red 2%. Layout and shapes stay as they were. */
+#jayeSupport.jv{
+ --sp-black:#0b0b0c;--sp-grey:#6b6e75;--sp-line:rgba(11,11,12,.12);--sp-red:#d6252e;
+ background:radial-gradient(90% 45% at 50% -6%,rgba(255,255,255,.95),transparent 70%),linear-gradient(180deg,#f7f8fa,#e9ebef);
+ color:var(--sp-black);color-scheme:light;
+}
+#jayeSupport .jv-bar{background:rgba(255,255,255,.72);border-bottom-color:var(--sp-line);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%)}
+#jayeSupport .jv-btn,#jayeSupport .jv-where,#jayeSupport .jv .jv-title,#jayeSupport .jv-title{color:var(--sp-black)}
+#jayeSupport .jq-panel-index,#jayeSupport .jq-panel-state,#jayeSupport .jq-optional{color:var(--sp-grey)}
+#jayeSupport .jq-panel-state::before{content:"";display:inline-block;width:5px;height:5px;margin-right:7px;border-radius:50%;background:var(--sp-red);vertical-align:middle}
+#jayeSupport .jq-ask{
+ border-color:rgba(255,255,255,.95);
+ background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(255,255,255,.58) 60%,rgba(240,242,246,.7));
+ box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px var(--sp-line),0 22px 60px rgba(40,44,56,.16);
+}
+#jayeSupport .jq-panel-top{border-bottom-color:var(--sp-line)}
+#jayeSupport .jq-ask .jv-label{color:var(--sp-black)}
+#jayeSupport .jq-select,#jayeSupport .jq-reply,#jayeSupport .jq-ask textarea{
+ border-color:var(--sp-line);background:rgba(11,11,12,.035);color:var(--sp-black);box-shadow:inset 0 1px 0 rgba(255,255,255,.6);caret-color:var(--sp-red);
+}
+#jayeSupport .jq-select{color-scheme:light}
+#jayeSupport .jq-select option{background:#fff;color:var(--sp-black)}
+#jayeSupport .jq-select:focus,#jayeSupport .jq-reply:focus,#jayeSupport .jq-ask textarea:focus{
+ border-color:var(--sp-black);background:rgba(255,255,255,.9);box-shadow:0 0 0 3px rgba(11,11,12,.08);
+}
+#jayeSupport .jq-ask textarea::placeholder,#jayeSupport .jq-reply::placeholder{color:#7d8087}
+#jayeSupport .jq-button{border-color:var(--sp-black);background:linear-gradient(110deg,#1b1b1d,var(--sp-black));color:#fff;box-shadow:0 10px 26px rgba(11,11,12,.22)}
+#jayeSupport .jq-button:hover{opacity:.9}
+#jayeSupport .jq-button:focus-visible{outline:2px solid var(--sp-red);outline-offset:3px}
+#jayeSupport .jq-said{color:var(--sp-grey)}
+#jayeSupport .jq-faq{border-top-color:var(--sp-line)}
+#jayeSupport .jq-faq>.jv-label,#jayeSupport .jq-faq .jv-label{color:var(--sp-black)}
+#jayeSupport .jq-faq .jq-panel-index,#jayeSupport .jq-faq-lead{color:var(--sp-grey)}
+#jayeSupport .jq-faq details{border-bottom-color:var(--sp-line)}
+#jayeSupport .jq-faq summary{color:var(--sp-black)}
+#jayeSupport .jq-faq summary:after{color:var(--sp-grey)}
+#jayeSupport .jq-faq details p{color:#4d5057}
+#jayeSupport .jv-foot{color:var(--sp-grey)}
+
+
+/* Learn — five colours: glass white (about 60%), ink black (20%), cool grey (10%), cobalt (7%) for what you can use, signal red (3%) for the one thing that matters. Layout and behaviour unchanged. The two small app illustrations stay dark because they show the real, dark app. */
+#jayeLearn.jv{
+ --k0:#f3f4f7;--k1:rgba(255,255,255,.72);--k2:rgba(13,14,18,.1);--k3:rgba(13,14,18,.2);--kg:#666b75;--kt:#454952;
+ --lr-ink:#0d0e12;--lr-body:#454952;--lr-cobalt:#2a47f5;--lr-red:#d6252e;
+ background:radial-gradient(80% 38% at 12% -4%,#fff,transparent 70%),radial-gradient(60% 34% at 100% 0,rgba(42,71,245,.07),transparent 70%),linear-gradient(180deg,#f7f8fa,#e8eaef);
+ color:var(--lr-ink);color-scheme:light;
+}
+#jayeLearn .jv-bar{background:rgba(255,255,255,.74);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%)}
+#jayeLearn .jv-btn,#jayeLearn .jv-where,#jayeLearn .jv-title,#jayeLearn .jl h2,#jayeLearn .jl-feature h3{color:var(--lr-ink)}
+#jayeLearn .jl-intro p{color:var(--lr-body)}
+#jayeLearn .jl-intro p:first-child{color:#1b1d22}
+#jayeLearn .jl-number{color:var(--lr-cobalt)}
+#jayeLearn .jl-deck,#jayeLearn .jl-demo-heading,#jayeLearn .jl-demo .jl-say,#jayeLearn .jl-pad span,#jayeLearn .jl-music small,#jayeLearn .jv-foot{color:var(--kg)}
+#jayeLearn .jl-content>p,#jayeLearn .jl-feature p{color:var(--lr-body)}
+#jayeLearn .jl-demo{border-color:var(--k2);background:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff,0 12px 32px rgba(40,44,60,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#jayeLearn .jl-tile{border-color:rgba(13,14,18,.12);background:#d6d9e1}
+#jayeLearn .jl-tile.t2{background:#c4c9d3}
+#jayeLearn .jl-tile.t3{background:#b2b8c5}
+#jayeLearn .jl-fill{background:var(--lr-cobalt);box-shadow:none}
+#jayeLearn .jl-hold.has-focus .jl-tile[aria-pressed="true"]{outline-color:var(--lr-cobalt)}
+#jayeLearn .jl-orb{background:var(--lr-cobalt);box-shadow:0 0 0 4px rgba(42,71,245,.14)}
+#jayeLearn .jl-orb::before{background:#fff}
+#jayeLearn .jl-music b,#jayeLearn .jl-music output,#jayeLearn .jl-note,#jayeLearn .jl-note b,#jayeLearn .jl-pad strong{color:var(--lr-ink)}
+#jayeLearn .jl-note span{color:var(--lr-body)}
+#jayeLearn .jl-note small{color:var(--lr-cobalt)}
+#jayeLearn .jl-tabs button{color:var(--kg)}
+#jayeLearn .jl-tabs button[aria-pressed="true"]{color:var(--lr-ink)}
+#jayeLearn .jl-tabs button[aria-pressed="true"]::after{background:var(--lr-cobalt)}
+#jayeLearn .jl-pad{border-color:var(--k2);background:rgba(13,14,18,.035)}
+#jayeLearn .jl-ending h2,#jayeLearn .jl-ending .jl-signature{color:var(--lr-ink)}
+#jayeLearn .jl-ending p{color:var(--lr-body)}
+#jayeLearn .jl-ending .jl-ending-line{color:#1b1d22}
+#jayeLearn .jl-profile-note{color:var(--kg)!important}
+#jayeLearn .jl-access{border-color:var(--k2);border-left-color:var(--lr-red);background:linear-gradient(100deg,rgba(255,255,255,.92),rgba(255,255,255,.58));box-shadow:0 12px 32px rgba(40,44,60,.07)}
+#jayeLearn .jl-access .jl-number{color:var(--lr-cobalt)}
+#jayeLearn .jl-access .jl-heading-copy h2,#jayeLearn .jl-access-urgent strong{color:var(--lr-ink)}
+#jayeLearn .jl-access .jl-deck{color:var(--kg)}
+#jayeLearn .jl-access-urgent{border-color:var(--k2);background:rgba(255,255,255,.82)}
+#jayeLearn .jl-access-kicker{color:var(--lr-red)}
+#jayeLearn .jl-access-urgent p{color:#3a3e46}
+#jayeLearn button:focus-visible,#jayeLearn .jl-tile:focus-visible{outline:2px solid var(--lr-cobalt);outline-offset:2px}
+#jayeLearn .jl-profile-art>p{color:#bdbdbd}
+
+/* Learn — red raised to about 5%: a short rule under the title, the Access number, and the closing signature */
+#jayeLearn .jv-title::after{content:"";display:block;width:36px;height:3px;margin-top:18px;background:var(--lr-red)}
+#jayeLearn .jl-access .jl-number{color:var(--lr-red)}
+#jayeLearn .jl-ending .jl-signature{color:var(--lr-red)}
