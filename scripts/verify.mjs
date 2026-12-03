@@ -12,6 +12,7 @@ const check = (name, fn) => {
 
 const html = read('index.html');
 const jsFiles = [
+  'assets/archive.js',
   'assets/player.js',
   'assets/jaye.js',
   'assets/profile-editor.js',
@@ -34,10 +35,15 @@ check('No duplicate static HTML IDs', () => {
   if (duplicates.length) throw new Error('Duplicate IDs: ' + [...new Set(duplicates)].join(', '));
 });
 
-check('Inline script ID references exist in HTML', () => {
-  const blocks = inlineBlocks.map((match) => match[1]).join('\n');
-  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]));
-  const refs = [...blocks.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map((match) => match[1]);
+check('Application element references exist in static or generated markup', () => {
+  const app = read('assets/archive.js');
+  const navigation = read('assets/jaye.js');
+  const markup = html + '\n' + navigation;
+  const ids = new Set([...markup.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]));
+  const refs = [
+    ...[...app.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map((match) => match[1]),
+    ...[...navigation.matchAll(/byId\(['"]([^'"]+)['"]\)/g)].map((match) => match[1])
+  ];
   const missing = [...new Set(refs.filter((id) => !ids.has(id)))];
   if (missing.length) throw new Error('Missing element IDs: ' + missing.join(', '));
 });
