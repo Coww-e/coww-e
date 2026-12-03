@@ -27,15 +27,16 @@ body{font-family:var(--sans)}
 .top .menu-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .top.is-entering .menu-btn{animation:slide-in .65s cubic-bezier(.2,.8,.2,1) 1s backwards}
 @media(min-width:761px){.top .menu-btn{transform:none}}
-/* On phones there is no About button: the menu button takes its place and size at the right edge */
+/* On phones there is no About button: the menu button sits in its place at the right edge.
+   Its box is 10% of the screen narrower than About's was, which brings the search icon that much closer. */
 @media(max-width:760px){
  .top #aboutBtn{display:none}
- .top .menu-btn{order:0;flex-basis:74px;width:74px;margin-left:0;justify-items:end}
+ .top .menu-btn{order:0;flex-basis:max(40px,74px - 10vw);width:max(40px,74px - 10vw);margin-left:0;justify-items:end}
 }
 @media(max-width:520px){
  .shell>.top{column-gap:6px}
  .top .brand-lockup{gap:10px!important}
- .top .menu-btn{flex-basis:64px;width:64px}
+ .top .menu-btn{flex-basis:max(40px,64px - 10vw);width:max(40px,64px - 10vw)}
  .top .topright{gap:6px}
  .top .brand small{letter-spacing:1.1px;font-size:7.2px}
  .top.now-playing .brand small{max-width:calc(100vw - 236px)}
@@ -46,7 +47,7 @@ body{font-family:var(--sans)}
  .top .brand-lockup{gap:8px!important}
  .top .topright{gap:2px}
  .top .search-toggle{width:34px}
- .top .menu-btn{flex-basis:53px;width:53px}
+ .top .menu-btn{flex-basis:max(34px,53px - 10vw);width:max(34px,53px - 10vw)}
  .top .brand small{letter-spacing:.35px;font-size:6.6px}
  .top #aboutBtn{padding:8px 7px;letter-spacing:.07em;font-size:9.5px}
 }
