@@ -1056,6 +1056,7 @@ async function load(){
  if(request!==loadRequest)return false;
  entries=fetched;entriesLoaded=true;$('count').textContent='ENTRIES';
  syncPlayerWithEntries();render();
+ window.dispatchEvent(new Event('cowcos:archive-updated'));
  return true;
 }
 // ordering:end
