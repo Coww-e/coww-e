@@ -32,6 +32,61 @@
   if(!path)return '';
   try{return client.storage.from('archive-media').getPublicUrl(path).data.publicUrl||''}catch{return ''}
  };
+ // The archive overview is derived from the same published entries already loaded for the Feed.
+ // It adds no profile fields and makes no extra database request.
+ const archiveItems=()=>{
+  try{return typeof entries!=='undefined'&&Array.isArray(entries)?entries.filter(item=>item&&item.published!==false):[]}
+  catch{return []}
+ };
+ const archiveDate=value=>{
+  if(!value)return '—';
+  const stamp=new Date(value);
+  return Number.isFinite(stamp.getTime())?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(stamp).toUpperCase():'—';
+ };
+ const archiveImageUrl=path=>{
+  if(!path)return '';
+  try{return client.storage.from('archive-media').getPublicUrl(path).data.publicUrl||''}catch{return ''}
+ };
+ function archiveMarkup(){
+  const items=archiveItems();
+  const total=items.length;
+  const count=kind=>items.filter(item=>item.kind===kind).length;
+  const images=count('image'),music=count('music'),notes=count('note');
+  const percent=value=>total?Math.round(value/total*100):0;
+  const newest=[...items].sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))[0];
+  const oldest=[...items].sort((a,b)=>(Date.parse(a.created_at)||Infinity)-(Date.parse(b.created_at)||Infinity))[0];
+  const lastUpdated=items.reduce((latest,item)=>{
+   const value=Date.parse(item.updated_at||item.created_at)||0;
+   return value>latest?value:latest;
+  },0);
+  const newestTitle=newest?(String(newest.title||'').trim()||((newest.kind||'entry').toUpperCase()+' ENTRY')):'No entries yet';
+  const newestKind=newest?String(newest.kind||'entry').toUpperCase():'—';
+  const newestImage=newest?archiveImageUrl(newest.image_path):'';
+  const latestVisual=newestImage
+   ?'<span class="jp-latest-thumb"><img src="'+esc(newestImage)+'" alt="" loading="lazy"></span>'
+   :'<span class="jp-latest-thumb jp-latest-placeholder" aria-hidden="true">'+(newestKind==='MUSIC'?'♫':newestKind==='NOTE'?'Aa':'＋')+'</span>';
+  const bar=[['image',images],['note',notes],['music',music]].map(([kind,value])=>'<span class="jp-fingerprint-'+kind+'" style="width:'+percent(value)+'%"></span>').join('');
+  return '<section class="jp-archive" aria-label="Archive overview">'+
+   '<div class="jp-archive-heading"><span>ARCHIVE INDEX</span><strong>'+String(total).padStart(2,'0')+' ENTRIES</strong></div>'+
+   '<div class="jp-archive-stats" aria-label="Published archive counts">'+
+    '<div class="jp-archive-stat"><strong>'+images+'</strong><span>IMAGES</span></div>'+
+    '<div class="jp-archive-stat"><strong>'+music+'</strong><span>MUSIC</span></div>'+
+    '<div class="jp-archive-stat"><strong>'+notes+'</strong><span>NOTES</span></div>'+
+   '</div>'+
+   '<div class="jp-fingerprint"><div class="jp-section-label"><span>COLLECTION FINGERPRINT</span><span>100% TOTAL</span></div>'+
+    '<div class="jp-fingerprint-bar" role="img" aria-label="Collection mix: '+percent(images)+' percent visual, '+percent(notes)+' percent text, '+percent(music)+' percent sound">'+bar+'</div>'+
+    '<div class="jp-fingerprint-legend">'+
+     '<span><i class="jp-legend-image"></i>VISUAL '+percent(images)+'%</span>'+
+     '<span><i class="jp-legend-note"></i>TEXT '+percent(notes)+'%</span>'+
+     '<span><i class="jp-legend-music"></i>SOUND '+percent(music)+'%</span>'+
+    '</div></div>'+
+   '<div class="jp-latest"><div class="jp-section-label"><span>LATEST ADDITION</span><span>'+(newest?archiveDate(newest.created_at):'—')+'</span></div>'+
+    '<div class="jp-latest-card">'+latestVisual+'<div class="jp-latest-copy"><span>'+esc(newestKind)+'</span><strong>'+esc(newestTitle)+'</strong></div></div></div>'+
+   '<div class="jp-chronology">'+
+    '<div><span>FIRST ENTRY</span><strong>'+(oldest?archiveDate(oldest.created_at):'—')+'</strong></div>'+
+    '<div><span>LAST UPDATED</span><strong>'+(lastUpdated?archiveDate(lastUpdated):'—')+'</strong></div>'+
+   '</div></section>';
+ }
  const headerMark=document.querySelector('.top .brand-mark');
  function syncHeaderLogo(image){
   if(!headerMark)return;
@@ -76,6 +131,7 @@
      '</div></div>'+
    (profile.bio?'<p class="jp-bio">'+esc(profile.bio)+'</p>':'')+
    (extraFacts?'<dl class="jp-facts">'+extraFacts+'</dl>':'')+
+   archiveMarkup()+
    '<div class="jp-links" aria-label="Social links">'+socials+'</div>';
  }
  function linksForEditor(){
@@ -236,6 +292,9 @@
   render();
  }
  loadProfile();
+ // Keep the profile overview in sync with the Feed's published-entry list.
+ window.addEventListener('cowcos:archive-updated',render);
+ window.addEventListener('load',render,{once:true});
  window.addEventListener('load',async()=>{
   try{
    await window.Clerk.load();
