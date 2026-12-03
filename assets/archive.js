@@ -1,4 +1,16 @@
 
+// Privacy-safe, in-memory browser diagnostics. Nothing is sent to a server.
+const clientFaults=[];
+Object.defineProperty(window,'COWCOS_DIAGNOSTICS',{value:clientFaults,configurable:false});
+const recordClientFault=(type,source,line,column)=>{
+ const item={type,source:String(source||'').split('?')[0].slice(-120),line:Number(line)||0,column:Number(column)||0,at:new Date().toISOString()};
+ clientFaults.push(item);
+ if(clientFaults.length>20)clientFaults.shift();
+ console.error('[Cowcos client fault]',item);
+};
+window.addEventListener('error',event=>recordClientFault('error',event.filename,event.lineno,event.colno));
+window.addEventListener('unhandledrejection',()=>recordClientFault('unhandledrejection','promise',0,0));
+
 const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj';
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
