@@ -903,94 +903,12 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
  .entry-viewer.music-view .viewer-audio-controls{margin-top:16.9px}
 }
 
-/* Entry editor — restrained archive typography, clearer hierarchy and tactile controls */
-dialog#editor{
- width:min(560px,calc(100% - 32px));
- max-height:min(90dvh,900px);
- border:1px solid #d9d7cf;
- border-radius:3px;
- background:#f8f7f3;
- color:#20201d;
- box-shadow:0 28px 90px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08);
-}
-dialog#editor::backdrop{background:rgba(9,10,10,.62);backdrop-filter:blur(5px)}
-#editor .modal{padding:clamp(22px,4.5vw,34px);font-family:var(--sans);font-size:14px;line-height:1.55}
-#editor .modalhead{align-items:flex-start;margin:0 0 27px;padding:0 0 19px;border-bottom:1px solid #dedcd4}
-#editor .modal-heading-copy{min-width:0}
-#editor .modal-kicker{display:block;margin:0 0 10px;color:#88867e;font:600 9px/1 var(--sans);letter-spacing:1.7px}
-#editor .modalhead h2{margin:0;color:#1d1d1a;font:400 clamp(26px,5vw,31px)/1.08 Georgia,"Times New Roman",serif;letter-spacing:-.65px}
-#editor .modal-subtitle{margin:7px 0 0;color:#77756e;font:400 11px/1.45 var(--sans);letter-spacing:.01em}
-#editor .close{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;margin:-3px -5px 0 12px;border:1px solid #d8d6ce;border-radius:50%;background:transparent;color:#55534d;font:400 20px/1 var(--sans);transition:background .18s,border-color .18s,transform .18s}
-#editor .close:hover{background:#eeede7;border-color:#aaa79e}
-#editor .close:active{transform:scale(.94)}
-#editor .field{margin:20px 0}
-#editor .field>span:first-child{display:block;margin:0 0 8px;color:#77756e;font:600 9px/1.2 var(--sans);letter-spacing:1.25px;text-transform:uppercase}
-#editor .field input:not([type=file]),#editor .field textarea,#editor .field select{
- box-sizing:border-box;width:100%;min-height:46px;padding:12px 13px;border:1px solid #dcdad2;border-radius:2px;
- background:#fff!important;color:#242420!important;font:400 14px/1.45 var(--sans);letter-spacing:0;outline:none;
- box-shadow:0 1px 1px rgba(30,30,25,.025);transition:border-color .18s,box-shadow .18s,background .18s;
-}
-#editor .field input:not([type=file]):hover,#editor .field textarea:hover,#editor .field select:hover{border-color:#bcb9af}
-#editor .field input:not([type=file]):focus,#editor .field textarea:focus,#editor .field select:focus{border-color:#77746b;box-shadow:0 0 0 3px rgba(45,44,38,.075);background:#fff!important}
-#editor .field input::placeholder,#editor .field textarea::placeholder{color:#aaa79f;opacity:1}
-#editor .field select{
- appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer;
- background-color:#fff!important;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%235b5a54' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
- background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:14px!important;
-}
-#editor .field select option{background:#f8f7f3;color:#20201d;font:400 14px var(--sans)}
-#editor .field textarea{min-height:112px;resize:vertical}
-#editor .field input[type=file]{display:block;width:100%;min-height:46px;padding:8px 10px;border:1px solid #dcdad2;border-radius:2px;background:#fff;color:#55534d;font:400 12px/1.5 var(--sans)}
-#editor .field input[type=file]::file-selector-button{margin-right:11px;padding:8px 12px;border:1px solid #c9c6bd;border-radius:2px;background:#f3f2ed;color:#242420;font:500 11px var(--sans)}
-#editor .hint{display:block;margin-top:7px;color:#88867e;font:400 10px/1.55 var(--sans);letter-spacing:.01em}
-#editor .metadata-options{display:grid;gap:11px;padding:13px 14px;border:1px solid #e0ded7;background:#f3f2ed}
-#editor .metadata-options label{display:flex;align-items:center;gap:9px;color:#55534d;font:400 12px/1.4 var(--sans)}
-#editor .metadata-options input{accent-color:#292923;width:15px;height:15px;margin:0}
-#editor .modalfoot{gap:14px;margin-top:28px;padding-top:18px;border-top:1px solid #dedcd4}
-#editor .modalfoot .hint{max-width:48%;margin:0;font-size:10px}
-#editor .primary{min-height:44px;padding:0 20px;border:1px solid #20201d;border-radius:2px;background:#20201d;color:#fff;font:500 11px/1 var(--sans);letter-spacing:.15px;transition:background .18s,border-color .18s,transform .18s}
-#editor .primary:hover{background:#44433d;border-color:#44433d;transform:translateY(-1px)}
-#editor .primary:active{transform:translateY(0)}
-#editor :is(input,textarea,select,button):focus-visible{outline:2px solid #77746b;outline-offset:2px}
-@media(max-width:650px){
- dialog#editor{width:calc(100% - 24px);max-height:calc(100dvh - 24px);margin:auto;border-radius:3px}
- #editor .modal{padding:21px 19px}
- #editor .modalhead{margin-bottom:21px;padding-bottom:16px}
- #editor .modalhead h2{font-size:27px}
- #editor .modal-subtitle{font-size:10px}
- #editor .field{margin:17px 0}
- #editor .field input:not([type=file]),#editor .field textarea,#editor .field select{min-height:45px;font-size:14px}
- #editor .field textarea{min-height:96px}
- #editor .modalfoot{margin-top:22px;padding-top:15px}
- #editor .modalfoot .hint{max-width:45%;font-size:9px}
- #editor .primary{min-height:43px;padding:0 16px}
-}
-@media(prefers-reduced-motion:reduce){#editor .close,#editor .field input,#editor .field textarea,#editor .field select,#editor .primary{transition:none}}
-/* Small confirmation popup — match the archive's quiet paper-and-ink language */
-#deleteConfirm{width:min(390px,calc(100% - 32px));border:1px solid #d9d7cf;border-radius:3px;background:#f8f7f3;box-shadow:0 24px 75px rgba(0,0,0,.22)}
-#deleteConfirm::backdrop{background:rgba(9,10,10,.58);backdrop-filter:blur(4px)}
-#deleteConfirm .delete-panel{padding:25px}
-#deleteConfirm .delete-heading{margin:0;color:#20201d;font:400 25px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.45px}
-#deleteConfirm .delete-copy{margin:10px 0 22px;color:#77756e;font:400 12px/1.6 var(--sans)}
-#deleteConfirm .delete-actions{display:flex;justify-content:flex-end;gap:9px;padding-top:15px;border-top:1px solid #dedcd4}
-#deleteConfirm .delete-actions button{min-height:39px;padding:0 14px;border:1px solid #d5d2c9;border-radius:2px;background:transparent;color:#44423c;font:500 11px var(--sans)}
-#deleteConfirm .delete-actions .delete-accept{border-color:#292923;background:#292923;color:#fff}
-#deleteConfirm .delete-actions .delete-accept:hover{background:#4a4942}
-@media(max-width:650px){#deleteConfirm .delete-panel{padding:21px}}
-
-
-/* Typography-only refinement: preserve every existing dimension and spacing. */
+/* Classic typography only — retain the original editor dimensions and spacing. */
 #editor, #editor * , #deleteConfirm, #deleteConfirm *{font-style:normal!important}
 #editor .modalhead h2{font-weight:600}
-#editor .modal-subtitle{font-weight:500}
-#editor .modal-kicker{font-weight:600}
-#editor .field>span:first-child{font-weight:600}
-#editor .field input:not([type=file]),
-#editor .field textarea,
-#editor .field select{font-weight:500}
-#editor .field input::placeholder,
-#editor .field textarea::placeholder{font-weight:400}
+#editor .field span{font-weight:600}
+#editor .field input,#editor .field textarea,#editor .field select{font-weight:500}
+#editor .field input::placeholder,#editor .field textarea::placeholder{font-weight:400}
 #editor .hint{font-weight:500}
 #editor .metadata-options label{font-weight:500}
 #editor .primary{font-weight:600}
@@ -1030,7 +948,7 @@ dialog#editor::backdrop{background:rgba(9,10,10,.62);backdrop-filter:blur(5px)}
 <p class="about-legal">All original content, design, and code comprising Jaye are the intellectual property of its creator. Unauthorized reproduction, distribution, or use is prohibited without prior written consent.</p>
 <p class="about-copy">© 2026 Cvechz. All rights reserved.</p>
 </div></dialog>
-<dialog id="editor" aria-labelledby="modalTitle"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><div class="modal-heading-copy"><span class="modal-kicker">ARCHIVE / ENTRY</span><h2 id="modalTitle">Add something</h2><p class="modal-subtitle">A place for something worth keeping</p></div><button type="button" class="close" id="closeModal" aria-label="Close">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Entry type</span><select id="kind"><option value="note">Note</option><option value="image">Image</option><option value="music">Music</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-describedby="imageUploadHint"><span class="hint" id="imageUploadHint">JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB</span></label><label class="field" id="audioField" hidden><span>Audio file</span><input id="audioFile" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/flac,audio/x-m4a"><span class="hint">MP3, M4A, AAC, OGG, WAV or FLAC · maximum 30 MB. Upload only audio you own or have permission to share.</span></label><label class="field" id="artistField" hidden><span>Artist name</span><input id="artistName" maxlength="100" placeholder="Enter artist name"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="field"><span>Optional details</span><div class="metadata-options"><label><input id="showDate" type="checkbox"> Show upload date</label><label><input id="showKind" type="checkbox"> Show image / audio / note label</label><label><input id="showWatermark" type="checkbox"> Show watermark</label></div></div><label class="field"><span>Watermark text</span><input id="watermark" maxlength="80" placeholder="Leave empty to show nothing"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
+<dialog id="editor" aria-labelledby="modalTitle"><form method="dialog" class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">Add something</h2><button type="button" class="close" id="closeModal" aria-label="Close">×</button></div><input type="hidden" id="entryId"><label class="field"><span>Type</span><select id="kind" style="background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 0;width:100%"><option value="note">Note</option><option value="image">Image</option><option value="music">Music</option></select></label><label class="field"><span>Title / caption</span><input id="title" maxlength="120" placeholder="A small detail…"></label><label class="field" id="bodyField"><span>Note</span><textarea id="body" placeholder="Write something worth keeping…"></textarea></label><label class="field" id="fileField" hidden><span>Image</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-describedby="imageUploadHint"><span class="hint" id="imageUploadHint">JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB</span></label><label class="field" id="audioField" hidden><span>Audio file</span><input id="audioFile" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/flac,audio/x-m4a"><span class="hint">MP3, M4A, AAC, OGG, WAV or FLAC · maximum 30 MB. Upload only audio you own or have permission to share.</span></label><label class="field" id="artistField" hidden><span>Artist name</span><input id="artistName" maxlength="100" placeholder="Enter artist name"></label><label class="field"><span>Tags · comma separated</span><input id="tags" placeholder="film, places, fragments"></label><div class="field"><span>Optional details</span><div class="metadata-options"><label><input id="showDate" type="checkbox"> Show upload date</label><label><input id="showKind" type="checkbox"> Show image / audio / note label</label><label><input id="showWatermark" type="checkbox"> Show watermark</label></div></div><label class="field"><span>Watermark text</span><input id="watermark" maxlength="80" placeholder="Leave empty to show nothing"></label><div class="modalfoot"><span class="hint">You can edit or remove this later.</span><button class="primary" type="submit">Save entry</button></div></form></dialog>
 <dialog id="entryViewer" class="entry-viewer" aria-labelledby="viewerType"><div class="viewer-inner"><div class="viewer-head"><span id="viewerType">ARCHIVE ENTRY</span><button type="button" class="close" id="closeViewer" aria-label="Close">×</button></div><div id="viewerContent"></div><div class="viewer-foot" id="viewerMeta"></div></div></dialog>
 <div id="persistentPlayer" class="persistent-player" role="region" aria-label="Music player" data-state="paused" hidden>
  <button type="button" class="player-orb" id="playerToggle" aria-label="Play"><span class="orb-skin" aria-hidden="true"></span><svg class="icon-play" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2.6v12.8c0 .7.8 1.1 1.4.7l9.2-6.4c.5-.35.5-1.05 0-1.4L6.4 1.9C5.8 1.5 5 1.9 5 2.6z"/></svg><svg class="icon-pause" viewBox="0 0 18 18" aria-hidden="true"><rect x="3.6" y="2.5" width="3.8" height="13" rx="1.2"/><rect x="10.6" y="2.5" width="3.8" height="13" rx="1.2"/></svg></button>
