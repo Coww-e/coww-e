@@ -948,6 +948,15 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
 .music-card-play{transform:translateY(-9px);border-color:#aaa79e;background:#ffffff66;box-shadow:inset 0 1px 0 #ffffffc9,0 1px 4px #17171414}
 .music-card-play:hover{background:#fff;border-color:#858279;box-shadow:inset 0 1px 0 #fff,0 2px 7px #17171420}
 
+
+/* Requested music controls and a restrained 10% editor spacing reduction */
+.music-card-play{border-top:0;border-bottom:0;border-left:1px solid #c9c6bc;border-right:1px solid #c9c6bc}
+#editor .modalhead{margin-bottom:20px}
+#editor .field{margin:16px 0}
+#editor .field span{margin-bottom:6px}
+#editor .field input,#editor .field textarea,#editor .field select{padding:10px 11px}
+#editor .field textarea{min-height:104px}
+#editor .modalfoot{margin-top:22px}
 </style>
 <link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co" crossorigin><link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://enhanced-reindeer-8887.clerk.accounts.dev" crossorigin>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
@@ -1148,7 +1157,7 @@ function render(){
   const content=e.kind==='image'
    ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" decoding="async" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'"></div>'
    :e.kind==='music'
-    ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Start '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Start</span></button></div>'
+    ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
   return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
  }).join(''):entriesLoaded?'<div class="empty">No entries yet.</div>':'';
@@ -1409,8 +1418,8 @@ function syncPlayback(){
    const mine=Boolean(id)&&item.dataset.entryId===id,button=item.querySelector('[data-play-entry]');
    item.querySelector('.music-entry')?.classList.toggle('is-playing',mine&&state==='playing');
    arm(item,mine);
-   label(button?.querySelector('.music-card-play-label'),mine&&busy?'Stop':'Start');
-   button?.setAttribute('aria-label',(mine&&busy?'Stop ':'Start ')+(titles.get(item.dataset.entryId)||'audio track'));
+   label(button?.querySelector('.music-card-play-label'),mine&&busy?'Playing':mine&&state==='idle'?'Stopped':'Play');
+   button?.setAttribute('aria-label',(mine&&busy?'Playing ':mine&&state==='idle'?'Stopped ':'Play ')+(titles.get(item.dataset.entryId)||'audio track'));
    button?.setAttribute('aria-pressed',mine&&busy?'true':'false');
   });
   activeArms=id?[...document.querySelectorAll('.item[data-entry-kind="music"] .music-tonearm')].filter(el=>el.closest('.item').dataset.entryId===id):[];
