@@ -38,7 +38,7 @@ check('No duplicate static HTML IDs', () => {
 check('Application element references exist in static or generated markup', () => {
   const app = read('assets/archive.js');
   const navigation = read('assets/jaye.js');
-  const markup = html + '\n' + navigation;
+  const markup = html + '\n' + app + '\n' + navigation;
   const ids = new Set([...markup.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]));
   const refs = [
     ...[...app.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map((match) => match[1]),
