@@ -968,5 +968,6 @@ body.manage-mode .itemtools{display:flex!important;opacity:1!important;transform
 #entryViewer.music-view .viewer-share{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 #entryViewer.music-view .viewer-share:hover{background:rgba(255,255,255,.2)}
 @media(max-width:380px){#entryViewer.music-view .viewer-share{width:26px;height:26px;flex-basis:26px}}
-.viewer-toast{position:absolute;left:50%;bottom:12px;transform:translate(-50%,8px);padding:7px 12px;border-radius:999px;background:rgba(20,20,20,.86);color:#fff;font:500 11px var(--sans);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+.viewer-toast{z-index:6;position:absolute;left:50%;bottom:12px;transform:translate(-50%,8px);padding:7px 12px;border-radius:999px;background:rgba(20,20,20,.86);color:#fff;font:500 11px var(--sans);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 .viewer-toast.show{opacity:1;transform:translate(-50%,0)}
+#entryViewer.music-view .viewer-toast{left:calc(50% + 40px);bottom:8px;padding:5px 10px;font-size:10px}

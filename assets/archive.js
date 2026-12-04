@@ -532,7 +532,7 @@ $('shareViewer').onclick=async()=>{
  btn.disabled=true;btn.classList.add('is-busy');
  try{
   const out=await CowcosCard.share(entry,{imageSrc:entry.image_path?imageUrl(entry.image_path):'',meta:$('viewerMeta').textContent,host:location.host});
-  if(out==='saved')viewerToast('Card saved to your device');
+  if(out==='saved')viewerToast('Card saved');
  }catch(err){viewerToast('Could not make the card')}
  finally{btn.disabled=false;btn.classList.remove('is-busy')}
 };
