@@ -75,11 +75,12 @@
   '<section class="jl-ending"><h2>That’s all you need to know.</h2><p class="jl-ending-line">The rest is yours to discover.</p><p>Take your time. Explore what catches your attention, return to what you like, and let the archive unfold naturally.</p><p class="jl-signature">Cowcos — a personal archive.</p></section>');
  const faq=(q,a)=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
  const SUPPORT_EMAIL='Telekinesisk8@gmail.com';
+ const support=page('jayeSupport','Policies &amp; Support','',
    '<section class="jq-faq"><div class="jq-faq-head"><span class="jq-panel-index">02 / QUICK HELP</span><h2 class="jv-label">Before you send</h2><p class="jq-faq-lead">A few quick answers that may save you a message.</p></div>'+
   faq('How do I view an image on its own?','Press and hold an image briefly to focus it. Tap outside the image to return to the archive.')+
   faq('Why is a track silent?','Playback begins when you press Play. Check your device volume and make sure the player is not muted.')+
-  faq('Something will not load.','Check your connection and refresh the page. If it keeps happening, include the entry title and what went wrong in your report.')+
-  faq('Can I submit something to the archive?','The archive is curated by Cowcos. Use the contact form to ask about a contribution.')+
+  faq('Something will not load.','Check your connection and refresh the page. If it keeps happening, include the entry title and what went wrong when contacting Cowcos.')+
+  faq('Can I submit something to the archive?','The archive is curated by Cowcos. Use the contact details in the Contact section to ask about a contribution.')+
   faq('Can I reuse content from the archive?','Please request permission from the relevant rights holder before reusing original content, visuals, or code.')+
   '</section>');
 
