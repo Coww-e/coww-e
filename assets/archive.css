@@ -816,19 +816,24 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
 }
 @media(prefers-reduced-motion:reduce){#entryViewer.music-view.is-playing #viewerType::before{animation:none}#entryViewer.music-view .viewer-ctl,#entryViewer.music-view .viewer-play{transition:none}}
 
-/* Note reader typography: preserve the original popup geometry. */
-#entryViewer.note-view .viewer-head{
- font-family:var(--sans);
- font-size:9px;
- font-weight:600;
- letter-spacing:1.35px;
- text-transform:uppercase;
+/* Platen Paper & Ink typography — note popup only; preserve all geometry and type sizes. */
+#entryViewer.note-view .viewer-head,
+#entryViewer.note-view .viewer-note-kicker,
+#entryViewer.note-view .viewer-note-date,
+#entryViewer.note-view .viewer-note-body,
+#entryViewer.note-view .viewer-note-end,
+#entryViewer.note-view .viewer-foot{
+ font-family:"Special Elite","Courier New",monospace!important;
+ font-weight:400;
  font-kerning:normal;
 }
+#entryViewer.note-view .viewer-head{
+ font-size:9px;
+ letter-spacing:1.35px;
+ text-transform:uppercase;
+}
 #entryViewer.note-view .viewer-note-kicker{
- font-family:var(--sans);
  font-size:8px;
- font-weight:600;
  letter-spacing:1.3px;
  text-transform:uppercase;
 }
@@ -837,28 +842,26 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
  letter-spacing:.45px;
 }
 #entryViewer.note-view .viewer-title{
- font-family:"Iowan Old Style","Baskerville","Palatino Linotype","Book Antiqua",Georgia,serif!important;
+ font-family:"Libre Baskerville",Georgia,serif!important;
  font-size:clamp(28px,5vw,36px)!important;
  font-weight:400!important;
- font-style:italic;
+ font-style:normal!important;
  line-height:1.12!important;
  letter-spacing:-.75px!important;
- font-kerning:normal; font-feature-settings:"kern" 1,"liga" 1;
+ font-kerning:normal;
+ font-feature-settings:"kern" 1,"liga" 1;
  text-wrap:balance;
 }
 #entryViewer.note-view .viewer-note-body{
- font-family:"Iowan Old Style","Baskerville","Palatino Linotype","Book Antiqua",Georgia,serif!important; font-size:15px!important;
- font-weight:400;
+ font-size:15px!important;
  line-height:1.78!important;
  letter-spacing:.005em;
- font-kerning:normal;
  font-feature-settings:"kern" 1,"liga" 1;
  text-wrap:pretty;
  max-width:66ch;
 }
 #entryViewer.note-view .viewer-note-end,
 #entryViewer.note-view .viewer-foot{
- font-family:var(--sans);
  font-variant-numeric:tabular-nums;
  letter-spacing:.65px;
 }
