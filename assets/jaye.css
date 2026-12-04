@@ -1251,3 +1251,12 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
  #jayeSupport .cowcos-license-meta b{font-size:8px}
  #jayeSupport .cowcos-license-foot{font-size:5.5px}
 }
+
+
+/* Licence artwork: render the actual Cowcos PNG document, not a CSS-built card. */
+#jayeSupport .cowcos-license-image{
+ display:block;width:100%;max-width:560px;height:auto;margin:22px 0 0;
+ border:0;border-radius:0;box-shadow:0 10px 30px rgba(15,17,20,.10);
+ background:#f4f3ef;
+}
+#jayeSupport .cowcos-license-caption{display:none!important}
