@@ -679,30 +679,6 @@ html.jv-lock{overflow:hidden}
  isolation:isolate;
  perspective:360px;
 }
-.jn-wordmark .jn-letter{
- display:inline-block;
- position:relative;
- transform-origin:50% 75%;
- text-shadow:0 1px 0 #bdbdbd,0 3px 0 #555,0 5px 13px rgba(255,255,255,.08);
- animation:jn-letter-impact .78s cubic-bezier(.16,.9,.22,1.12) both;
- animation-delay:calc(90ms + var(--letter-index)*48ms);
-}
-.jn-wordmark .jn-letter:nth-child(2n){font-weight:850}
-.jn-wordmark .jn-letter:nth-child(3n){text-shadow:1px 0 0 rgba(255,255,255,.4),0 3px 0 #555,0 5px 13px rgba(255,255,255,.08)}
-.jn-wordmark::after{
- content:"";
- position:absolute;
- top:-7px;
- bottom:-7px;
- left:-18%;
- width:19%;
- pointer-events:none;
- background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),rgba(255,255,255,.08),transparent);
- filter:blur(3px);
- opacity:0;
- transform:skewX(-20deg);
- animation:jn-wordmark-sheen .9s ease-out .48s both;
-}
 .jn-top .jn-x{margin-left:auto}
 .jn-signin-item{padding:5px 14px 8px}
 .jn-menu .jn-row.jn-signin-row{
@@ -727,23 +703,9 @@ html.jv-lock{overflow:hidden}
  letter-spacing:.2em;
 }
 .jn-signin-row:active{background:#222!important;border-color:#555}
-@keyframes jn-letter-impact{
- 0%{opacity:0;transform:translate3d(0,13px,-22px) rotateX(-65deg) scale(.72);filter:blur(5px)}
- 58%{opacity:1;transform:translate3d(0,-2px,7px) rotateX(9deg) scale(1.09);filter:blur(0)}
- 78%{transform:translate3d(0,1px,0) rotateX(-3deg) scale(.98)}
- 100%{opacity:1;transform:translate3d(0,0,0) rotateX(0) scale(1);filter:none}
-}
-@keyframes jn-wordmark-sheen{
- 0%{left:-18%;opacity:0}
- 20%{opacity:.8}
- 100%{left:112%;opacity:0}
-}
 @media(max-width:370px){
  .jn-brand.jn-wordmark{font-size:23px}
  .jn-signin-item{padding-left:12px;padding-right:12px}
-}
-@media(prefers-reduced-motion:reduce){
- .jn-wordmark .jn-letter,.jn-wordmark::after{animation:none!important;opacity:1;transform:none;filter:none}
 }
 
 /* Refine the Cowcos mark: substantial lettering with a living surface, not just an entrance. */
@@ -753,44 +715,6 @@ html.jv-lock{overflow:hidden}
  letter-spacing:-.085em;
  -webkit-text-stroke:.35px rgba(255,255,255,.35);
  text-shadow:0 1px 0 #d8d8d8,0 2px 0 #777,0 4px 0 #383838,0 8px 18px rgba(255,255,255,.10);
-}
-.jn-wordmark .jn-letter{
- font-weight:950;
- text-shadow:0 1px 0 #ededed,0 2px 0 #999,0 4px 0 #484848,0 7px 13px rgba(255,255,255,.12);
- animation:
-  jn-letter-impact .78s cubic-bezier(.16,.9,.22,1.12) both,
-  jn-letter-alive 4.8s ease-in-out infinite;
- animation-delay:calc(90ms + var(--letter-index)*48ms),calc(1.1s + var(--letter-index)*.16s);
-}
-.jn-wordmark .jn-letter:nth-child(2n){animation-duration:.78s,5.2s}
-.jn-wordmark .jn-letter:nth-child(3n){animation-duration:.78s,4.5s}
-.jn-wordmark::before{
- content:"";
- position:absolute;
- inset:-8px -5px;
- z-index:-1;
- pointer-events:none;
- background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.11),transparent 68%);
- opacity:.28;
- animation:jn-wordmark-aura 5s ease-in-out infinite;
-}
-.jn-wordmark::after{
- animation:jn-wordmark-sheen 3.8s cubic-bezier(.2,.7,.2,1) 1.4s infinite;
-}
-@keyframes jn-letter-alive{
- 0%,100%{transform:translateY(0) scaleY(1);filter:brightness(1);text-shadow:0 1px 0 #ededed,0 2px 0 #999,0 4px 0 #484848,0 7px 13px rgba(255,255,255,.12)}
- 46%{transform:translateY(-1.2px) scaleY(1.035);filter:brightness(1.16);text-shadow:0 1px 0 #fff,0 2px 0 #aaa,0 5px 0 #555,0 9px 17px rgba(255,255,255,.19)}
- 54%{transform:translateY(.4px) scaleY(.985);filter:brightness(.98)}
-}
-@keyframes jn-wordmark-aura{
- 0%,100%{opacity:.16;transform:scaleX(.88)}
- 50%{opacity:.52;transform:scaleX(1.08)}
-}
-@media(hover:hover){
- .jn-brand.jn-wordmark:hover .jn-letter{
-  animation-duration:.78s,1.15s;
-  text-shadow:0 1px 0 #fff,0 2px 0 #cfcfcf,0 5px 0 #666,0 10px 22px rgba(255,255,255,.24);
- }
 }
 .jn-label-stack{gap:8px}
 .jn-sublabel{
@@ -806,8 +730,7 @@ html.jv-lock{overflow:hidden}
 }
 @media(max-width:370px){.jn-brand.jn-wordmark{font-size:26px}}
 @media(prefers-reduced-motion:reduce){
- .jn-wordmark .jn-letter{animation:none!important}
- .jn-wordmark::before,.jn-wordmark::after{animation:none!important}
+  .jn-wordmark::before,.jn-wordmark::after{animation:none!important}
 }
 
 
@@ -815,17 +738,13 @@ html.jv-lock{overflow:hidden}
 button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8px 9px 8px 0;margin:0;background:transparent;color:#f5f5f5;cursor:pointer;text-align:left;overflow:visible}
 .jn-wordmark::after{display:none!important;animation:none!important}
 .jn-wordmark .jn-wordmark-text{display:inline-block;font:inherit;font-weight:950;letter-spacing:-.085em;transition:letter-spacing .28s ease,transform .28s cubic-bezier(.2,.85,.2,1),color .28s ease}
-.jn-wordmark .jn-sigil{display:inline-grid;place-items:center;width:27px;height:27px;margin-left:11px;border:1px solid #777;border-radius:50%;color:#f4f4f4;font-size:17px;line-height:1;font-weight:500;letter-spacing:0;transform:rotate(0) scale(1);transition:transform .42s cubic-bezier(.2,.9,.2,1),background .28s,border-color .28s,box-shadow .28s}
 .jn-wordmark .jn-brand-state{position:absolute;left:1px;top:calc(100% - 3px);color:#777;font-size:7px;font-weight:700;letter-spacing:.2em;line-height:1;white-space:nowrap;transition:color .25s,letter-spacing .25s}
 .jn-wordmark.is-active .jn-wordmark-text{letter-spacing:.015em;transform:translateY(-1px);color:#fff}
-.jn-wordmark.is-active .jn-sigil{transform:rotate(135deg) scale(1.13);background:#eee;color:#080808;border-color:#eee;box-shadow:0 0 0 4px rgba(255,255,255,.07),0 0 20px rgba(255,255,255,.16)}
 .jn-wordmark.is-active .jn-brand-state{color:#f1f1f1;letter-spacing:.26em}
 .jn-wordmark.is-playing .jn-wordmark-text{animation:jn-cowcos-react .62s cubic-bezier(.16,.9,.22,1)}
-.jn-wordmark.is-playing .jn-sigil{animation:jn-sigil-react .62s cubic-bezier(.16,.9,.22,1)}
 @keyframes jn-cowcos-react{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-4px) scale(1.055);letter-spacing:.02em}68%{transform:translateY(1px) scale(.985)}100%{transform:translateY(0) scale(1)}}
-@keyframes jn-sigil-react{0%{rotate:0deg}55%{rotate:210deg;scale:1.18}100%{rotate:135deg;scale:1.13}}
 .jn-wordmark:focus-visible{outline:1px solid #aaa;outline-offset:5px;border-radius:2px}
-@media(prefers-reduced-motion:reduce){.jn-wordmark .jn-wordmark-text,.jn-wordmark .jn-sigil{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){.jn-wordmark .jn-wordmark-text,}
 
 
 /* Cowcos: quiet continuous presence. No tap, hover, or entrance effect. */
@@ -838,20 +757,9 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  display:inline-block;color:#f5f5f5;font:900 28px/1 var(--sans);
  letter-spacing:-.085em;text-shadow:none;transform:none;animation:none!important;
 }
-.jn-wordmark .jn-sigil{
- display:inline-grid;place-items:center;width:23px;height:23px;margin-left:11px;
- border:1px solid #777;border-radius:50%;color:#f4f4f4;
- font:500 14px/1 var(--sans);animation:cowcos-presence 4.2s ease-in-out infinite;
- transform-origin:center;will-change:transform,opacity,border-color;
-}
 .jn-wordmark::before,.jn-wordmark::after{content:none!important;display:none!important;animation:none!important}
-.jn-wordmark .jn-letter{animation:none!important;transform:none!important;filter:none!important}
-@keyframes cowcos-presence{
- 0%,100%{transform:scale(1);opacity:.82;border-color:#666}
- 50%{transform:scale(1.045);opacity:1;border-color:#aaa}
-}
 @media(max-width:370px){.jn-wordmark .jn-wordmark-text{font-size:26px}}
-@media(prefers-reduced-motion:reduce){.jn-wordmark .jn-sigil{animation:none!important;opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){}
 
 
 /* Cowcos drawer wordmark: size, static colour, a one-time entrance and the C swap.
