@@ -45,7 +45,7 @@
 
  const page=(id,where,title,body)=>{
   const el=document.createElement('section');el.id=id;el.className='jv';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-labelledby',id+'Title');el.tabIndex=-1;
-  el.innerHTML='<div class="jv-bar"><button type="button" class="jv-btn" data-close aria-label="Back">'+ICONS.back+'</button><span class="jv-where" aria-hidden="true">'+where+'</span><button type="button" class="jv-btn" data-menu aria-label="Open navigation">'+ICONS.menu+'</button></div><div class="jv-body"><h1 class="jv-title'+(title?'':' is-hidden')+'" id="'+id+'Title">'+(title||where)+'</h1>'+body+'<p class="jv-foot">'+copyright+'</p></div>';
+  el.innerHTML='<div class="jv-bar"><button type="button" class="jv-btn" data-close aria-label="Back">'+ICONS.back+'</button><span class="jv-where" aria-hidden="true">'+where+'</span><button type="button" class="jv-btn" data-menu aria-label="Open navigation">'+ICONS.menu+'</button></div><div class="jv-body"><h1 class="jv-title'+(title?'':' is-hidden')+'" id="'+id+'Title">'+(title||where)+'</h1>'+body+'<p class="jv-foot">'+copyright+'<button type="button" class="jv-legal-link" data-go="legal">Legal &amp; Policies</button></p></div>';
   document.body.append(el);return el;
  };
 
@@ -89,8 +89,42 @@
   faq('Can I reuse content from the archive?','Please ask the creator for permission before reusing original content, visuals, or code.')+
   '</section>');
 
+ const legal=page('jayeLegal','Legal &amp; Policies','Legal &amp; Policies',
+  '<div class="jlegal-intro"><p class="jlegal-kicker">COWCOS / SITE INFORMATION</p><p>This page explains the terms for using Cowcos, how the archive is currently operated, and how its original material may be used.</p><p class="jlegal-updated">EFFECTIVE 4 DECEMBER 2026 · LAST REVIEWED 4 DECEMBER 2026</p></div>'+
+  '<nav class="jlegal-index" aria-label="Legal sections"><a href="#jlegal-privacy">01 Privacy</a><a href="#jlegal-terms">02 Terms</a><a href="#jlegal-rights">03 Copyright</a><a href="#jlegal-license">04 License</a><a href="#jlegal-contact">05 Contact</a></nav>'+
+  '<section class="jlegal-section" id="jlegal-privacy"><span class="jlegal-number">01 / PRIVACY</span><h2>Privacy Policy</h2>'+
+   '<h3>Information and services</h3><p>Cowcos is a curated archive of images, music and notes. The live site uses Supabase for archive records and media storage, Clerk for sign-in and access authentication, and Vercel Analytics and Speed Insights for site usage and performance measurement. The site also loads certain resources from third-party services, including Google Fonts and jsDelivr.</p>'+
+   '<h3>Archive content and public media</h3><p>Published archive entries and their media are retrieved from the site’s Supabase project. The current media implementation uses the <code>archive-media</code> bucket and public media URLs. Material published in the archive should therefore be treated as public: it may be viewed through the site or accessed through a direct media URL. Do not upload private or confidential material.</p>'+
+   '<h3>Sign-in and owner access</h3><p>Clerk provides the sign-in experience. When an owner is signed in, the site uses the available sign-in session to make authorised requests to Supabase. Account authentication is handled by Clerk; access to owner functions is separately checked by the archive. Information processed by Clerk is subject to Clerk’s own privacy terms.</p>'+
+   '<h3>Profile information</h3><p>The archive owner may publish profile details such as a display name, biography, language, profile image and social links. Information displayed on the public profile is visible to visitors. The owner controls which optional profile details are published.</p>'+
+   '<h3>Usage and technical information</h3><p>Vercel Analytics and Speed Insights are enabled in the site. These services may process technical, usage and performance information to provide their reports. Requests to external services such as Clerk, Google Fonts and jsDelivr may also expose standard connection information, including an IP address and browser details, to those providers. Their own privacy policies and settings govern their processing.</p>'+
+   '<h3>Messages and contact</h3><p>The current Queries &amp; Support page prepares a message in the visitor’s email application. The site does not currently provide an internal support inbox or submit that message automatically. Information is sent to the contact address only if the visitor chooses to send the email.</p>'+
+   '<h3>Retention, security and choices</h3><p>Information is handled by the services described above under their respective terms and retention practices. Retention may vary by service and configuration. You can choose not to sign in, avoid submitting personal information, and use your browser controls to manage site data. No internet service can guarantee absolute security or the removal of copies held in provider backups, browser caches or third-party systems.</p>'+
+   '<p>If you have a privacy question or request, use the contact details in the Support section below. Please do not send passwords, authentication codes or other sensitive information by email.</p></section>'+
+  '<section class="jlegal-section" id="jlegal-terms"><span class="jlegal-number">02 / TERMS</span><h2>Terms of Use</h2>'+
+   '<h3>Using the archive</h3><p>You may browse the publicly available archive for personal, lawful use. Some management features are restricted to accounts explicitly approved by the archive owner. Signing in by itself does not grant permission to add, edit, publish or remove entries.</p>'+
+   '<h3>Acceptable use</h3><p>You must not attempt to access restricted areas or data, interfere with the site or its services, bypass access controls, disrupt other visitors, or use the archive for unlawful activity. Do not scrape, bulk-download or systematically reproduce the collection without written permission.</p>'+
+   '<h3>Availability and changes</h3><p>The archive is provided as available. Content, features and access may change, be paused or be removed. The owner does not promise uninterrupted availability, permanent preservation of an entry, or compatibility with every device or browser.</p>'+
+   '<h3>Third-party services</h3><p>Sign-in, hosting, storage, analytics and externally loaded resources may depend on third-party providers. Their services are subject to their own terms. Cowcos does not control their independent services or policies.</p>'+
+   '<h3>Responsibility</h3><p>You are responsible for how you use material obtained from the site and for respecting applicable laws and the rights of others. Nothing on this page grants rights that are not expressly granted in the License section.</p></section>'+
+  '<section class="jlegal-section" id="jlegal-rights"><span class="jlegal-number">03 / CONTENT RIGHTS</span><h2>Content &amp; Copyright</h2>'+
+   '<p>Unless a page or item says otherwise, original Cowcos branding, interface design, written material, visual compositions and original code are reserved to their respective creator or rights holder. © 2026 Cvechz. All rights reserved.</p>'+
+   '<p>Some entries may contain music, images, names or other material owned by third parties. Displaying an item in the archive does not mean Cowcos owns it or grants visitors permission to reuse it. Rights in third-party material remain with their respective owners.</p>'+
+   '<h3>Permission and reuse</h3><p>Do not copy, republish, distribute, modify, sell or use original archive material or branding in another project without permission from the relevant rights holder, unless an applicable law or an express licence allows it. For permission, identify the specific item and intended use when contacting the creator.</p>'+
+   '<h3>Copyright concerns</h3><p>If you believe material in the archive infringes your rights, contact the address below. Include the exact page or media URL, identify the work and explain your relationship to the rights holder. The owner may review, restrict or remove material while a claim is assessed.</p></section>'+
+  '<section class="jlegal-section" id="jlegal-license"><span class="jlegal-number">04 / LICENSE</span><h2>Code &amp; Software License</h2>'+
+   '<p><strong>No open-source licence is granted for the original Cowcos website.</strong> Unless a file or component carries a separate licence notice, the original source code, interface, design system, branding and original creative assets are proprietary and all rights are reserved.</p>'+
+   '<p>You may view the site in a browser for its intended purpose. You may not copy, modify, redistribute, sublicense, publish, sell or create derivative works from the original code or assets without prior written permission from the relevant rights holder.</p>'+
+   '<p>Third-party libraries, fonts and services remain subject to their own licences and terms. Their inclusion does not place the original Cowcos code or creative work under those licences. Where a separate third-party licence applies, that licence governs the relevant component.</p>'+
+   '<p>This statement is not a claim of ownership over third-party material and does not limit rights that cannot lawfully be restricted.</p></section>'+
+  '<section class="jlegal-section" id="jlegal-contact"><span class="jlegal-number">05 / CONTACT</span><h2>Support &amp; Contact</h2>'+
+   '<p>For access requests, technical issues, privacy questions, permission requests or copyright concerns, use Queries &amp; Support in the site navigation. Its current report action opens an email draft; the message is sent only if you choose to send it from your email application.</p>'+
+   '<a class="jlegal-contact-link" href="mailto:Telekinesisk8@gmail.com">Telekinesisk8@gmail.com</a>'+
+   '<p class="jlegal-note">Please include enough context to identify the relevant page or entry. Do not include passwords, one-time codes or unnecessary sensitive personal information.</p></section>'+
+  '<p class="jlegal-disclaimer">This page describes the site’s current implementation and is general site information, not legal advice. Review it whenever the site’s services or data practices change.</p>');
+
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
- const dialogs={menu,profile},pages={studio,learn,support};
+ const dialogs={menu,profile},pages={studio,learn,support,legal};
  const known=name=>name in dialogs||name in pages;
  const menuButton=byId('menuBtn');
  let stack=[],whenBack=null,returnTo=null;
@@ -188,9 +222,10 @@
   text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
   new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
  })();
- [menu,profile,studio,learn,support].forEach(el=>el.addEventListener('click',ev=>{
+ [menu,profile,studio,learn,support,legal].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
+  else if(ev.target.closest('[data-go="legal"]'))go('legal');
  }));
  menuButton.addEventListener('click',()=>go('menu'));
  menu.addEventListener('click',ev=>{
