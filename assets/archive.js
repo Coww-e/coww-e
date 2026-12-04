@@ -166,7 +166,8 @@ function render(){
    :e.kind==='music'
     ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
-  return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
+  const shareBtn=e.kind==='image'&&e.card_style==='share'?'<button class="image-share" type="button" data-share-entry="'+safe(e.id)+'" aria-label="Share as a card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>':'';
+  return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+shareBtn+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
  }).join(''):entriesLoaded?'<div class="empty">No entries yet.</div>':'';
  if(html===shownHtml){applyImageFocus();return}
  shownHtml=html;
@@ -187,8 +188,8 @@ function render(){
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,video,.music-artwork,.archive-frame'))ev.preventDefault()});
 document.addEventListener('dragstart',ev=>{if(ev.target.closest('img,.music-artwork'))ev.preventDefault()});
 let saving=false,draftId='';
-function modal(e){if(saving){alert('Still saving the previous entry. Please wait a moment.');return}draftId=e?.id||crypto.randomUUID();$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('artistName').value=e?.artist_name||'';$('cardStyle').value=e?.card_style||'glass';$('showDate').checked=Boolean(e?.show_date);$('showKind').checked=Boolean(e?.show_kind);$('showWatermark').checked=Boolean(e?.show_watermark);$('watermark').value=e?.watermark||'';$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';$('audioFile').value='';toggleKind();$('editor').showModal()}
-function toggleKind(){const kind=$('kind').value,music=kind==='music';$('cardStyleField').hidden=!music;$('fileField').hidden=kind!=='image'&&!music;$('fileField').querySelector('span').textContent=music?'Cover artwork (optional)':'Image';$('imageUploadHint').textContent=music?'Optional · JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB':'JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB';$('audioField').hidden=!music;$('artistField').hidden=!music;$('bodyField').hidden=kind!=='note'}
+function modal(e){if(saving){alert('Still saving the previous entry. Please wait a moment.');return}draftId=e?.id||crypto.randomUUID();$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('artistName').value=e?.artist_name||'';$('cardStyle').value=e?.card_style||'glass';$('showDate').checked=Boolean(e?.show_date);$('showKind').checked=Boolean(e?.show_kind);$('showWatermark').checked=Boolean(e?.show_watermark);$('allowShare').checked=e?.kind==='image'&&e?.card_style==='share';$('watermark').value=e?.watermark||'';$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';$('audioFile').value='';toggleKind();$('editor').showModal()}
+function toggleKind(){const kind=$('kind').value,music=kind==='music';$('cardStyleField').hidden=!music;$('fileField').hidden=kind!=='image'&&!music;$('fileField').querySelector('span').textContent=music?'Cover artwork (optional)':'Image';$('imageUploadHint').textContent=music?'Optional · JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB':'JPEG, PNG, WebP, GIF or AVIF · maximum 10 MB';$('audioField').hidden=!music;$('artistField').hidden=!music;$('bodyField').hidden=kind!=='note';$('shareOption').hidden=kind!=='image'}
 let authCheck=0;
 async function checkOwner(user){
  const check=++authCheck;
@@ -379,6 +380,8 @@ async function deleteEntry(id){
 $('grid').addEventListener('pointerdown',ev=>{const play=ev.target.closest('[data-play-entry]');if(play)warmTrack(entries.find(x=>x.id===play.dataset.playEntry))},{passive:true});
 $('grid').onclick=async ev=>{
  if(ev.target.closest('[data-focus-image]'))return;
+ const shareBtn=ev.target.closest('[data-share-entry]');
+ if(shareBtn){const entry=entries.find(x=>x.id===shareBtn.dataset.shareEntry);if(entry)shareCard(entry,shareBtn,false);return}
  const play=ev.target.closest('[data-play-entry]');
  if(play){const entry=entries.find(x=>x.id===play.dataset.playEntry);if(entry)toggleAudio(entry);return}
  const open=ev.target.closest('[data-open-entry]');
@@ -512,6 +515,7 @@ function openEntryViewer(entry){
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
  if(entry.kind==='music'&&entry.image_path)$('entryViewer').style.setProperty('--viewer-art','url("'+imageUrl(entry.image_path).replace(/["\\\r\n]/g,'')+'")');else $('entryViewer').style.removeProperty('--viewer-art');
  $('viewerType').textContent=entry.kind==='music'?'MUSIC':'NOTES';
+ $('shareVideo').hidden=!(entry.kind==='music'&&entry.audio_path&&window.CowcosCard&&CowcosCard.videoSupported());
  $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-art">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="Cover artwork for '+safe(entry.title||'Untitled track')+'">':'<span aria-hidden="true">♪</span>')+'</div><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'<div class="viewer-audio-controls"><input id="viewerProgress" class="viewer-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><div class="viewer-time"><span id="viewerElapsed">0:00</span><span id="viewerDuration">0:00</span></div><div class="viewer-transport"><button class="viewer-ctl viewer-repeat" type="button" id="viewerRepeat" aria-pressed="false" aria-label="Repeat this track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button><button class="viewer-ctl viewer-prev" type="button" id="viewerPrev" aria-label="Previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false" aria-label="Play" data-state="paused"><svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><button class="viewer-ctl viewer-next" type="button" id="viewerNext" aria-label="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5l10 7-10 7z"/></svg></button></div></div></div></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[wordCount(entry.body)]:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
  if(!$('entryViewer').open)$('entryViewer').showModal();
@@ -526,20 +530,27 @@ function openEntryViewer(entry){
   syncPlayback();
  }
 }
-$('shareViewer').onclick=async()=>{
- const btn=$('shareViewer'),entry=entries.find(e=>e.id===$('entryViewer').dataset.entryId);
- if(!entry||btn.disabled||!window.CowcosCard)return;
+// Makes the card image (or, for music, the story video) and hands it to the share sheet.
+async function shareCard(entry,btn,video){
+ if(!window.CowcosCard||btn.disabled)return;
+ const dateText=entry.show_date?date(entry.created_at):'',tagText=(entry.tags||[]).join(' / ');
+ const meta=entry.kind==='image'?[tagText,dateText].filter(Boolean).join('  ·  '):$('viewerMeta').textContent;
+ const options={imageSrc:entry.image_path?imageUrl(entry.image_path):'',meta,audioSrc:video?audioUrl(entry.audio_path):'',onProgress:video?(t,all)=>viewerToast('Making video '+Math.ceil(t)+'/'+all+'s',true):null};
  btn.disabled=true;btn.classList.add('is-busy');
+ if(video&&!persistentAudio.paused)persistentAudio.pause();
  try{
-  const out=await CowcosCard.share(entry,{imageSrc:entry.image_path?imageUrl(entry.image_path):'',meta:$('viewerMeta').textContent,host:location.host});
-  if(out==='saved')viewerToast('Card saved');
- }catch(err){viewerToast('Could not make the card')}
+  const out=video?await CowcosCard.shareVideo(entry,options):await CowcosCard.share(entry,options);
+  if(out==='saved')viewerToast(video?'Video saved':'Card saved');else if(video)viewerToast('Video ready');
+ }catch(err){console.error(err);viewerToast(video?'Could not make the video':'Could not make the card')}
  finally{btn.disabled=false;btn.classList.remove('is-busy')}
-};
-function viewerToast(text){
+}
+const viewerEntry=()=>entries.find(e=>e.id===$('entryViewer').dataset.entryId);
+$('shareViewer').onclick=()=>{const entry=viewerEntry();if(entry)shareCard(entry,$('shareViewer'),false)};
+$('shareVideo').onclick=()=>{const entry=viewerEntry();if(entry)shareCard(entry,$('shareVideo'),true)};
+function viewerToast(text,sticky){
  let t=$('viewerToast');
  if(!t){t=document.createElement('div');t.id='viewerToast';t.className='viewer-toast';t.setAttribute('role','status');$('entryViewer').appendChild(t)}
- t.textContent=text;t.classList.add('show');clearTimeout(viewerToast.t);viewerToast.t=setTimeout(()=>t.classList.remove('show'),2200);
+ t.textContent=text;t.classList.add('show');clearTimeout(viewerToast.t);viewerToast.t=setTimeout(()=>t.classList.remove('show'),sticky?1200:2200);
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
@@ -605,7 +616,7 @@ $('entryForm').onsubmit=async ev=>{
  // Read the whole form before the first wait, so later changes to it cannot leak into this save.
  const editing=Boolean($('entryId').value),id=$('entryId').value||draftId,old=entries.find(e=>e.id===id),kind=$('kind').value;
  const selectedFile=(kind==='image'||kind==='music')?$('file').files[0]:null,selectedAudio=kind==='music'?$('audioFile').files[0]:null;
- const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:null,audio_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),artist_name:kind==='music'?$('artistName').value.trim():null,card_style:kind==='music'?$('cardStyle').value:'glass',show_date:$('showDate').checked,show_kind:$('showKind').checked,show_watermark:$('showWatermark').checked,watermark:$('watermark').value.trim(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
+ const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:null,audio_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),artist_name:kind==='music'?$('artistName').value.trim():null,card_style:kind==='music'?$('cardStyle').value:(kind==='image'&&$('allowShare').checked?'share':'glass'),show_date:$('showDate').checked,show_kind:$('showKind').checked,show_watermark:$('showWatermark').checked,watermark:$('watermark').value.trim(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
  if(kind==='image'&&!selectedFile&&!old?.image_path){alert('Choose an image first.');return}
  if(kind==='music'&&!selectedAudio&&!old?.audio_path){alert('Choose an audio file first.');return}
  const uploaded=[];

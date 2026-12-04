@@ -108,24 +108,28 @@
   ctx.fillText(glyph,x+s/2,y+s/2);ctx.textBaseline='alphabetic';
  }
 
- function drawMusic(ctx,entry,art,meta,family){
+ function drawMusic(ctx,entry,art,meta,family,player){
   // A compact card: the panel is sized to its content and centred above the wordmark.
+  // With player=true, room is kept for a progress bar that the video version animates.
   const pw=800,px=(W-pw)/2,pad=48,s=pw-pad*2,ax=px+pad;
   ctx.font='800 62px '+family;
   const title=wrap(ctx,entry.title||'Untitled track',s,2);
   const lead=118,titleBase=lead+s+88,titleEnd=titleBase+(title.length-1)*74;
-  const artistBase=entry.artist_name?titleEnd+58:titleEnd,metaBase=meta?artistBase+66:artistBase;
+  const artistBase=entry.artist_name?titleEnd+58:titleEnd;
+  const barLine=player?artistBase+62:0,lastBase=player?barLine+56:artistBase;
+  const metaBase=meta?lastBase+66:lastBase;
   const ph=metaBase+52,py=Math.round(150+(1560-ph)/2);
   glassPanel(ctx,px,py,pw,ph,56);
   label(ctx,'MUSIC',ax,py+84,family);
   const ay=py+lead;
   if(art){ctx.save();roundRect(ctx,ax,ay,s,s,40);ctx.clip();drawCover(ctx,art,ax,ay,s,s);ctx.restore();roundRect(ctx,ax,ay,s,s,40);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke()}
-  else placeholder(ctx,ax,ay,s,40,'♪',family);
+  else placeholder(ctx,ax,ay,s,40,'\u266a',family);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
   ctx.fillStyle='#fff';ctx.font='800 62px '+family;
   drawLines(ctx,title,ax,py+titleBase,74);
   if(entry.artist_name){ctx.fillStyle='rgba(255,255,255,.78)';ctx.font='500 38px '+family;ctx.fillText(wrap(ctx,entry.artist_name,s,1)[0],ax,py+artistBase)}
   if(meta){ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='500 28px '+family;ctx.fillText(wrap(ctx,meta,s,1)[0],ax,py+metaBase)}
+  return {ax,s,barY:py+barLine,timeY:py+barLine+50,eqRight:px+pw-pad,eqY:py+84};
  }
 
  function drawNote(ctx,entry,meta,family){
@@ -165,18 +169,23 @@
   }catch(e){}
  }
 
- // entry: the archive row. options: {imageSrc, meta}. Resolves with a PNG Blob.
- async function make(entry,options){
-  const o=options||{};
+ async function renderBase(entry,o,player){
   const family=(getComputedStyle(document.body).fontFamily||'sans-serif');
   const [img]=await Promise.all([loadImage(o.imageSrc),fontsReady(family)]);
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d');
   backdrop(ctx,img);
-  if(entry.kind==='music')drawMusic(ctx,entry,img,o.meta,family);
+  let geom=null;
+  if(entry.kind==='music')geom=drawMusic(ctx,entry,img,o.meta,family,player);
   else if(entry.kind==='note')drawNote(ctx,entry,o.meta,family);
   else drawPicture(ctx,entry,img,o.meta,family);
   footer(ctx,family);
+  return {canvas,geom,family};
+ }
+
+ // entry: the archive row. options: {imageSrc, meta}. Resolves with a PNG Blob.
+ async function make(entry,options){
+  const {canvas}=await renderBase(entry,options||{},false);
   const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
   if(!blob)throw new Error('The card could not be created.');
   return blob;
@@ -200,5 +209,104 @@
   return 'saved';
  }
 
- window.CowcosCard={make,share};
+ // ---- Story video: the music card with a moving progress bar and equaliser, plus 20-25 seconds of the song. ----
+ const VW=720,VH=1280;
+ // MP4 only when it is real H.264 (plain 'video/mp4' can mean VP9, which Instagram rejects); WebM is the fallback.
+ const MIME=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ const pickMime=()=>(window.MediaRecorder&&MediaRecorder.isTypeSupported)?MIME.find(m=>MediaRecorder.isTypeSupported(m)):'';
+ const clock=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+ const once=(target,ok,fail,ms)=>new Promise((resolve,reject)=>{
+  const done=fn=>v=>{clearTimeout(timer);target.removeEventListener(ok,good);target.removeEventListener(fail,bad);fn(v)};
+  const good=done(resolve),bad=done(()=>reject(new Error('The audio could not be loaded.')));
+  const timer=setTimeout(()=>done(()=>reject(new Error('The audio took too long to load.')))(),ms);
+  target.addEventListener(ok,good);target.addEventListener(fail,bad);
+ });
+ // Starts about a third of the way in (past slow intros), and never so late that the clip runs out.
+ const pickStart=(duration,seconds)=>duration<=seconds+1?0:Math.floor(Math.min(duration*.3,duration-seconds-1));
+
+ async function makeVideo(entry,options){
+  const o=options||{},seconds=Math.min(25,Math.max(20,o.seconds||22));
+  const mime=pickMime();
+  if(!mime)throw new Error('This browser cannot record video.');
+  if(!o.audioSrc)throw new Error('This track has no audio file.');
+  const base=await renderBase(entry,o,true);
+  const audio=new Audio();audio.crossOrigin='anonymous';audio.preload='auto';audio.src=o.audioSrc;
+  await once(audio,'loadedmetadata','error',15000);
+  const duration=Number.isFinite(audio.duration)?audio.duration:0,start=pickStart(duration,seconds);
+  if(start>0){audio.currentTime=start;await once(audio,'seeked','error',15000)}
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  const source=ac.createMediaElementSource(audio),gain=ac.createGain(),analyser=ac.createAnalyser(),sink=ac.createMediaStreamDestination();
+  analyser.fftSize=64;gain.gain.value=0;
+  // Routed to the recorder only, so nothing plays out loud while the card is made.
+  source.connect(gain);gain.connect(analyser);analyser.connect(sink);
+  const canvas=document.createElement('canvas');canvas.width=VW;canvas.height=VH;
+  const ctx=canvas.getContext('2d'),k=VW/W,g=base.geom,bins=new Uint8Array(analyser.frequencyBinCount);
+  const stream=new MediaStream([...canvas.captureStream(30).getVideoTracks(),...sink.stream.getAudioTracks()]);
+  const chunks=[],recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000});
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const stopped=new Promise(res=>{recorder.onstop=res});
+  let peak=0;
+  const frame=elapsed=>{
+   ctx.setTransform(k,0,0,k,0,0);
+   ctx.drawImage(base.canvas,0,0);
+   analyser.getByteFrequencyData(bins);
+   // Equaliser, top right of the panel.
+   for(let i=0;i<4;i++){
+    const v=bins[[1,3,6,10][i]];peak=Math.max(peak,v);const level=v/255;
+    const h=8+level*38;
+    roundRect(ctx,g.eqRight-(4-i)*16+4,g.eqY+8-h,8,h,4);ctx.fillStyle='rgba(255,255,255,.88)';ctx.fill();
+   }
+   // Progress through the whole song, like a real player.
+   const total=duration||seconds,at=start+elapsed,p=Math.min(1,at/total);
+   roundRect(ctx,g.ax,g.barY-4,g.s,8,4);ctx.fillStyle='rgba(255,255,255,.28)';ctx.fill();
+   if(p>0){roundRect(ctx,g.ax,g.barY-4,Math.max(8,g.s*p),8,4);ctx.fillStyle='#fff';ctx.fill()}
+   ctx.beginPath();ctx.arc(g.ax+g.s*p,g.barY,11,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+   ctx.font='500 26px '+base.family;ctx.fillStyle='rgba(255,255,255,.62)';ctx.textBaseline='alphabetic';
+   ctx.textAlign='left';ctx.fillText(clock(at),g.ax,g.timeY);
+   ctx.textAlign='right';ctx.fillText(clock(total),g.ax+g.s,g.timeY);
+  };
+  const cleanup=()=>{try{audio.pause()}catch(e){}stream.getTracks().forEach(t=>t.stop());ac.close().catch(()=>{})};
+  try{
+   if(ac.state==='suspended')await ac.resume();
+   frame(0);
+   recorder.start(250);
+   await audio.play();
+   const t0=performance.now();
+   gain.gain.setValueAtTime(0,ac.currentTime);gain.gain.linearRampToValueAtTime(1,ac.currentTime+.5);
+   await new Promise(done=>{
+    const tick=()=>{
+     const elapsed=(performance.now()-t0)/1000;
+     if(elapsed>=seconds){done();return}
+     if(elapsed>seconds-1)gain.gain.value=Math.max(0,seconds-elapsed);
+     frame(elapsed);if(o.onProgress)o.onProgress(elapsed,seconds);
+     requestAnimationFrame(tick);
+    };
+    tick();
+   });
+   audio.pause();
+   if(recorder.state!=='inactive')recorder.stop();
+   await stopped;
+  }finally{cleanup()}
+  if(!peak)throw new Error('The song could not be read for the video (no sound reached the recorder).');
+  const blob=new Blob(chunks,{type:mime.split(';')[0]});
+  if(!blob.size)throw new Error('The video came out empty.');
+  return blob;
+ }
+
+ async function shareVideo(entry,options){
+  const blob=await makeVideo(entry,options);
+  const ext=blob.type==='video/mp4'?'mp4':'webm';
+  const file=new File([blob],'cowcos-'+slug(entry.title)+'.'+ext,{type:blob.type});
+  const text=[entry.title,entry.artist_name].filter(Boolean).join(' · ');
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:entry.title||'Cowcos',text:text});return 'shared'}
+   catch(error){if(error&&error.name==='AbortError')return 'cancelled'}
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),8000);
+  return 'saved';
+ }
+
+ window.CowcosCard={make,share,makeVideo,shareVideo,videoSupported:()=>Boolean(pickMime())};
 })();

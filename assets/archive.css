@@ -971,3 +971,13 @@ body.manage-mode .itemtools{display:flex!important;opacity:1!important;transform
 .viewer-toast{z-index:6;position:absolute;left:50%;bottom:12px;transform:translate(-50%,8px);padding:7px 12px;border-radius:999px;background:rgba(20,20,20,.86);color:#fff;font:500 11px var(--sans);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 .viewer-toast.show{opacity:1;transform:translate(-50%,0)}
 #entryViewer.music-view .viewer-toast{left:calc(50% + 40px);bottom:8px;padding:5px 10px;font-size:10px}
+.viewer-share[hidden]{display:none}
+.viewer-video:not([hidden])+.viewer-share{margin-left:0}
+@media(max-width:380px){#entryViewer.music-view .viewer-video{width:26px;height:26px;flex-basis:26px}}
+.viewer-video svg{fill:none}
+/* Share button on images the owner has allowed sharing for; visible only while the image is focused. */
+.image-share{display:none;position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;padding:0;place-items:center;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(20,20,18,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+.image-share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.image-share:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.image-share:disabled{opacity:.5}
+.grid.image-focus-mode .item.is-focus-target .image-share{display:grid}
