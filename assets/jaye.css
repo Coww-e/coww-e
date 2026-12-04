@@ -1167,3 +1167,13 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 @media(max-width:370px){
  .jn-menu .jn-wordmark .jn-wordmark-text{font-size:35px;height:41px}
 }
+
+
+/* Contact form: remove the enclosing frame; retain the field boundaries only. */
+#jayeSupport .jq-ask{
+ border:0!important;
+ outline:0!important;
+ box-shadow:none!important;
+}
+#jayeSupport .jq-ask:before,
+#jayeSupport .jq-ask:after{display:none!important;content:none!important}
