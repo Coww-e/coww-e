@@ -526,6 +526,21 @@ function openEntryViewer(entry){
   syncPlayback();
  }
 }
+$('shareViewer').onclick=async()=>{
+ const btn=$('shareViewer'),entry=entries.find(e=>e.id===$('entryViewer').dataset.entryId);
+ if(!entry||btn.disabled||!window.CowcosCard)return;
+ btn.disabled=true;btn.classList.add('is-busy');
+ try{
+  const out=await CowcosCard.share(entry,{imageSrc:entry.image_path?imageUrl(entry.image_path):'',meta:$('viewerMeta').textContent,host:location.host});
+  if(out==='saved')viewerToast('Card saved to your device');
+ }catch(err){viewerToast('Could not make the card')}
+ finally{btn.disabled=false;btn.classList.remove('is-busy')}
+};
+function viewerToast(text){
+ let t=$('viewerToast');
+ if(!t){t=document.createElement('div');t.id='viewerToast';t.className='viewer-toast';t.setAttribute('role','status');$('entryViewer').appendChild(t)}
+ t.textContent=text;t.classList.add('show');clearTimeout(viewerToast.t);viewerToast.t=setTimeout(()=>t.classList.remove('show'),2200);
+}
 $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
 $('closePlayer').onclick=stopPlayer;
