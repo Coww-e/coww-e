@@ -1044,3 +1044,8 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
  .jlegal-index{gap:6px}
  .jlegal-index a{min-height:32px;padding:0 9px;font-size:9px}
 }
+
+/* Legal/support links inside Learn */
+.jl-legal-action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:15px;padding:0 15px;border:1px solid rgba(13,14,18,.22);border-radius:3px;background:rgba(255,255,255,.72);color:#17191d;font:600 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:background .18s ease,transform .18s ease}
+@media(hover:hover){.jl-legal-action:hover{background:#fff;transform:translateY(-1px)}}
+html.jv-lock:has(#jayeLegal:not([hidden])){background:#000}
