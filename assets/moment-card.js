@@ -84,15 +84,13 @@
 
  function drawLines(ctx,lines,x,y,lineHeight){lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lineHeight));return y+lines.length*lineHeight}
 
- function footer(ctx,host,family){
+ function footer(ctx,family){
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  ctx.font='800 96px '+family;
+  ctx.font='800 64px '+family;
   const width=ctx.measureText('Cowcos').width;
   const g=ctx.createLinearGradient(W/2-width/2,0,W/2+width/2,0);
   GOLD.forEach((c,i)=>g.addColorStop(i/(GOLD.length-1),c));
-  ctx.fillStyle=g;ctx.fillText('Cowcos',W/2,1738);
-  ctx.font='500 30px '+family;ctx.fillStyle='rgba(255,255,255,.55)';
-  ctx.fillText(host,W/2,1796);
+  ctx.fillStyle=g;ctx.fillText('Cowcos',W/2,1810);
  }
 
  function label(ctx,text,x,y,family){
@@ -111,17 +109,23 @@
  }
 
  function drawMusic(ctx,entry,art,meta,family){
-  const px=80,py=230,pw=W-160,ph=1290;
-  glassPanel(ctx,px,py,pw,ph,64);
-  label(ctx,'MUSIC',px+56,py+84,family);
-  const s=pw-112,ax=px+56,ay=py+118;
-  if(art){ctx.save();roundRect(ctx,ax,ay,s,s,44);ctx.clip();drawCover(ctx,art,ax,ay,s,s);ctx.restore();roundRect(ctx,ax,ay,s,s,44);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke()}
-  else placeholder(ctx,ax,ay,s,44,'♪',family);
+  // A compact card: the panel is sized to its content and centred above the wordmark.
+  const pw=800,px=(W-pw)/2,pad=48,s=pw-pad*2,ax=px+pad;
+  ctx.font='800 62px '+family;
+  const title=wrap(ctx,entry.title||'Untitled track',s,2);
+  const lead=118,titleBase=lead+s+88,titleEnd=titleBase+(title.length-1)*74;
+  const artistBase=entry.artist_name?titleEnd+58:titleEnd,metaBase=meta?artistBase+66:artistBase;
+  const ph=metaBase+52,py=Math.round(150+(1560-ph)/2);
+  glassPanel(ctx,px,py,pw,ph,56);
+  label(ctx,'MUSIC',ax,py+84,family);
+  const ay=py+lead;
+  if(art){ctx.save();roundRect(ctx,ax,ay,s,s,40);ctx.clip();drawCover(ctx,art,ax,ay,s,s);ctx.restore();roundRect(ctx,ax,ay,s,s,40);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke()}
+  else placeholder(ctx,ax,ay,s,40,'♪',family);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
-  ctx.fillStyle='#fff';ctx.font='800 72px '+family;
-  let y=drawLines(ctx,wrap(ctx,entry.title||'Untitled track',s,2),ax,ay+s+104,84);
-  if(entry.artist_name){ctx.fillStyle='rgba(255,255,255,.78)';ctx.font='500 44px '+family;y=drawLines(ctx,wrap(ctx,entry.artist_name,s,1),ax,y-6,56)}
-  if(meta){ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='500 30px '+family;drawLines(ctx,wrap(ctx,meta,s,1),ax,py+ph-52,40)}
+  ctx.fillStyle='#fff';ctx.font='800 62px '+family;
+  drawLines(ctx,title,ax,py+titleBase,74);
+  if(entry.artist_name){ctx.fillStyle='rgba(255,255,255,.78)';ctx.font='500 38px '+family;ctx.fillText(wrap(ctx,entry.artist_name,s,1)[0],ax,py+artistBase)}
+  if(meta){ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='500 28px '+family;ctx.fillText(wrap(ctx,meta,s,1)[0],ax,py+metaBase)}
  }
 
  function drawNote(ctx,entry,meta,family){
@@ -161,7 +165,7 @@
   }catch(e){}
  }
 
- // entry: the archive row. options: {imageSrc, meta, host}. Resolves with a PNG Blob.
+ // entry: the archive row. options: {imageSrc, meta}. Resolves with a PNG Blob.
  async function make(entry,options){
   const o=options||{};
   const family=(getComputedStyle(document.body).fontFamily||'sans-serif');
@@ -172,7 +176,7 @@
   if(entry.kind==='music')drawMusic(ctx,entry,img,o.meta,family);
   else if(entry.kind==='note')drawNote(ctx,entry,o.meta,family);
   else drawPicture(ctx,entry,img,o.meta,family);
-  footer(ctx,o.host||location.host,family);
+  footer(ctx,family);
   const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
   if(!blob)throw new Error('The card could not be created.');
   return blob;
