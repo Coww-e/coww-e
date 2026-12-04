@@ -1,14 +1,14 @@
 // Regression tests for the archive's newest-first order. No dependencies: node --test tests/*.test.js
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const code=html.slice(html.indexOf('// ordering:start'),html.indexOf('// ordering:end'));
+const source=fs.readFileSync(path.join(__dirname,'..','assets','archive.js'),'utf8');
+const code=source.slice(source.indexOf('// ordering:start'),source.indexOf('// ordering:end'));
 
-// Runs the real ordering and loading code from index.html against a fake database.
+// Runs the real ordering and loading code from assets/archive.js against a fake database.
 function page(client){
  const labels={count:{textContent:''}},renders=[];
- const api=new Function('client','$','syncPlayerWithEntries','render','console',
+ const api=new Function('client','$','syncPlayerWithEntries','render','console','window',
   'let entries=[];'+code+';return{uploadStamp,compareEntries,orderEntries,fetchEntries,load,entries:()=>entries,PAGE_SIZE}')
-  (client,id=>labels[id],()=>{},()=>renders.push(1),{error(){},warn(){}});
+  (client,id=>labels[id],()=>{},()=>renders.push(1),{error(){},warn(){}},{dispatchEvent(){return true}});
  return{...api,labels,renders};
 }
 // Understands the same query calls the page makes, including the page cursor.
@@ -102,7 +102,7 @@ test('a failed refresh keeps what is on screen',async()=>{
  assert.strictEqual(await p.load(),false);assert.strictEqual(ids(p.entries()),shown);assert.strictEqual(p.labels.count.textContent,'ARCHIVE UNAVAILABLE');
 });
 test('the upload time is only sent when an entry is first created',()=>{
- const sent=html.match(/created_at:new Date\(\)\.toISOString\(\)/g)||[];assert.strictEqual(sent.length,1);
- assert.match(html,/insert\(\{\.\.\.row,created_at:new Date\(\)\.toISOString\(\)\}\)/);
- assert.doesNotMatch(html.slice(html.indexOf('const row={id,kind'),html.indexOf('const uploaded=[]')),/created_at/);
+ const sent=source.match(/created_at:new Date\(\)\.toISOString\(\)/g)||[];assert.strictEqual(sent.length,1);
+ assert.match(source,/insert\(\{\.\.\.row,created_at:new Date\(\)\.toISOString\(\)\}\)/);
+ assert.doesNotMatch(source.slice(source.indexOf('const row={id,kind'),source.indexOf('const uploaded=[]')),/created_at/);
 });
