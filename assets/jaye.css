@@ -1050,8 +1050,8 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 
 /* Policies & Support — compact contact desk and formal policy reading system */
 #jayeSupport .jq-ask{
- gap:9px;
- padding:clamp(15px,3.2vw,24px);
+ width:min(80%,576px);margin:0 auto;
+ gap:9px;padding:clamp(15px,3.2vw,24px);
 }
 #jayeSupport .jq-panel-top{margin-bottom:12px;padding-bottom:12px}
 #jayeSupport .jq-ask .jv-label{font-size:9px;margin-top:5px}
@@ -1061,7 +1061,7 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 #jayeSupport .jq-send{margin-top:5px}
 #jayeSupport .jq-said{font-size:10px;line-height:1.6}
 @media(max-width:520px){
- #jayeSupport .jq-ask{padding:15px}
+ #jayeSupport .jq-ask{width:92%;padding:15px}
  #jayeSupport .jq-ask textarea{min-height:120px}
  #jayeSupport .jq-button{min-height:43px}
 }
