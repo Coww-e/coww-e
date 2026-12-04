@@ -1177,3 +1177,25 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 }
 #jayeSupport .jq-ask:before,
 #jayeSupport .jq-ask:after{display:none!important;content:none!important}
+
+
+/* Final Policies & Support cleanup: unframed contact form and no oversized page masthead. */
+#jayeSupport .jv-title{display:none!important}
+#jayeSupport .jq-ask{
+ width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;outline:0!important;
+ background:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#jayeSupport .jq-ask:before,#jayeSupport .jq-ask:after{display:none!important;content:none!important}
+#jayeSupport .jq-panel-top{border-bottom:1px solid rgba(20,22,27,.12)}
+#jayeSupport .jq-ask .jv-label{color:#15171c}
+#jayeSupport .jq-select,#jayeSupport .jq-reply,#jayeSupport .jq-ask textarea{
+ background:#f0f1f3!important;border:1px solid #d5d7db!important;
+ box-shadow:none!important;border-radius:10px!important;color:#17191e!important;
+}
+#jayeSupport .jq-select:focus,#jayeSupport .jq-reply:focus,#jayeSupport .jq-ask textarea:focus{
+ background:#f7f7f8!important;border-color:#9da1a8!important;box-shadow:none!important
+}
+#jayeSupport .jq-ask textarea::placeholder,#jayeSupport .jq-reply::placeholder{color:#888c93!important}
+#jayeSupport .jq-faq{margin-top:58px!important}
