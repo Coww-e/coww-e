@@ -1147,9 +1147,8 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
  height:100%;line-height:1;
 }
 .jn-menu .jn-wordmark .cowcos-char{
- display:inline-block;position:static!important;
- transform:none!important;translate:none!important;scale:1!important;
- animation:none!important;line-height:1;vertical-align:baseline;
+ display:inline-block;position:relative;
+ line-height:1;vertical-align:baseline;
 }
 .jn-menu .jn-wordmark .cowcos-w{
  display:inline-flex;align-items:center;align-self:center;
@@ -1158,11 +1157,6 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .jn-menu .jn-wordmark .cowcos-w-mark{
  display:block;width:.68em;height:.58em;overflow:visible;
  transform:none!important;translate:none!important;
-}
-.jn-menu[open] .jn-wordmark .cowcos-char,
-.jn-menu[open] .jn-wordmark-text.is-entering .cowcos-char,
-.jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char{
- animation:none!important;transform:none!important;translate:none!important;scale:1!important;
 }
 @media(max-width:370px){
  .jn-menu .jn-wordmark .jn-wordmark-text{font-size:35px;height:41px}
