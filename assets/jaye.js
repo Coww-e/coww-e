@@ -139,6 +139,8 @@
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
  const dialogs={menu,profile},pages={studio,learn,support};
  const known=name=>name in dialogs||name in pages;
+ // The wordmark is set in the 700 weight, which nothing on the page uses until the drawer opens. Fetch it shortly after load so the letters do not reflow on the first open.
+ setTimeout(()=>{if(document.fonts&&document.fonts.load)document.fonts.load('700 38px "Jaye Sans"','Cowcos').catch(()=>{})},1000);
  const menuButton=byId('menuBtn');
  // Register the main navigation control before optional wordmark setup.
  if(menuButton)menuButton.addEventListener('click',()=>go('menu'));
