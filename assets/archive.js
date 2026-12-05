@@ -526,7 +526,6 @@ function openEntryViewer(entry){
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
  if(entry.kind==='music'&&entry.image_path)$('entryViewer').style.setProperty('--viewer-art','url("'+imageUrl(entry.image_path).replace(/["\\\r\n]/g,'')+'")');else $('entryViewer').style.removeProperty('--viewer-art');
  $('viewerType').textContent=entry.kind==='music'?'MUSIC':'NOTES';
- $('shareVideo').hidden=!(entry.kind==='music'&&entry.audio_path&&window.CowcosCard&&CowcosCard.videoSupported());
  $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-art">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="Cover artwork for '+safe(entry.title||'Untitled track')+'">':'<span aria-hidden="true">♪</span>')+'</div><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'<div class="viewer-audio-controls"><input id="viewerProgress" class="viewer-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><div class="viewer-time"><span id="viewerElapsed">0:00</span><span id="viewerDuration">0:00</span></div><div class="viewer-transport"><button class="viewer-ctl viewer-repeat" type="button" id="viewerRepeat" aria-pressed="false" aria-label="Repeat this track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button><button class="viewer-ctl viewer-prev" type="button" id="viewerPrev" aria-label="Previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false" aria-label="Play" data-state="paused"><svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><button class="viewer-ctl viewer-next" type="button" id="viewerNext" aria-label="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5l10 7-10 7z"/></svg></button></div></div></div></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[wordCount(entry.body)]:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
  if(!$('entryViewer').open)$('entryViewer').showModal();
@@ -541,23 +540,21 @@ function openEntryViewer(entry){
   syncPlayback();
  }
 }
-// Makes the card image (or, for music, the story video) and hands it to the share sheet.
-async function shareCard(entry,btn,video){
+// Makes the card image and hands it to the share sheet.
+async function shareCard(entry,btn){
  if(!window.CowcosCard||btn.disabled)return;
  const dateText=entry.show_date?date(entry.created_at):'',tagText=(entry.tags||[]).join(' / ');
  const meta=entry.kind==='image'?[tagText,dateText].filter(Boolean).join('  ·  '):$('viewerMeta').textContent;
- const options={imageSrc:entry.image_path?imageUrl(entry.image_path):'',meta,audioSrc:video?audioUrl(entry.audio_path):'',onProgress:video?(t,all)=>viewerToast('Making video '+Math.ceil(t)+'/'+all+'s',true):null};
+ const options={imageSrc:entry.image_path?imageUrl(entry.image_path):'',meta};
  btn.disabled=true;btn.classList.add('is-busy');
- if(video&&!persistentAudio.paused)persistentAudio.pause();
  try{
-  const out=video?await CowcosCard.shareVideo(entry,options):await CowcosCard.share(entry,options);
-  if(out==='saved')viewerToast(video?'Video saved':'Card saved');else if(video)viewerToast('Video ready');
- }catch(err){console.error(err);viewerToast(video?'Could not make the video':'Could not make the card')}
+  const out=await CowcosCard.share(entry,options);
+  if(out==='saved')viewerToast('Card saved');
+ }catch(err){console.error(err);viewerToast('Could not make the card')}
  finally{btn.disabled=false;btn.classList.remove('is-busy')}
 }
 const viewerEntry=()=>entries.find(e=>e.id===$('entryViewer').dataset.entryId);
-$('shareViewer').onclick=()=>{const entry=viewerEntry();if(entry)shareCard(entry,$('shareViewer'),false)};
-$('shareVideo').onclick=()=>{const entry=viewerEntry();if(entry)shareCard(entry,$('shareVideo'),true)};
+$('shareViewer').onclick=()=>{const entry=viewerEntry();if(entry)shareCard(entry,$('shareViewer'))};
 function viewerToast(text,sticky){
  let t=$('viewerToast');
  if(!t){t=document.createElement('div');t.id='viewerToast';t.className='viewer-toast';t.setAttribute('role','status');$('entryViewer').appendChild(t)}

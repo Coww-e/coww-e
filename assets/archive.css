@@ -975,9 +975,6 @@ body.manage-mode .itemtools{display:flex!important;opacity:1!important;transform
 .viewer-toast.show{opacity:1;transform:translate(-50%,0)}
 #entryViewer.music-view .viewer-toast{left:calc(50% + 40px);bottom:8px;padding:5px 10px;font-size:10px}
 .viewer-share[hidden]{display:none}
-.viewer-video:not([hidden])+.viewer-share{margin-left:0}
-@media(max-width:380px){#entryViewer.music-view .viewer-video{width:26px;height:26px;flex-basis:26px}}
-.viewer-video svg{fill:none}
 /* Share button on images the owner has allowed sharing for; visible only while the image is focused. */
 .image-share{display:none;position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;padding:0;place-items:center;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(20,20,18,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
 .image-share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -987,3 +984,12 @@ body.manage-mode .itemtools{display:flex!important;opacity:1!important;transform
 
 /* Larger tap area for the narrow filter tabs, with no visual change. */
 .tab::before{content:"";position:absolute;inset:-6px -9px}
+
+/* Long words and tags wrap inside their card; the date stays on one line. */
+.itemmeta>span{min-width:0;overflow-wrap:anywhere}
+.itemmeta>span:last-child{flex:none;white-space:nowrap}
+.caption,.note-card-open :is(.note-title,.note-card-preview),.music-title,.music-artist{overflow-wrap:anywhere}
+.itemmeta>span:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:520px){.music-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.music-artist{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}}
+/* A bigger tap area for the footer link, without moving it. */
+footer a{display:inline-block;padding:9px 8px;margin:-9px -8px}
