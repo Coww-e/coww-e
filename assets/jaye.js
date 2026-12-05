@@ -156,8 +156,10 @@
  }
  function show(next){
   const before=stack;stack=next.filter(known);
+  // A panel is shown unless a page was opened on top of it; Back then brings it back.
+  const shown=name=>{const at=stack.lastIndexOf(name);return at>-1&&!stack.slice(at+1).some(x=>x in pages)};
   Object.entries(dialogs).forEach(([name,el])=>{
-   if(stack.includes(name)){
+   if(shown(name)){
     clearTimeout(leaving.get(el));leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';
     if(!el.open){el.showModal();el.scrollTop=0}
    }else if(el.open&&!leaving.has(el)){
@@ -176,7 +178,7 @@
   });
   document.documentElement.classList.toggle('jv-lock',Boolean(top));
   document.querySelector('.shell').inert=Boolean(top);
-  menuButton.setAttribute('aria-expanded',stack.includes('menu'));
+  menuButton.setAttribute('aria-expanded',shown('menu'));
   const here=top||'feed';
   menu.querySelectorAll('[data-go]').forEach(button=>button.toggleAttribute('aria-current',button.dataset.go===here));
   const last=stack[stack.length-1];
@@ -243,7 +245,7 @@
  [menu,profile,studio,learn,support].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
-  else {const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination);}
+  else if(el!==menu){const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination);}
  }));
  menu.addEventListener('click',ev=>{
   const target=ev.target.closest('[data-go]')?.dataset.go;
@@ -255,7 +257,8 @@
    if(ev.ctrlKey||ev.metaKey||ev.shiftKey)return;
    ev.preventDefault();home(()=>location.assign('signin.html'));return;
   }
-  go(target);
+  // A page opened from the drawer sits on top of it, so Back returns to the drawer.
+  if(target in pages)go(target,true);
  });
  // The drawer follows a finger back the way it came; past a quarter, or with a quick flick, it closes.
  let drag=null;
@@ -419,8 +422,9 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cleanupLearnDemo()});
  // A link such as /#learn opens that page directly.
  const asked=location.hash.slice(1);
- if(known(asked)){
+ const kept=history.state?.jaye;
+ if(known(asked)&&!(kept&&kept[kept.length-1]===asked)){
   const first=asked==='profile'?['menu','profile']:[asked];
   history.replaceState({jaye:first,pushed:0},'',address(first));show(first);
- }else if(history.state?.jaye)show(history.state.jaye);
+ }else if(kept)show(kept);
 })();
