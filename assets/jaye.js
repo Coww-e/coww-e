@@ -399,30 +399,6 @@
  pad?.addEventListener('pointerup',ev=>{if(swipeFrom===null)return;const dx=ev.clientX-swipeFrom;swipeFrom=null;if(Math.abs(dx)>36)pick(section+(dx<0?1:-1))});
  pad?.addEventListener('pointercancel',()=>{swipeFrom=null});
 
- /* ---------- Policies & Support ---------- */
- const text=byId('supportText'),kind=byId('supportKind'),reply=byId('supportReply'),mail=byId('supportMail'),said=byId('supportSaid');
- const updateSupportMail=()=>{
-  if(!mail)return;
-  const written=text?.value.trim()||'';
-  const category=kind?.value||'Message';
-  const contact=reply?.value.trim()||'Not provided';
-  const subject='Cowcos — '+category;
-  const body='Message type: '+category+'\n\n'+(written||'[Please write your message here]')+'\n\nReply email: '+contact;
-  mail.href='mailto:'+SUPPORT_EMAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
- };
- [text,kind,reply].forEach(field=>field?.addEventListener('input',updateSupportMail));
- kind?.addEventListener('change',updateSupportMail);
- mail?.addEventListener('click',()=>{
-  if(!text?.value.trim()){
-   if(said)said.textContent='Add a message first. Your email app will open after you write it.';
-   text?.focus();
-   return;
-  }
-  if(said)said.textContent='Your email app is opening with the report addressed to the archive owner. Review the details and tap Send.';
-  updateSupportMail();
- });
- updateSupportMail();
-
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cleanupLearnDemo()});
  // A link such as /#learn opens that page directly.
  const asked=location.hash.slice(1);

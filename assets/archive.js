@@ -13,7 +13,9 @@ window.addEventListener('unhandledrejection',()=>recordClientFault('unhandledrej
 
 const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj';
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+// If neither CDN delivered the data library, the page still opens (menu, profile, wordmark) and the archive shows as unavailable.
+const offlineClient=()=>{const fail=()=>Promise.resolve({data:null,error:new Error('The data library could not be loaded.'),count:null});const chain=new Proxy(function(){},{get:(t,k)=>k==='then'?(ok,no)=>fail().then(ok,no):()=>chain,apply:()=>chain});return {from:()=>chain,rpc:()=>chain,storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),upload:fail,remove:fail})}}};
+const client=!window.supabase?offlineClient():window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let entries=[],filter='images',owner=false,currentUser=null;
 
 const $=id=>document.getElementById(id);
@@ -107,11 +109,18 @@ async function fetchEntries(){
  }
 }
 let loadRequest=0,entriesLoaded=false;
+// A failed first load (weak signal, tunnel, sleeping tab) retries by itself instead of waiting for a manual refresh.
+let retryTimer=0,retryCount=0;
+function retryLoad(){
+ if(entriesLoaded||retryTimer)return;
+ const wait=[3000,8000,20000,45000][Math.min(retryCount++,3)];
+ retryTimer=setTimeout(()=>{retryTimer=0;if(!entriesLoaded)load()},wait);
+}
 async function load(){
  const request=++loadRequest;
  let fetched;
  try{fetched=await fetchEntries()}
- catch(error){console.error(error);if(request===loadRequest)$('count').textContent='ARCHIVE UNAVAILABLE';return false}
+ catch(error){console.error(error);if(request===loadRequest){$('count').textContent='ARCHIVE UNAVAILABLE';retryLoad()}return false}
  // A slower, older request must never replace newer results.
  if(request!==loadRequest)return false;
  entries=fetched;entriesLoaded=true;$('count').textContent='ENTRIES';
@@ -120,6 +129,8 @@ async function load(){
  return true;
 }
 // ordering:end
+addEventListener('online',()=>{if(!entriesLoaded){clearTimeout(retryTimer);retryTimer=0;load()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!entriesLoaded&&!retryTimer)load()});
 let focusedImageId=null;
 function applyImageFocus(){
  const grid=$('grid');
