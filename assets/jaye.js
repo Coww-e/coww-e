@@ -30,7 +30,7 @@
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
-  '<div class="jn-panel" tabindex="-1" autofocus><div class="jn-top"><div class="jn-brand jn-wordmark" aria-label="Cowcos"><span class="jn-wordmark-text" aria-label="Cowcos" data-cowcos="Cowcos"><span class="cowcos-base-text"><span class="cowcos-char" aria-hidden="true">C</span><span class="cowcos-char" aria-hidden="true">o</span><span class="cowcos-char cowcos-w" aria-hidden="true"><svg class="cowcos-w-mark" viewBox="0 0 120 100" focusable="false"><defs><clipPath id="cwClip"><rect x="-10" y="0" width="140" height="100"/></clipPath><mask id="cwCut" maskUnits="userSpaceOnUse" x="-20" y="-30" width="160" height="160"><rect x="-20" y="-30" width="160" height="160" fill="#fff"/><path d="M84 -12L38 112" stroke="#000" stroke-width="7" fill="none"/></mask></defs><g clip-path="url(#cwClip)"><path mask="url(#cwCut)" d="M6 -4L36 104L60 22L84 104L114 -4" fill="none" stroke="currentColor" stroke-width="24" stroke-miterlimit="4"/></g><path d="M84.700 -14L80.300 -2M41.300 103L37.300 114" stroke="currentColor" stroke-width="4" fill="none"/></svg></span><span class="cowcos-char" aria-hidden="true">c</span><span class="cowcos-char" aria-hidden="true">o</span><span class="cowcos-char" aria-hidden="true">s</span></span><span class="cowcos-cut-streak" aria-hidden="true"></span></span></div><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
+  '<div class="jn-panel" tabindex="-1" autofocus><div class="jn-top"><div class="jn-brand jn-wordmark" aria-label="Cowcos"><span class="jn-wordmark-text">Cowcos</span></div><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
   '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li class="jn-signin-item"><a class="jn-row jn-signin-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label-stack"><span class="jn-label">Sign In</span><span class="jn-sublabel">ARCHIVE ACCESS</span></span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Policies &amp; Support'])+'</ul></nav>'+
   '</div>');
 
@@ -110,7 +110,8 @@
    '<h3>Permission, attribution and reuse</h3><p>Do not copy, reproduce, adapt, translate, distribute, publicly display, communicate, sell, license or incorporate original archive material, branding or interface elements into another product or project without prior permission from the relevant rights holder, except to the extent an applicable law or express licence permits the activity. Permission must be obtained from the person or entity that actually owns or controls the relevant rights; contacting Cowcos does not guarantee that Cowcos can license third-party material.</p><p>A request should identify the exact item, the rights being requested, the intended audience, distribution method, territory, duration and whether the use is commercial. Credit or attribution alone does not replace permission where permission is required.</p>'+
    '<h3>Notices of alleged infringement</h3><p>If you believe that material displayed through Cowcos infringes a copyright or other right you own or are authorised to enforce, send a notice to the contact address below. Identify the protected work, provide the exact page or media URL, describe the material complained of, explain your ownership or authority, and provide a reliable method of contact. Include any supporting information reasonably necessary to assess the notice. Do not submit false, misleading or knowingly incomplete claims.</p><p>Cowcos may request clarification, temporarily restrict access, remove material or take another proportionate step while a notice is reviewed. Submission of a notice does not guarantee removal, a particular outcome or a response within a fixed period. Cowcos may consider counter-information and applicable legal requirements before taking further action.</p></section>'+
   '<section class="jlegal-section" id="jlegal-license"><h2>Code &amp; Software Licence</h2>'+
-   '<p class="jlegal-lead"><strong>Proprietary. All rights reserved.</strong> No open-source licence is granted for the original Cowcos website. This section states what you may and may not do with its code and creative work.</p>'+
+   '<p class="jlegal-lead"><strong>Proprietary. All rights reserved.</strong> No open-source licence is granted for the original Cowcos website. This section states what you may and may not do with its code and creative work.</p>
+    '<a class="jlegal-pdf-link" href="assets/Cowcos_Archive_Legal_Reference_Completed.pdf" target="_blank" rel="noopener noreferrer"><span>PDF</span> Open full License &amp; Legal Reference</a>'+'+
    '<dl class="jlegal-terms">'+
     '<div><dt>Rights holder</dt><dd>Cvechz, © 2026</dd></div>'+
     '<div><dt>Licence type</dt><dd>Proprietary. No open-source licence.</dd></div>'+
@@ -214,27 +215,7 @@
   el.addEventListener('close',()=>{if(!el.open&&stack[stack.length-1]===name)back()});
   el.addEventListener('click',ev=>{if(ev.target===el)back()});
  });
-// Cowcos wordmark: while the drawer is open, the first C and the c of "cos" trade places every 5 seconds.
- // The C shrinks to a c as it crosses and the c grows into a C, so the word always reads Cowcos with a capital first letter.
- (()=>{
-  const text=menu.querySelector('.jn-wordmark-text'),chars=text?text.querySelectorAll('.cowcos-char'):[];
-  if(chars.length<6)return;
-  const first=chars[0],third=chars[3];let first_t=0,every=0;
-  const measure=()=>{
-   const cs=getComputedStyle(first),pen=document.createElement('canvas').getContext('2d');
-   pen.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
-   const tall=pen.measureText('C').actualBoundingBoxAscent,low=pen.measureText('c').actualBoundingBoxAscent;
-   const shrink=tall>0&&low>0?Math.min(.9,Math.max(.55,low/tall)):.74;
-   text.style.setProperty('--swap-dx',((third.offsetLeft+third.offsetWidth/2)-(first.offsetLeft+first.offsetWidth/2))+'px');
-   text.style.setProperty('--swap-shrink',shrink.toFixed(3));
-   text.style.setProperty('--swap-grow',(1/shrink).toFixed(3));
-  };
-  const swap=()=>{if(!menu.open||calm.matches)return;measure();text.classList.remove('is-swapping');void text.offsetWidth;text.classList.add('is-swapping')};
-  let entering=0;
-  const stop=()=>{clearTimeout(first_t);clearTimeout(entering);clearInterval(every);text.classList.remove('is-swapping','is-entering')};
-  text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
-  new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
- })();
+// Static Cowcos wordmark: no letter-swapping animation in the navigation drawer.
  [menu,profile,studio,learn,support].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
