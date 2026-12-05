@@ -111,7 +111,6 @@
    '<h3>Notices of alleged infringement</h3><p>If you believe that material displayed through Cowcos infringes a copyright or other right you own or are authorised to enforce, send a notice to the contact address below. Identify the protected work, provide the exact page or media URL, describe the material complained of, explain your ownership or authority, and provide a reliable method of contact. Include any supporting information reasonably necessary to assess the notice. Do not submit false, misleading or knowingly incomplete claims.</p><p>Cowcos may request clarification, temporarily restrict access, remove material or take another proportionate step while a notice is reviewed. Submission of a notice does not guarantee removal, a particular outcome or a response within a fixed period. Cowcos may consider counter-information and applicable legal requirements before taking further action.</p></section>'+
   '<section class="jlegal-section" id="jlegal-license"><h2>Code &amp; Software Licence</h2>'+
    '<p class="jlegal-lead"><strong>Proprietary. All rights reserved.</strong> No open-source licence is granted for the original Cowcos website. This section states what you may and may not do with its code and creative work.</p>'+
-    '<a class="jlegal-pdf-link" href="assets/Cowcos_Archive_Legal_Reference_Completed.pdf" target="_blank" rel="noopener noreferrer"><span>PDF</span> Open full License &amp; Legal Reference</a>'+
    '<dl class="jlegal-terms">'+
     '<div><dt>Rights holder</dt><dd>Cvechz, © 2026</dd></div>'+
     '<div><dt>Licence type</dt><dd>Proprietary. No open-source licence.</dd></div>'+
@@ -141,6 +140,8 @@
  const dialogs={menu,profile},pages={studio,learn,support};
  const known=name=>name in dialogs||name in pages;
  const menuButton=byId('menuBtn');
+ // Register the main navigation control before optional wordmark setup.
+ if(menuButton)menuButton.addEventListener('click',()=>go('menu'));
  let stack=[],whenBack=null,returnTo=null;
  const leaving=new Map();
  function cleanupLearnDemo(){
@@ -241,7 +242,6 @@
   else if(ev.target.closest('[data-menu]'))go('menu',true);
   else {const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination);}
  }));
- menuButton.addEventListener('click',()=>go('menu'));
  menu.addEventListener('click',ev=>{
   const target=ev.target.closest('[data-go]')?.dataset.go;
   if(!target)return;
