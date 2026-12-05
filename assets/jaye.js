@@ -121,6 +121,7 @@
     '<div><dt>Permission requests</dt><dd><a href="mailto:Telekinesisk8@gmail.com">Telekinesisk8@gmail.com</a></dd></div>'+
     '<div><dt>Version</dt><dd>Effective 4 December 2026. Last reviewed 4 December 2026.</dd></div>'+
    '</dl>'+
+   '<a class="jlegal-pdf-link" href="assets/legal/Cowcos-Code-and-Software-Licence.pdf" type="application/pdf" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>Download Licence (PDF)</a>'+
    '<h3>Ownership and reservation of rights</h3><p>Unless a file or component carries a separate licence notice, the original source code, interface, design system, branding and original creative assets of Cowcos are proprietary to Cvechz, and every right not expressly granted in this section is reserved.</p>'+
    '<h3>Permission to use the website</h3><p>You may load and use the website through an ordinary browser for its intended public-facing purpose. This permission is personal, non-exclusive and revocable, and it does not transfer any ownership of, or other right in, the website or its contents.</p>'+
    '<h3>Restrictions</h3><p>Except where a separate written permission, a third-party licence or a non-waivable legal exception applies, you may not do any of the following with the original Cowcos code, design system, branding or creative assets:</p>'+

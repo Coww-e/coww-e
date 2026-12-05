@@ -29,6 +29,13 @@ check('Inline JavaScript parses', () => {
   inlineBlocks.forEach((match, index) => new vm.Script(match[1], { filename: 'index.html:inline-' + index }));
 });
 
+check('Linked PDF files exist', () => {
+  const source = read('assets/jaye.js') + html;
+  const links = [...source.matchAll(/href=["']([^"']+\.pdf)["']/gi)].map((match) => match[1]);
+  const missing = links.filter((link) => !existsSync(join(root, link)));
+  if (missing.length) throw new Error('Linked PDF is missing from the repository: ' + missing.join(', '));
+});
+
 check('No duplicate static HTML IDs', () => {
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
   const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
