@@ -158,7 +158,7 @@ function clearImageFocus(){
 const fitCard=item=>{item.style.gridRowEnd='span '+Math.ceil((item.offsetHeight+parseFloat(getComputedStyle(item).marginBottom))/4)};
 const cardSizes=new ResizeObserver(changes=>changes.forEach(change=>fitCard(change.target)));
 let shownHtml='';
-var gridVersion=0,syncedCards='',activeArms=[];
+var gridVersion=0,syncedCards='';
 function render(){
  ['images','music','all'].forEach(view=>$('archiveMain').classList.toggle(view+'-view',filter===view));
  ['images','music','all'].forEach(view=>document.body.classList.toggle(view+'-view',filter===view));
@@ -411,7 +411,7 @@ function nameInHeader(text){
  headerLine.textContent=text;header.classList.toggle('now-playing',text!==tagline);
  if(headerMoves())headerLine.animate([{transform:'translateY(110%)',opacity:0},{transform:'none',opacity:1}],{duration:460,easing:'cubic-bezier(.2,.9,.25,1)'});
 }
-// The audio element is the only source of truth; cards, viewer, vinyl and tonearm all follow it.
+// The audio element is the only source of truth; cards and the viewer follow it.
 function playbackState(){
  if(!persistentAudio.dataset.entryId)return 'idle';
  if(persistentAudio.error)return 'error';
@@ -423,14 +423,13 @@ function syncPlayback(){
  const id=persistentAudio.dataset.entryId||'',state=playbackState(),busy=state==='playing'||state==='loading';
  const duration=persistentAudio.duration;
  const progress=!persistentAudio.ended&&Number.isFinite(duration)&&duration>0?Math.max(0,Math.min(1,persistentAudio.currentTime/duration)):0;
- const arm=(root,mine)=>root.querySelectorAll('.music-tonearm').forEach(el=>el.style.setProperty('--tonearm-angle',(-62+(mine?progress*7:0))+'deg'));
  const label=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
  const word=state==='loading'?'Loading':'Playing';
  document.body.classList.toggle('is-audio-playing',state==='playing');
  const playingEntry=busy&&entries.find(x=>x.id===id);
  nameInHeader(playingEntry?'♫ '+(playingEntry.title||'Untitled track'):tagline);
  header.style.setProperty('--played',playingEntry?progress.toFixed(4):'1');
- // The card pass touches every music card, so it runs only when the track, its state or the cards change; a playback tick only moves the playing card's tonearm.
+ // The card pass touches every music card, so it runs only when the track, its state or the cards change; a playback tick leaves them alone.
  const cardKey=gridVersion+'|'+id+'|'+state;
  if(cardKey!==syncedCards){
   syncedCards=cardKey;
@@ -438,14 +437,11 @@ function syncPlayback(){
   document.querySelectorAll('.item[data-entry-kind="music"]').forEach(item=>{
    const mine=Boolean(id)&&item.dataset.entryId===id,button=item.querySelector('[data-play-entry]');
    item.querySelector('.music-entry')?.classList.toggle('is-playing',mine&&state==='playing');
-   arm(item,mine);
    label(button?.querySelector('.music-card-play-label'),mine&&busy?'Playing':mine&&state==='idle'?'Stopped':'Play');
    button?.setAttribute('aria-label',(mine&&busy?'Playing ':mine&&state==='idle'?'Stopped ':'Play ')+(titles.get(item.dataset.entryId)||'audio track'));
    button?.setAttribute('aria-pressed',mine&&busy?'true':'false');
   });
-  activeArms=id?[...document.querySelectorAll('.item[data-entry-kind="music"] .music-tonearm')].filter(el=>el.closest('.item').dataset.entryId===id):[];
  }
- else activeArms.forEach(el=>el.style.setProperty('--tonearm-angle',(-62+progress*7)+'deg'));
  const viewer=$('entryViewer'),mine=Boolean(id)&&viewer.dataset.entryId===id;
  const viewerButton=$('viewerPlay');
  if(viewerButton){viewerButton.dataset.state=mine&&busy?'playing':'paused';viewerButton.setAttribute('aria-label',mine&&state==='loading'?'Loading':mine&&busy?'Pause':'Play');viewerButton.setAttribute('aria-pressed',mine&&busy?'true':'false')}

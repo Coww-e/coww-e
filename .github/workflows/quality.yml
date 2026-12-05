@@ -19,3 +19,5 @@ jobs:
           node-version: 22
       - name: Verify JavaScript and HTML references
         run: node scripts/verify.mjs
+      - name: Test the entry ordering
+        run: node --test tests/ordering.test.js

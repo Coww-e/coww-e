@@ -15,6 +15,7 @@ const jsFiles = [
   'assets/archive.js',
   'assets/player.js',
   'assets/jaye.js',
+  'assets/moment-card.js',
   'assets/profile-editor.js',
   'assets/profile.js'
 ];
@@ -27,6 +28,19 @@ const inlineBlocks = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\
 check('Inline JavaScript parses', () => {
   if (!inlineBlocks.length) throw new Error('No inline script blocks found');
   inlineBlocks.forEach((match, index) => new vm.Script(match[1], { filename: 'index.html:inline-' + index }));
+});
+
+check('CDN scripts are pinned to an exact version', () => {
+  const urls = [...html.matchAll(/https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com|cdnjs\.cloudflare\.com\/ajax\/libs)\/[^"'<>\s)]+/g)].map((match) => match[0]);
+  const loose = urls.filter((url) => !/@\d+\.\d+\.\d+(?:[/"'\s]|$)/.test(url) && /@/.test(url));
+  if (loose.length) throw new Error('Unpinned CDN versions: ' + loose.join(', '));
+});
+
+check('Share preview image exists', () => {
+  const tags = [...html.matchAll(/<meta[^>]+(?:og|twitter):image"[^>]+content="https?:\/\/[^/"]+\/([^"]+)"/g)].map((match) => match[1]);
+  if (!tags.length) throw new Error('No og:image or twitter:image meta tag found');
+  const missing = tags.filter((path) => !existsSync(join(root, path)));
+  if (missing.length) throw new Error('Share preview image is missing from the repository: ' + missing.join(', '));
 });
 
 check('Linked PDF files exist', () => {

@@ -160,7 +160,6 @@
  const language=editor.querySelector('#jpLanguage'),languageOther=editor.querySelector('#jpLanguageOther');
  const useAvatarAsLogo=editor.querySelector('#jpUseAvatarAsLogo');
  const saveButton=editor.querySelector('.jp-save'),addLink=editor.querySelector('#jpAddLink');
- const previewInitial=editor.querySelector('#jpPreviewInitial');
  function setError(message){errorBox.textContent=message||'';errorBox.hidden=!message}
  function clearPreviewUrl(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}}
  function showPreview(url){
