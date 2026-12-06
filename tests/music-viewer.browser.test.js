@@ -1,0 +1,416 @@
+// Browser regression tests for the 3D music viewer (assets/vinyl-room.js).
+// They need Playwright and a local copy of the Three.js build the page imports, so they skip themselves when either is missing:
+//   THREE_BUILD_DIR=/path/to/three@0.180.0/build node --test tests/music-viewer.browser.test.js
+// Everything else (Supabase, Clerk, images, audio) is faked, so no network and no account are used.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+let chromium = null;
+try { ({ chromium } = require('playwright')); } catch { /* skipped below */ }
+const THREE_DIR = process.env.THREE_BUILD_DIR || '';
+const skip = !chromium ? 'Playwright is not installed'
+  : !fs.existsSync(path.join(THREE_DIR, 'three.module.js')) ? 'set THREE_BUILD_DIR to a three@0.180.0 build folder' : false;
+const ROOT = path.join(__dirname, '..');
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/* ---------- fake assets ---------- */
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = buf => { let c = 0xffffffff; for (const x of buf) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function chunk(type, data) {
+  const length = Buffer.alloc(4); length.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, crc]);
+}
+function solidPng(w, h, [r, g, b]) {
+  const row = Buffer.alloc(1 + w * 3);
+  for (let i = 0; i < w; i++) { row[1 + i * 3] = r; row[2 + i * 3] = g; row[3 + i * 3] = b; }
+  const header = Buffer.alloc(13); header.writeUInt32BE(w, 0); header.writeUInt32BE(h, 4); header[8] = 8; header[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+function tone(seconds = 60, rate = 8000) {
+  const n = seconds * rate, b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  for (let i = 0; i < n; i++) b[44 + i] = 128 + Math.round(30 * Math.sin(i * 2 * Math.PI * 440 / rate));
+  return b;
+}
+const COLOURS = { 'red.png': [220, 30, 30], 'green.png': [30, 200, 60], 'blue.png': [40, 70, 230] };
+const IMAGES = Object.fromEntries(Object.entries(COLOURS).map(([name, rgb]) => [name, solidPng(96, 64, rgb)])); // not square on purpose
+const AUDIO = tone();
+const rows = [
+  ['m0', 'music', 'Red song', 'red.png'], ['m1', 'music', 'Green song', 'green.png'], ['m2', 'music', 'Blue song', 'blue.png'],
+  ['n0', 'note', 'A note', null], ['i0', 'image', 'A picture', 'red.png']
+].map(([id, kind, title, image], i) => ({
+  id, kind, title, body: kind === 'note' ? 'Some words for the note.' : null, artist_name: kind === 'music' ? 'Artist ' + id : null,
+  image_path: image, audio_path: kind === 'music' ? 't.wav' : null, tags: [], created_at: new Date(2026, 10, 30 - i).toISOString(),
+  show_date: true, show_kind: false, show_watermark: false, watermark: '', card_style: 'glass', published: true
+}));
+
+/* ---------- page helpers ---------- */
+let browser;
+test.before(async () => {
+  if (skip) return;
+  browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+});
+test.after(async () => { if (browser) await browser.close(); });
+
+async function boot(options = {}) {
+  const { viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false } = options;
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push('pageerror: ' + error.message));
+  page.on('console', message => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    if (/Failed to load resource|ResizeObserver loop|GPU stall|client fault/.test(text)) return; // unrelated to the viewer
+    errors.push('console: ' + text.slice(0, 200));
+  });
+  const supabase = `(()=>{const rows=${JSON.stringify(rows)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
+    window.supabase={createClient:()=>({rpc:async()=>({data:false,error:null}),from:()=>q(),storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
+  const clerk = 'window.Clerk={async load(){},user:null,session:null,addListener(f){f({user:null})},mountSignIn(){},unmountSignIn(){}};';
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    const cors = { 'access-control-allow-origin': '*' };
+    if (url.host === 'site.test') {
+      const name = path.basename(url.pathname);
+      if (IMAGES[name]) { if (imageDelay[name]) await sleep(imageDelay[name]); return route.fulfill({ body: IMAGES[name], contentType: 'image/png', headers: cors }); }
+      if (name === 't.wav') return route.fulfill({ body: AUDIO, contentType: 'audio/wav', headers: { ...cors, 'accept-ranges': 'bytes' } });
+      const file = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname);
+      if (file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, headers: { 'cache-control': 'no-store' } });
+      return route.fulfill({ status: 404, body: '' });
+    }
+    if (url.host === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/three@0.180.0/build/')) {
+      if (noThree) return route.abort();
+      if (threeDelay) await sleep(threeDelay);
+      return route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, path.basename(url.pathname))), contentType: 'application/javascript', headers: cors });
+    }
+    if (url.href.includes('clerk')) return route.fulfill({ contentType: 'application/javascript', body: clerk });
+    if (url.href.includes('supabase-js')) return route.fulfill({ contentType: 'application/javascript', body: supabase });
+    return route.fulfill({ body: '' });
+  });
+  await page.addInitScript(({ noWebGL }) => {
+    // Instrumentation: WebGL contexts, animation frames and audio elements created by the page.
+    window.__gl = { created: 0, canvases: new Set() };
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (noWebGL && /webgl/.test(type)) return null;
+      const context = getContext.call(this, type, ...rest);
+      if (context && /webgl/.test(type) && !window.__gl.canvases.has(this)) { window.__gl.created++; window.__gl.canvases.add(this); }
+      return context;
+    };
+    window.__raf = new Set();
+    const raf = window.requestAnimationFrame, caf = window.cancelAnimationFrame;
+    window.requestAnimationFrame = fn => { const id = raf(time => { window.__raf.delete(id); fn(time); }); window.__raf.add(id); return id; };
+    window.cancelAnimationFrame = id => { window.__raf.delete(id); return caf(id); };
+    window.__audioElements = 0;
+    const NativeAudio = window.Audio;
+    window.Audio = function (...a) { window.__audioElements++; return new NativeAudio(...a); };
+    const create = document.createElement;
+    document.createElement = function (tag, ...a) { if (String(tag).toLowerCase() === 'audio') window.__audioElements++; return create.call(this, tag, ...a); };
+  }, { noWebGL });
+  await page.goto('https://site.test/');
+  await page.waitForSelector('.tab');
+  return { page, context, errors };
+}
+
+const openMusic = async (page, id = 'm0') => {
+  await page.evaluate(() => document.getElementById('tab-music').click());
+  await page.waitForSelector(`[data-open-entry="${id}"]`);
+  await page.evaluate(entry => document.querySelector(`[data-open-entry="${entry}"]`).click(), id);
+};
+const waitReady = page => page.waitForSelector('#vinylStage[data-view=ready]', { timeout: 10000 });
+const closeViewer = page => page.evaluate(() => document.getElementById('closeViewer').click());
+const liveFrames = page => page.evaluate(() => window.__raf.size);
+const liveContexts = page => page.evaluate(() => [...window.__gl.canvases].filter(canvas => {
+  const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+  return gl && !gl.isContextLost();
+}).length);
+
+// Compares two PNG screenshots inside the page: returns the box of pixels that differ and the mean colour of those in the left third.
+async function compare(page, a, b) {
+  return page.evaluate(async ([x, y]) => {
+    const decode = async text => {
+      const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height);
+    };
+    const A = await decode(x), B = await decode(y);
+    let minX = 1e9, minY = 1e9, maxX = -1, maxY = -1, count = 0;
+    const hits = [];
+    for (let i = 0; i < A.data.length; i += 4) {
+      if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 36) {
+        const px = (i / 4) % A.width, py = Math.floor(i / 4 / A.width);
+        count++; minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+        hits.push([px, py, A.data[i], A.data[i + 1], A.data[i + 2]]);
+      }
+    }
+    const left = hits.filter(h => h[0] < minX + (maxX - minX) / 3);
+    const mean = k => left.length ? left.reduce((s, h) => s + h[k], 0) / left.length : 0;
+    return { width: A.width, height: A.height, count, box: count ? [minX, minY, maxX, maxY] : null, left: [mean(2), mean(3), mean(4)] };
+  }, [a.toString('base64'), b.toString('base64')]);
+}
+const stageShot = page => page.locator('#vinylStage').screenshot();
+// The scene alone: the stage with the canvas shown, compared against the stage with the canvas hidden.
+async function scene(page) {
+  const withScene = await stageShot(page);
+  const style = await page.addStyleTag({ content: '#vinylCanvas{visibility:hidden!important}' });
+  const without = await stageShot(page);
+  await style.evaluate(node => node.remove());
+  return compare(page, withScene, without);
+}
+const dominant = ([r, g, b]) => (r > g + 60 && r > b + 60 ? 'red' : g > r + 60 && g > b + 60 ? 'green' : b > r + 60 && b > g + 60 ? 'blue' : 'mixed');
+
+/* ---------- tests ---------- */
+
+test('the dialog fits phone, landscape and desktop screens, with the close button and controls reachable', { skip }, async () => {
+  for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page); await waitReady(page);
+    const m = await page.evaluate(() => {
+      const box = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      const dialog = document.getElementById('entryViewer'), d = dialog.getBoundingClientRect(), close = box('closeViewer');
+      const stray = [...dialog.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > d.right + 1 || r.left < d.left - 1); }).map(e => e.id || e.className);
+      const hit = (x, y) => document.elementFromPoint(x, y) === document.getElementById('closeViewer');
+      const cx = (close.l + close.r) / 2, cy = (close.t + close.b) / 2;
+      return {
+        dialog: { l: d.left, t: d.top, r: d.right, b: d.bottom, h: d.height }, vw: innerWidth, vh: innerHeight, close, stray,
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        closeHit: [hit(cx - 20, cy - 20), hit(cx + 20, cy + 20), hit(cx - 20, cy + 20), hit(cx + 20, cy - 20)],
+        controls: ['viewerRepeat', 'viewerPrev', 'viewerPlay', 'viewerNext'].map(id => box(id)),
+        stage: box('vinylStage')
+      };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.ok(m.dialog.l >= 0 && m.dialog.t >= 0 && m.dialog.r <= m.vw && m.dialog.b <= m.vh, label + ': dialog is inside the screen');
+    assert.ok(m.dialog.h > 300, label + ': dialog is not squashed (was 202-232px tall), got ' + m.dialog.h);
+    assert.ok(m.close.l >= m.dialog.l && m.close.r <= m.dialog.r && m.close.t >= m.dialog.t && m.close.b <= m.dialog.b, label + ': close button is inside the dialog');
+    assert.deepStrictEqual(m.closeHit, [true, true, true, true], label + ': close button has a 44px touch area');
+    assert.deepStrictEqual(m.stray, [], label + ': nothing sticks out sideways');
+    assert.strictEqual(m.pageOverflow, 0, label + ': no horizontal page scroll');
+    for (const c of m.controls) assert.ok(c.w >= 44 && c.h >= 44, label + ': controls are at least 44px, got ' + c.w + 'x' + c.h);
+    assert.ok(m.stage.w > 150 && m.stage.h > 120, label + ': the 3D stage has a real size');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+test('the scene is painted, sits fully inside the stage and stays that way after a resize', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await openMusic(page); await waitReady(page);
+  const check = async label => {
+    const result = await scene(page);
+    assert.ok(result.count > 2000, label + ': something is drawn');
+    const [x0, y0, x1, y1] = result.box, margin = 0.015;
+    assert.ok(x0 > result.width * margin && x1 < result.width * (1 - margin) && y0 > result.height * margin && y1 < result.height * (1 - margin), label + ': inside the stage, box ' + result.box + ' of ' + result.width + 'x' + result.height);
+    const centre = (x0 + x1) / 2 / result.width;
+    assert.ok(centre > 0.4 && centre < 0.6, label + ': centred, got ' + centre.toFixed(2));
+  };
+  await check('portrait');
+  await page.setViewportSize({ width: 844, height: 390 }); await sleep(500); await check('landscape');
+  await page.setViewportSize({ width: 360, height: 640 }); await sleep(500); await check('small portrait');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the record turns only while the open track plays, and stops at once on pause', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  assert.strictEqual(await liveFrames(page), 0, 'no frames are drawn while nothing plays');
+  await sleep(300);
+  assert.strictEqual((await compare(page, await stageShot(page), await stageShot(page))).count, 0, 'still picture when paused');
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.ok(await liveFrames(page) >= 1, 'a frame loop runs while playing');
+  assert.strictEqual(await page.textContent('#vinylLiveState'), 'NOW PLAYING');
+  const first = await stageShot(page); await sleep(250);
+  assert.ok((await compare(page, first, await stageShot(page))).count > 200, 'the record visibly turns');
+  await page.evaluate(() => document.getElementById('viewerPlay').click()); // pause
+  await sleep(80);
+  assert.strictEqual(await liveFrames(page), 0, 'the loop stops as soon as the track pauses');
+  const still = await stageShot(page); await sleep(250);
+  assert.strictEqual((await compare(page, still, await stageShot(page))).count, 0, 'and the record stops');
+  assert.strictEqual(await page.textContent('#vinylLiveState'), 'PAUSED');
+  // end of track
+  await page.evaluate(() => { const a = document.getElementById('persistentAudio'); a.loop = false; a.play(); });
+  await page.waitForFunction(() => !document.getElementById('persistentAudio').paused && document.getElementById('persistentAudio').readyState >= 3);
+  await page.evaluate(() => { const a = document.getElementById('persistentAudio'); a.currentTime = a.duration - 0.2; });
+  await page.waitForFunction(() => document.getElementById('persistentAudio').ended || document.getElementById('entryViewer').dataset.entryId !== 'm0', null, { timeout: 5000 });
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('opening and closing five times leaves no GPU context and no animation loop behind', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  for (let i = 1; i <= 5; i++) {
+    await openMusic(page); await waitReady(page);
+    assert.strictEqual(await liveContexts(page), 1, 'one live context while open (round ' + i + ')');
+    assert.strictEqual((await scene(page)).count > 2000, true, 'drawn on every reopen, not blank (round ' + i + ')');
+    await closeViewer(page); await sleep(150);
+    assert.strictEqual(await liveContexts(page), 0, 'context handed back on close (round ' + i + ')');
+    assert.strictEqual(await liveFrames(page), 0, 'no loop after close (round ' + i + ')');
+  }
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 5, 'exactly one renderer per open');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('choosing another track reuses the renderer and always ends on the right cover, even when downloads finish out of order', { skip }, async () => {
+  const { page, context, errors } = await boot({ imageDelay: { 'red.png': 100, 'green.png': 700, 'blue.png': 50 } });
+  await openMusic(page, 'm0'); await waitReady(page);
+  assert.strictEqual(dominant((await scene(page)).left), 'red');
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m2"]').click());
+  await waitReady(page);
+  assert.strictEqual(dominant((await scene(page)).left), 'blue', 'cover follows the chosen track');
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 1, 'no second renderer on a track switch');
+  // green is slow, blue is quick: pick green and then, before it arrives, blue again. The late green download must be ignored.
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m1"]').click());
+  await sleep(100);
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m2"]').click());
+  await sleep(1200); await waitReady(page);
+  assert.strictEqual(await page.evaluate(() => document.getElementById('entryViewer').dataset.entryId), 'm2');
+  assert.strictEqual(dominant((await scene(page)).left), 'blue', 'a late download of an older cover is dropped');
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 1);
+  assert.strictEqual(await liveContexts(page), 1);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the viewer never touches playback: one audio element, music carries on across close and reopen, another entry does not spin', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page, 'm0'); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.4);
+  await closeViewer(page); await sleep(300);
+  const during = await page.evaluate(() => { const a = document.getElementById('persistentAudio'); return { paused: a.paused, t: a.currentTime }; });
+  assert.strictEqual(during.paused, false, 'still playing after the viewer closed');
+  await openMusic(page, 'm0'); await waitReady(page);
+  assert.ok(await liveFrames(page) >= 1, 'reopening the playing track spins the record again');
+  assert.strictEqual(await page.getAttribute('#viewerPlay', 'data-state'), 'playing');
+  await closeViewer(page); await sleep(200);
+  await openMusic(page, 'm1'); await waitReady(page);
+  assert.strictEqual(await liveFrames(page), 0, 'a track that is not playing does not spin');
+  const after = await page.evaluate(() => { const a = document.getElementById('persistentAudio'); return { id: a.dataset.entryId, paused: a.paused, t: a.currentTime, audioElements: window.__audioElements, inDom: document.querySelectorAll('audio').length }; });
+  assert.strictEqual(after.id, 'm0', 'the song that was playing keeps playing');
+  assert.strictEqual(after.paused, false);
+  assert.ok(after.t > during.t, 'time kept moving');
+  assert.strictEqual(after.inDom, 1, 'a single audio element');
+  assert.strictEqual(after.audioElements, 0, 'no audio element is created by scripts');
+  // Switching the queue to the playing song spins it again and the old track stops spinning immediately.
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m0"]').click());
+  await waitReady(page);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a hidden tab stops drawing and a visible one resumes', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.ok(await liveFrames(page) >= 1);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(100);
+  assert.strictEqual(await liveFrames(page), 0, 'no frames while hidden');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').paused), false, 'audio is not affected');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(100);
+  assert.ok(await liveFrames(page) >= 1, 'frames resume when visible');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('reduced motion: no animation loop and a still record while music plays', { skip }, async () => {
+  const { page, context, errors } = await boot({ reducedMotion: 'reduce' });
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.strictEqual(await liveFrames(page), 0);
+  const first = await stageShot(page); await sleep(300);
+  assert.strictEqual((await compare(page, first, await stageShot(page))).count, 0);
+  assert.strictEqual((await scene(page)).count > 2000, true, 'the scene is still drawn');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('without Three.js the flat picture stays and playback works', { skip }, async () => {
+  const { page, context, errors } = await boot({ noThree: true });
+  await openMusic(page); await page.waitForSelector('#vinylStage[data-view=static]', { timeout: 10000 });
+  const state = await page.evaluate(() => ({ fallback: getComputedStyle(document.getElementById('vinylFallback')).display, canvas: getComputedStyle(document.getElementById('vinylCanvas')).display, img: !!document.querySelector('#vinylFallback img') }));
+  assert.notStrictEqual(state.fallback, 'none'); assert.strictEqual(state.canvas, 'none'); assert.ok(state.img);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.strictEqual(await liveFrames(page), 0);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').paused), true);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('without WebGL the flat picture stays and nothing throws', { skip }, async () => {
+  const { page, context, errors } = await boot({ noWebGL: true });
+  // Three.js itself logs this one line when it cannot get a context; the viewer then falls back quietly.
+  await openMusic(page); await page.waitForSelector('#vinylStage[data-view=static]', { timeout: 10000 });
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => !document.getElementById('persistentAudio').paused);
+  assert.deepStrictEqual(errors.filter(e => !/Error creating WebGL context/.test(e)), []);
+  await context.close();
+});
+
+test('closing while Three.js is still downloading builds nothing and breaks nothing', { skip }, async () => {
+  const { page, context, errors } = await boot({ threeDelay: 900 });
+  await openMusic(page); await sleep(150);
+  await closeViewer(page);
+  await sleep(1500);
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 0, 'no renderer was built for a closed viewer');
+  assert.strictEqual(await liveFrames(page), 0);
+  await openMusic(page); await waitReady(page); // and it works afterwards
+  assert.strictEqual(await liveContexts(page), 1);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a lost WebGL context shows the flat picture, then the scene comes back when it is restored', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  await page.evaluate(() => { const c = document.getElementById('vinylCanvas'); window.__lose = (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
+  await page.waitForSelector('#vinylStage[data-view=loading]');
+  await sleep(100);
+  assert.strictEqual(await liveFrames(page), 0, 'no drawing while the context is lost');
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.getElementById('vinylFallback')).display !== 'none'), true, 'flat picture shown meanwhile');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').paused), false, 'audio carries on');
+  await page.evaluate(() => window.__lose.restoreContext());
+  await waitReady(page);
+  assert.strictEqual((await scene(page)).count > 2000, true, 'scene is drawn again');
+  assert.ok(await liveFrames(page) >= 1, 'and keeps turning because the track is still playing');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the other viewers still look and behave as before (notes stay white, music state does not leak)', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 1280, height: 800 } });
+  await openMusic(page); await waitReady(page); await closeViewer(page);
+  await page.evaluate(() => document.getElementById('tab-notes').click());
+  await page.waitForSelector('[data-open-entry="n0"]');
+  await page.evaluate(() => document.querySelector('[data-open-entry="n0"]').click());
+  await sleep(500);
+  const note = await page.evaluate(() => {
+    const d = document.getElementById('entryViewer'), s = getComputedStyle(d), r = d.getBoundingClientRect();
+    return { open: d.open, music: d.classList.contains('music-view'), bg: s.backgroundColor, color: s.color, width: Math.round(r.width), vinyl: !!d.querySelector('.vinyl-experience'), title: getComputedStyle(d.querySelector('.viewer-title')).color };
+  });
+  assert.strictEqual(note.open, true); assert.strictEqual(note.music, false); assert.strictEqual(note.vinyl, false);
+  assert.strictEqual(note.bg, 'rgb(255, 255, 255)'); assert.strictEqual(note.color, 'rgb(0, 0, 0)');
+  assert.ok(note.title.match(/\d+/g).every(v => Number(v) < 40), 'note title stays dark ink, got ' + note.title);
+  assert.ok(note.width <= 620 && note.width > 400, 'note dialog keeps its own width, got ' + note.width);
+  assert.strictEqual(await liveContexts(page), 0, 'no GPU context for a note');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
