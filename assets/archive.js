@@ -569,6 +569,8 @@ function viewerToast(text,sticky){
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
 $('entryViewer').addEventListener('close',()=>window.dispatchEvent(new CustomEvent('cowcos:music-close')));
+$('vinylRoom').addEventListener('close',()=>window.dispatchEvent(new CustomEvent('cowcos:music-close')));
+$('vinylRoom').addEventListener('click',ev=>{if(ev.target===$('vinylRoom'))$('vinylRoom').close()});
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
 $('closePlayer').onclick=stopPlayer;
 $('grid').addEventListener('keydown',ev=>{
