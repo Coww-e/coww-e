@@ -456,6 +456,7 @@ function syncPlayback(){
  if(prevBtn)prevBtn.disabled=!(mine||trackBeside(eid,-1));
  if(nextBtn)nextBtn.disabled=!trackBeside(eid,1);
  if(repeatBtn)repeatBtn.setAttribute('aria-pressed',String(persistentAudio.loop));
+ window.CowcosVinylRoom?.sync({id,state,progress,currentTime:persistentAudio.currentTime,duration:mediaDuration,loop:persistentAudio.loop,entry:entries.find(x=>x.id===id),tracks:entries.filter(x=>x.kind==='music'&&x.audio_path)});
 }
 // Previous and next follow the same order as the Feed and the automatic next track.
 function trackBeside(id,step){const tracks=entries.filter(x=>x.kind==='music'&&x.audio_path),at=tracks.findIndex(x=>x.id===id);return at<0?null:tracks[at+step]||null}
@@ -517,6 +518,7 @@ persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlaybac
 persistentAudio.addEventListener('error',()=>{if(persistentAudio.dataset.entryId&&persistentAudio.getAttribute('src'))showAudioProblem()});
 const wordCount=text=>{const n=(text||'').split(/\s+/).filter(Boolean).length;return n+(n===1?' WORD':' WORDS')};
 function openEntryViewer(entry){
+ if(entry.kind==='music'&&window.CowcosVinylRoom){window.CowcosVinylRoom.open(entry,{tracks:entries.filter(x=>x.kind==='music'&&x.audio_path),startAudio,toggleAudio,trackBeside,imageUrl});return}
  $('entryViewer').dataset.entryId=entry.id;
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
