@@ -6,7 +6,7 @@ const time=n=>!Number.isFinite(n)||n<0?'0:00':Math.floor(n/60)+':'+String(Math.f
 const text=(id,value)=>{const el=$(id);if(el)el.textContent=value||''};
 function paint(entry,tracks){
  current=entry;
- const artwork=$('vinylLabelArt'),url=entry.image_path?api?.imageUrl?.(entry.image_path):'';
+ const artwork=$('vinylArtworkImage'),url=entry.image_path?api?.imageUrl?.(entry.image_path):'';
  if(artwork){if(url){artwork.src=url;artwork.hidden=false}else{artwork.removeAttribute('src');artwork.hidden=true}}
  text('vinylTitle',entry.title||'Untitled track');
  text('vinylArtist',entry.artist_name||'');
