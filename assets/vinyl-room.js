@@ -4,8 +4,27 @@ if(!dialog||window.CowcosVinylRoom)return;
 let current=null,api=null;
 const time=n=>!Number.isFinite(n)||n<0?'0:00':Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 const text=(id,value)=>{const el=$(id);if(el)el.textContent=value||''};
+function renderMore(tracks,activeId){
+ const host=$('vinylMoreTrack');
+ if(!host)return;
+ host.replaceChildren();
+ const others=(tracks||[]).filter(x=>x&&x.id!==activeId).slice(0,3);
+ for(const item of others){
+  const button=document.createElement('button');
+  button.type='button';button.className='vinyl-more-item';
+  const art=document.createElement('img');
+  const url=item.image_path?api?.imageUrl?.(item.image_path):'';
+  if(url){art.src=url;art.alt='';}else{art.hidden=true}
+  const name=document.createElement('span');name.textContent=item.title||'Untitled track';
+  const artist=document.createElement('small');artist.textContent=item.artist_name||'';
+  button.append(art,name,artist);
+  button.addEventListener('click',()=>{paint(item,tracks);api?.startAudio?.(item)});
+  host.append(button);
+ }
+}
 function paint(entry,tracks){
  current=entry;
+ renderMore(tracks,entry.id);
  const artwork=$('vinylArtworkImage'),url=entry.image_path?api?.imageUrl?.(entry.image_path):'';
  if(artwork){if(url){artwork.src=url;artwork.hidden=false}else{artwork.removeAttribute('src');artwork.hidden=true}}
  text('vinylTitle',entry.title||'Untitled track');
