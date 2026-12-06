@@ -59,7 +59,8 @@ test.before(async () => {
 test.after(async () => { if (browser) await browser.close(); });
 
 async function boot(options = {}) {
-  const { viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false } = options;
+  const { viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0 } = options;
+  const data = extraTracks ? rows.concat(Array.from({ length: extraTracks }, (_, i) => ({ ...rows[0], id: 'x' + i, title: 'Extra ' + i, artist_name: i % 5 ? 'Extra artist' : null, created_at: new Date(2026, 9, 1 + (i % 28)).toISOString() }))) : rows;
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
   const page = await context.newPage();
   const errors = [];
@@ -70,7 +71,7 @@ async function boot(options = {}) {
     if (/Failed to load resource|ResizeObserver loop|GPU stall|client fault/.test(text)) return; // unrelated to the viewer
     errors.push('console: ' + text.slice(0, 200));
   });
-  const supabase = `(()=>{const rows=${JSON.stringify(rows)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
+  const supabase = `(()=>{const rows=${JSON.stringify(data)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
     window.supabase={createClient:()=>({rpc:async()=>({data:false,error:null}),from:()=>q(),storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
   const clerk = 'window.Clerk={async load(){},user:null,session:null,addListener(f){f({user:null})},mountSignIn(){},unmountSignIn(){}};';
   await page.route('**/*', async route => {
@@ -228,7 +229,7 @@ test('the record turns only while the open track plays, and stops at once on pau
   await page.evaluate(() => document.getElementById('viewerPlay').click());
   await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
   assert.ok(await liveFrames(page) >= 1, 'a frame loop runs while playing');
-  assert.strictEqual(await page.textContent('#vinylLiveState'), 'NOW PLAYING');
+  assert.strictEqual(await page.textContent('#vinylLiveState'), 'Playing');
   const first = await stageShot(page); await sleep(250);
   assert.ok((await compare(page, first, await stageShot(page))).count > 200, 'the record visibly turns');
   await page.evaluate(() => document.getElementById('viewerPlay').click()); // pause
@@ -236,7 +237,7 @@ test('the record turns only while the open track plays, and stops at once on pau
   assert.strictEqual(await liveFrames(page), 0, 'the loop stops as soon as the track pauses');
   const still = await stageShot(page); await sleep(250);
   assert.strictEqual((await compare(page, still, await stageShot(page))).count, 0, 'and the record stops');
-  assert.strictEqual(await page.textContent('#vinylLiveState'), 'PAUSED');
+  assert.strictEqual(await page.textContent('#vinylLiveState'), 'Paused');
   // end of track
   await page.evaluate(() => { const a = document.getElementById('persistentAudio'); a.loop = false; a.play(); });
   await page.waitForFunction(() => !document.getElementById('persistentAudio').paused && document.getElementById('persistentAudio').readyState >= 3);
@@ -411,6 +412,125 @@ test('the other viewers still look and behave as before (notes stay white, music
   assert.ok(note.title.match(/\d+/g).every(v => Number(v) < 40), 'note title stays dark ink, got ' + note.title);
   assert.ok(note.width <= 620 && note.width > 400, 'note dialog keeps its own width, got ' + note.width);
   assert.strictEqual(await liveContexts(page), 0, 'no GPU context for a note');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the look follows the paper-and-keys reference: warm paper, no boxes or rules, blank keys with the legend printed below', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page); await waitReady(page);
+    const m = await page.evaluate(() => {
+      const dialog = document.getElementById('entryViewer'), css = (el, prop) => getComputedStyle(el)[prop];
+      const edges = el => ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(css(el, 'border' + side + 'Width')) || 0);
+      const boxes = ['.viewer-head', '#viewerContent', '.plate', '.heading', '.ruler', '.controls', '.catalogue', '.vinyl-queue-head', '.vinyl-queue-item', '.viewer-progress'].map(sel => [sel, edges(dialog.querySelector(sel))]);
+      const rect = el => el.getBoundingClientRect();
+      const keys = ['viewerPlay', 'viewerRepeat', 'viewerPrev', 'viewerNext'].map(id => {
+        const button = document.getElementById(id), cap = button.querySelector('.cap'), legend = button.querySelector('.legend');
+        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: rect(legend).top, left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
+      });
+      return {
+        bg: css(dialog, 'backgroundColor'), title: css(dialog.querySelector('.viewer-title'), 'color'), titleSpacing: css(dialog.querySelector('.viewer-title'), 'fontFamily'),
+        boxes, keys, radius: css(dialog, 'borderRadius'), shadow: css(dialog, 'boxShadow')
+      };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.strictEqual(m.bg, 'rgb(240, 237, 232)', label + ': warm paper background');
+    assert.strictEqual(m.title, 'rgb(51, 50, 46)', label + ': charcoal title');
+    assert.ok(!/serif|Georgia|Palatino/i.test(m.titleSpacing.replace(/sans-serif/gi, '')), label + ': no serif display face, got ' + m.titleSpacing);
+    for (const [sel, edges] of m.boxes) assert.deepStrictEqual(edges, [0, 0, 0, 0], label + ': ' + sel + ' has no borders or rules');
+    assert.strictEqual(m.radius, '0px', label + ': no rounded glass card');
+    assert.strictEqual(m.shadow, 'none', label + ': no card shadow');
+    for (const key of m.keys) {
+      assert.strictEqual(key.capText, '', label + ': ' + key.id + ' key cap is blank');
+      assert.ok(key.legendTop >= key.capBottom, label + ': ' + key.id + ' legend sits below its key');
+      assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
+    }
+    const [play, repeat, prev, next] = m.keys;
+    assert.ok(play.right <= repeat.left + 1 && repeat.right < prev.left && prev.right <= next.left + 1, label + ': play and repeat on the left, previous and next on the right');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+test('keys latch while playing and repeating, the legend says what a press will do, and the ruler seeks', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  const state = () => page.evaluate(() => {
+    const cap = id => getComputedStyle(document.querySelector('#' + id + ' .cap')).boxShadow;
+    const visible = sel => [...document.querySelectorAll(sel)].some(el => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
+    return { play: cap('viewerPlay'), repeat: cap('viewerRepeat'), prev: cap('viewerPrev'), playLegend: visible('#viewerPlay .lbl-play') ? 'Play' : visible('#viewerPlay .lbl-pause') ? 'Pause' : '', repeatOn: document.getElementById('viewerRepeat').getAttribute('aria-pressed') };
+  });
+  const before = await state();
+  assert.strictEqual(before.playLegend, 'Play');
+  assert.strictEqual(before.repeatOn, 'false');
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  await sleep(150);
+  const playing = await state();
+  assert.strictEqual(playing.playLegend, 'Pause', 'the legend changes to what the next press does');
+  assert.notStrictEqual(playing.play, before.play, 'the play key sits down while the track plays');
+  assert.strictEqual(playing.prev, before.prev, 'a key that is not latched stays raised');
+  await page.evaluate(() => document.getElementById('viewerRepeat').click()); await sleep(150);
+  const looping = await state();
+  assert.strictEqual(looping.repeatOn, 'true');
+  assert.notStrictEqual(looping.repeat, before.repeat, 'the repeat key latches down');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').loop), true);
+  await page.evaluate(() => document.getElementById('viewerRepeat').click()); await sleep(100);
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').loop), false, 'a second press releases repeat');
+  // Seeking: moving the ruler to the middle moves the audio there (the test tone is 60 seconds long).
+  await page.evaluate(() => { const slider = document.getElementById('viewerProgress'); slider.value = '500'; slider.dispatchEvent(new Event('input', { bubbles: true })); });
+  await sleep(200);
+  const at = await page.evaluate(() => ({ t: document.getElementById('persistentAudio').currentTime, shown: document.getElementById('viewerElapsed').textContent, p: document.getElementById('viewerProgress').style.getPropertyValue('--p') }));
+  assert.ok(at.t > 29 && at.t < 33, 'audio jumped to about 0:30, got ' + at.t);
+  assert.match(at.shown, /^0:(29|3[0-3])$/, 'the elapsed time follows, got ' + at.shown);
+  assert.ok(parseFloat(at.p) > 45 && parseFloat(at.p) < 56, 'the filled part of the ruler follows, got ' + at.p);
+  await page.evaluate(() => document.getElementById('viewerPlay').click()); await sleep(150);
+  assert.strictEqual((await state()).playLegend, 'Play', 'pausing brings the Play legend back');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a long track list: every row is the same height, the open track is the bold one and is centred in the scroller', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 1280, height: 800 }, extraTracks: 150 });
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.querySelector('[data-queue-entry="x70"]').click());
+  await page.waitForFunction(() => document.querySelector('[data-queue-entry="x70"]').getAttribute('aria-current') === 'true');
+  await sleep(300);
+  const m = await page.evaluate(() => {
+    const list = document.getElementById('vinylTracklist'), rows = [...list.children], now = list.querySelector('[aria-current="true"]');
+    const heights = new Set(rows.map(row => Math.round(row.getBoundingClientRect().height)));
+    const lr = list.getBoundingClientRect(), nr = now.getBoundingClientRect();
+    const weight = el => getComputedStyle(el.querySelector('strong')).fontWeight;
+    const other = rows.find(row => row !== now && row.querySelector('small'));
+    return {
+      count: rows.length, heights: [...heights], scrollable: list.scrollHeight > list.clientHeight, off: (nr.top + nr.height / 2) - (lr.top + lr.height / 2),
+      nowId: now.dataset.queueEntry, nowWeight: weight(now), otherWeight: weight(other), listTop: list.scrollTop, count2: document.getElementById('vinylQueueCount').textContent,
+      marker: getComputedStyle(now.querySelector('.vinyl-queue-index')).fontWeight, outline: getComputedStyle(now).backgroundColor
+    };
+  });
+  assert.strictEqual(m.count, 153);
+  assert.strictEqual(m.count2, '153');
+  assert.deepStrictEqual(m.heights, [60], 'every row, drawn or not yet drawn, is 60px');
+  assert.ok(m.scrollable);
+  assert.ok(Math.abs(m.off) < 30, 'the open track sits in the middle of the list, off by ' + m.off);
+  assert.ok(Number(m.nowWeight) >= 700 && Number(m.otherWeight) <= 500, 'the open track is bold and the others are not, got ' + m.nowWeight + '/' + m.otherWeight);
+  assert.strictEqual(m.outline, 'rgba(0, 0, 0, 0)', 'the open track is not marked with a filled card');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('tracks without a cover or artist, and very long names, still lay out cleanly', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 360, height: 640 } });
+  await openMusic(page, 'm0'); await waitReady(page);
+  await page.evaluate(() => {
+    document.querySelector('.viewer-title').textContent = 'A very long title '.repeat(12) + 'Withoutspacesinaverylongwordthatmustnotstretchthepage'.repeat(2);
+    document.querySelector('.viewer-music-artist').textContent = 'An equally long artist name '.repeat(8);
+  });
+  await sleep(100);
+  const m = await page.evaluate(() => { const c = document.getElementById('viewerContent'); const q = [...document.querySelectorAll('.vinyl-queue-item')]; return { over: c.scrollWidth - c.clientWidth, keys: ['viewerPlay', 'viewerRepeat', 'viewerPrev', 'viewerNext'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), q: q.length }; });
+  assert.strictEqual(m.over, 0, 'no sideways scroll with long text');
+  assert.ok(m.keys, 'all four keys stay on screen at 360px');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });

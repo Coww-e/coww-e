@@ -11,6 +11,7 @@
 
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
   const SPIN = 2.35; // radians per second, clockwise as seen from the front
+  const FIT_SPACE = 1.18; // the pair fills about 85% of the plate's limiting side; the rest is deliberate empty colour
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let THREE = null;
@@ -34,12 +35,12 @@
 
   const stageNode = () => document.getElementById('vinylStage');
   const setView = view => { const stage = stageNode(); if (stage) stage.dataset.view = view; };
-  const setLive = text => { const node = document.getElementById('vinylLiveState'); if (node) node.textContent = text; };
+  const setLive = text => { const node = document.getElementById('vinylLiveState'); if (node && node.textContent !== text) node.textContent = text; }; // read out by screen readers
 
   // The record turns only while the track that is open in the viewer is really playing (not while it is buffering or paused).
   const selectedTrackActive = () => Boolean(audio.dataset.entryId) && audio.dataset.entryId === dialog.dataset.entryId && !audio.paused && !audio.ended;
   const isPlaying = () => selectedTrackActive() && audio.readyState >= 3;
-  const liveText = () => notice || (isPlaying() ? 'NOW PLAYING' : selectedTrackActive() ? 'BUFFERING' : 'PAUSED');
+  const liveText = () => notice || (isPlaying() ? 'Playing' : selectedTrackActive() ? 'Buffering' : 'Paused');
 
   /* ---------- scene ---------- */
 
@@ -76,46 +77,61 @@
 
   function buildScene(renderer) {
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
 
-    scene.add(new THREE.HemisphereLight(0xe4e9f2, 0x15171b, 2.0));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
-    key.position.set(-3.5, 4.5, 5);
+    scene.add(new THREE.HemisphereLight(0xf3efe8, 0x1a1814, 1.7));
+    const key = new THREE.DirectionalLight(0xffffff, 2.0);
+    key.position.set(-3.5, 4.2, 6);
+    key.castShadow = true;
+    Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 24 });
+    key.shadow.mapSize.set(512, 512);
+    key.shadow.radius = 8; // soft edge for the drop shadow
+    key.shadow.blurSamples = 16;
+    key.shadow.bias = -0.0004;
     scene.add(key);
-    const rim = new THREE.PointLight(0xaab9ce, 16, 14, 2);
-    rim.position.set(3.2, -1, 3.5);
     // A close light placed where the record's gloss catches it, so the disc shows a sheen instead of flat black.
-    const sheen = new THREE.PointLight(0xdbe4f2, 70, 0, 2);
+    const sheen = new THREE.PointLight(0xf2ece0, 70, 0, 2);
     sheen.position.set(3.4, 2.2, 2.2);
     scene.add(sheen);
-    scene.add(rim);
 
-    // Both objects hang from one pivot that is tilted towards the viewer, so the thickness of each shows.
+    // The only thing behind the objects is an invisible wall that shows their shadow on the plate colour.
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: 0x3b3226, opacity: 0.26 }));
+    wall.position.z = -0.5;
+    wall.receiveShadow = true;
+    scene.add(wall);
+
+    // Both objects hang from one pivot that is turned slightly, so the thickness of each shows.
     const pivot = new THREE.Group();
-    pivot.rotation.set(-0.2, 0.46, 0.0);
+    pivot.rotation.set(-0.03, 0.17, 0);
     scene.add(pivot);
 
     // Sleeve: a thin box whose front face (+z) carries the cover.
     const edge = new THREE.MeshStandardMaterial({ color: 0x3b3e44, roughness: 0.7 });
     // Unlit and not tone-mapped, so the cover shows its own colours exactly instead of the stage lighting's.
-    const front = new THREE.MeshBasicMaterial({ color: 0x34363a, toneMapped: false });
+    const front = new THREE.MeshBasicMaterial({ color: 0xb9b3a7, toneMapped: false });
     const sleeve = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.55, 0.05), [edge, edge, edge, edge, front, edge]);
-    sleeve.position.set(-0.62, -0.2, 0);
+    sleeve.position.set(-0.55, 0, 0);
+    sleeve.castShadow = true;
     pivot.add(sleeve);
 
-    // Record: a separate object behind the sleeve (its front face is 0.035 behind the sleeve's back face, so they never touch).
-    // The group's z axis is the record's own axis, so rotation.z spins it around its centre.
+    // Record: a separate object behind the sleeve, slid out to the right. Its front face is 0.035 behind the sleeve's back face,
+    // so they never touch. The group's z axis is the record's own axis, so rotation.z spins it around its centre.
     const record = new THREE.Group();
-    record.position.set(0.85, 0.28, -0.075);
+    record.position.set(0.84, 0, -0.075);
     pivot.add(record);
     const side = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.45, metalness: 0.3 });
     const face = new THREE.MeshPhysicalMaterial({ map: makeRecordTexture(), roughness: 0.3, metalness: 0.55, anisotropy: 0.9, clearcoat: 0.5, clearcoatRoughness: 0.22 });
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.03, 128, 1), [side, face, face]);
     disc.rotation.x = Math.PI / 2; // cylinder axis y -> z
+    disc.castShadow = true;
     record.add(disc);
 
     renderer.setClearColor(0x000000, 0);
-    // The points that must stay inside the picture: the sleeve's corners and the record's rim, in tilted world space.
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
+    renderer.shadowMap.autoUpdate = false; // nothing that casts a shadow moves (a turning disc has the same outline), so draw it once
+    renderer.shadowMap.needsUpdate = true;
+    // The points that must stay inside the picture: the sleeve's corners and the record's rim, in turned world space.
     pivot.updateMatrixWorld(true);
     const points = [];
     for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
@@ -125,6 +141,8 @@
       const a = (i / 48) * Math.PI * 2;
       points.push(new THREE.Vector3(Math.cos(a) * 1.18, Math.sin(a) * 1.18, z).add(record.position).applyMatrix4(pivot.matrixWorld));
     }
+    // The drop shadow falls down and to the right on the wall; keep it inside the picture too.
+    for (const p of points.slice()) points.push(new THREE.Vector3(p.x + 0.42, p.y - 0.68, -0.5));
     const bounds = new THREE.Box3().setFromPoints(points);
     return { scene, camera, record, front, points, centre: bounds.getCenter(new THREE.Vector3()) };
   }
@@ -179,7 +197,7 @@
 
   function placeCamera() {
     const { camera, centre, points } = gl;
-    // Look straight down -z, then move back until the tilted pair just fits (8% to spare) and slide sideways until it is centred.
+    // Look straight down -z, then move back until the pair just fits (with FIT_SPACE to spare) and slide sideways until it is centred.
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const probe = new THREE.Vector3();
     let x = centre.x, y = centre.y, distance = 6;
@@ -196,7 +214,7 @@
       }
       x += ((minX + maxX) / 2) * distance * t * camera.aspect;
       y += ((minY + maxY) / 2) * distance * t;
-      distance *= Math.max((maxX - minX) / 2, (maxY - minY) / 2) * 1.08;
+      distance *= Math.max((maxX - minX) / 2, (maxY - minY) / 2) * FIT_SPACE;
     }
     camera.position.set(x, y, centre.z + distance);
     camera.updateProjectionMatrix();
@@ -242,7 +260,7 @@
     const previous = gl.art.texture;
     gl.art.texture = texture;
     gl.front.map = texture;
-    gl.front.color.set(texture ? 0xffffff : 0x34363a);
+    gl.front.color.set(texture ? 0xffffff : 0xb9b3a7);
     gl.front.needsUpdate = true;
     if (previous) previous.dispose();
   }
@@ -283,7 +301,7 @@
         console.warn('[COWCOS vinyl] Artwork could not be used as a texture:', error);
         applyArtwork(null);
         art.state = 'error';
-        notice = 'ARTWORK UNAVAILABLE';
+        notice = 'Cover unavailable';
       }
       artworkSettled();
     };
@@ -291,7 +309,7 @@
       if (mine !== artSeq || !gl) return;
       applyArtwork(null); // never keep the previous track's cover for this one
       art.state = 'error';
-      notice = 'ARTWORK UNAVAILABLE';
+      notice = 'Cover unavailable';
       artworkSettled();
     };
     image.src = url;
@@ -340,14 +358,13 @@
     gl.lost = true;
     stopLoop();
     setView('loading'); // flat picture until the context is back
-    notice = '';
-    setLive('3D PAUSED');
   }
 
   function onContextRestored() {
     if (!gl) return;
     gl.lost = false;
     gl.w = 0; // force a fresh size and a full redraw
+    gl.renderer.shadowMap.needsUpdate = true;
     fit();
     if (gl.art.state !== 'loading') setView('ready');
     sync();
