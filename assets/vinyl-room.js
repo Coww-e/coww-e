@@ -2,59 +2,84 @@ let THREE = null;
 
 (() => {
   'use strict';
+
   const dialog = document.getElementById('entryViewer');
   const audio = document.getElementById('persistentAudio');
-  let renderer, scene, camera, record, recordFace, sleeve, artworkTexture;
-  let frame = 0, resizeObserver, active = false, lastTime = 0, fallback = false;
+  let renderer, scene, camera, record, sleeve, artworkTexture;
+  let frame = 0;
+  let resizeObserver;
+  let active = false;
+  let lastTime = 0;
+  let artworkRequest = 0;
+  let contextLost = false;
+  const RPM_33_1_3 = (33 + 1 / 3) * (Math.PI * 2 / 60);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const setLive = text => {
+  const setLive = value => {
     const node = document.getElementById('vinylLiveState');
-    if (node) node.textContent = text;
+    if (node) node.textContent = value;
   };
+
+  const canvasNode = () => document.getElementById('vinylCanvas');
+  const fallbackNode = () => document.getElementById('vinylFallback');
+
+  const showFallback = message => {
+    const canvas = canvasNode();
+    const fallback = fallbackNode();
+    if (canvas) canvas.hidden = true;
+    if (fallback) fallback.hidden = false;
+    if (message) setLive(message);
+  };
+
   const loadThree = () => import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
     .then(module => (THREE = module))
     .catch(error => {
       console.warn('[COWCOS vinyl] Three.js could not load:', error);
-      const canvas = document.getElementById('vinylCanvas');
-      const fallback = document.getElementById('vinylFallback');
-      if (canvas) canvas.hidden = true;
-      if (fallback) fallback.hidden = false;
-      setLive('STATIC VIEW');
+      showFallback('STATIC VIEW');
       return null;
     });
 
   function disposeTexture() {
-    if (artworkTexture) {
-      artworkTexture.dispose();
-      artworkTexture = null;
-    }
+    if (!artworkTexture) return;
+    artworkTexture.dispose();
+    artworkTexture = null;
   }
 
   function loadArtwork(url) {
     if (!scene || !sleeve) return;
+    const request = ++artworkRequest;
     disposeTexture();
+
     if (!url) {
       sleeve.material.map = null;
       sleeve.material.color.set('#34363a');
       sleeve.material.needsUpdate = true;
       return;
     }
+
     new THREE.TextureLoader().load(url, texture => {
-      if (!active) { texture.dispose(); return; }
+      // Ignore late responses from a previous track or a closed viewer.
+      if (request !== artworkRequest || !active || !sleeve) {
+        texture.dispose();
+        return;
+      }
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = Math.min(4, renderer?.capabilities.getMaxAnisotropy() || 1);
       artworkTexture = texture;
       sleeve.material.map = texture;
       sleeve.material.color.set('#ffffff');
       sleeve.material.needsUpdate = true;
-    }, undefined, () => setLive('ARTWORK UNAVAILABLE'));
+      if (renderer && scene && camera && !contextLost) renderer.render(scene, camera);
+    }, undefined, () => {
+      if (request === artworkRequest && active) setLive('ARTWORK UNAVAILABLE');
+    });
   }
 
   function build() {
-    const canvas = document.getElementById('vinylCanvas');
+    const canvas = canvasNode();
     const stage = document.getElementById('vinylStage');
-    if (!canvas || !stage || renderer) return;
+    if (!canvas || !stage || renderer) return Boolean(renderer);
+
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
@@ -70,12 +95,9 @@ let THREE = null;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
     } catch (error) {
-      fallback = true;
-      canvas.hidden = true;
-      const staticFallback = document.getElementById('vinylFallback');
-      if (staticFallback) staticFallback.hidden = false;
-      setLive('STATIC VIEW');
-      return;
+      console.warn('[COWCOS vinyl] WebGL unavailable:', error);
+      showFallback('STATIC VIEW');
+      return false;
     }
 
     scene = new THREE.Scene();
@@ -114,64 +136,66 @@ let THREE = null;
     record.position.set(0.72, -0.01, 0.28);
     objectGroup.add(record);
 
-    const discMaterial = new THREE.MeshStandardMaterial({
-      color: 0x111216,
-      roughness: 0.34,
-      metalness: 0.42
-    });
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.055, 96, 1), discMaterial);
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.18, 0.055, 128, 1),
+      new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.3, metalness: 0.48 })
+    );
     disc.rotation.x = Math.PI / 2;
     record.add(disc);
 
-    recordFace = new THREE.Group();
-    record.add(recordFace);
-
     const face = new THREE.Mesh(
-      new THREE.CircleGeometry(1.177, 96),
-      new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.38, metalness: 0.28 })
+      new THREE.CircleGeometry(1.177, 128),
+      new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.34, metalness: 0.3 })
     );
     face.position.z = 0.029;
-    recordFace.add(face);
+    record.add(face);
 
-    const grooveMaterial = new THREE.MeshBasicMaterial({ color: 0x55585e, transparent: true, opacity: 0.26 });
-    for (let i = 0; i < 22; i++) {
-      const radius = 0.43 + i * 0.032;
-      const groove = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.0022, 3, 96), grooveMaterial);
+    const grooveMaterial = new THREE.MeshBasicMaterial({
+      color: 0x777b82,
+      transparent: true,
+      opacity: 0.3
+    });
+    for (let i = 0; i < 30; i++) {
+      const radius = 0.43 + i * 0.0245;
+      const groove = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.0025, 3, 128), grooveMaterial);
       groove.position.z = 0.032;
-      recordFace.add(groove);
+      record.add(groove);
     }
 
     const label = new THREE.Mesh(
-      new THREE.CircleGeometry(0.39, 64),
+      new THREE.CircleGeometry(0.39, 80),
       new THREE.MeshStandardMaterial({ color: 0xb8aa91, roughness: 0.76 })
     );
     label.position.z = 0.036;
-    recordFace.add(label);
+    record.add(label);
 
     const labelRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.395, 0.009, 4, 64),
-      new THREE.MeshBasicMaterial({ color: 0xe1d8c7, transparent: true, opacity: 0.55 })
+      new THREE.TorusGeometry(0.395, 0.009, 4, 80),
+      new THREE.MeshBasicMaterial({ color: 0xe1d8c7, transparent: true, opacity: 0.62 })
     );
     labelRing.position.z = 0.038;
-    recordFace.add(labelRing);
+    record.add(labelRing);
 
     const spindle = new THREE.Mesh(
       new THREE.CircleGeometry(0.027, 24),
       new THREE.MeshStandardMaterial({ color: 0x08090b, metalness: 0.65, roughness: 0.25 })
     );
     spindle.position.z = 0.041;
-    recordFace.add(spindle);
+    record.add(spindle);
 
-    loadArtwork(document.getElementById('vinylFallback')?.querySelector('img')?.src || '');
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
+    canvas.addEventListener('webglcontextrestored', onContextRestored, false);
+
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(stage);
     resize();
     setLive('3D OBJECT READY');
+    return true;
   }
 
   function resize() {
     const stage = document.getElementById('vinylStage');
-    if (!renderer || !stage) return;
+    if (!renderer || !stage || contextLost) return;
     const width = Math.max(1, stage.clientWidth);
     const height = Math.max(1, stage.clientHeight);
     renderer.setSize(width, height, false);
@@ -181,20 +205,35 @@ let THREE = null;
     renderer.render(scene, camera);
   }
 
+  function isCurrentTrackPlaying() {
+    return Boolean(
+      active &&
+      audio &&
+      audio.dataset.entryId === dialog.dataset.entryId &&
+      !audio.paused &&
+      !audio.ended &&
+      audio.readyState >= 3
+    );
+  }
+
   function draw(now) {
     frame = 0;
-    if (!active || !renderer || document.hidden) return;
-    if (record && audio && !audio.paused && !audio.ended && !reducedMotion.matches) {
-      const delta = Math.min(0.04, (now - (lastTime || now)) / 1000);
-      record.rotation.z -= delta * 2.35;
+    if (!active || !renderer || document.hidden || contextLost) return;
+
+    if (record && isCurrentTrackPlaying() && !reducedMotion.matches) {
+      const delta = Math.min(0.05, (now - (lastTime || now)) / 1000);
+      record.rotation.z -= delta * RPM_33_1_3;
     }
     lastTime = now;
     renderer.render(scene, camera);
-    frame = requestAnimationFrame(draw);
+
+    if (isCurrentTrackPlaying() && !reducedMotion.matches) {
+      frame = requestAnimationFrame(draw);
+    }
   }
 
   function startLoop() {
-    if (!active || frame || document.hidden) return;
+    if (!active || frame || document.hidden || contextLost || !isCurrentTrackPlaying() || reducedMotion.matches) return;
     lastTime = 0;
     frame = requestAnimationFrame(draw);
   }
@@ -202,48 +241,70 @@ let THREE = null;
   function stopLoop() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
+    lastTime = 0;
   }
 
   function onPlayback() {
     if (!active) return;
-    const current = audio && audio.dataset.entryId === dialog.dataset.entryId && !audio.paused && !audio.ended;
-    setLive(current ? 'NOW PLAYING' : 'PAUSED');
-    if (current) startLoop();
+    const sameTrack = audio && audio.dataset.entryId === dialog.dataset.entryId;
+    const playing = sameTrack && !audio.paused && !audio.ended;
+    const buffering = playing && audio.readyState < 3;
+    setLive(buffering ? 'BUFFERING' : playing ? 'NOW PLAYING' : 'PAUSED');
+
+    if (isCurrentTrackPlaying()) startLoop();
     else {
       stopLoop();
-      if (renderer && scene && camera) renderer.render(scene, camera);
+      if (renderer && scene && camera && !contextLost) renderer.render(scene, camera);
     }
+  }
+
+  function onContextLost(event) {
+    event.preventDefault();
+    contextLost = true;
+    stopLoop();
+    showFallback('3D PAUSED');
+  }
+
+  function onContextRestored() {
+    contextLost = false;
+    const canvas = canvasNode();
+    const fallback = fallbackNode();
+    if (canvas) canvas.hidden = false;
+    if (fallback) fallback.hidden = true;
+    resize();
+    onPlayback();
   }
 
   async function open(event) {
     const detail = event.detail || {};
     active = true;
+
     if (!THREE && !(await loadThree())) return;
     if (!active) return;
-    build();
-    loadArtwork(detail.art || '');
-    if (renderer) startLoop();
-    onPlayback();
+
+    if (build()) {
+      loadArtwork(detail.art || '');
+      onPlayback();
+    }
   }
 
   function close() {
     active = false;
+    artworkRequest++;
     stopLoop();
     setLive('READY');
   }
 
   window.addEventListener('cowcos:music-open', open);
   window.addEventListener('cowcos:music-close', close);
-  ['play', 'playing', 'pause', 'waiting', 'ended', 'emptied'].forEach(name => audio?.addEventListener(name, onPlayback));
+  ['play', 'playing', 'pause', 'waiting', 'ended', 'emptied', 'loadeddata', 'canplay'].forEach(name => {
+    audio?.addEventListener(name, onPlayback);
+  });
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopLoop();
     else if (active) onPlayback();
   });
 
-  // If WebGL is unavailable, the artwork fallback remains usable and playback stays in the native player.
-  window.addEventListener('webglcontextlost', event => {
-    event.preventDefault();
-    close();
-    setLive('3D PAUSED');
-  }, false);
+  reducedMotion.addEventListener?.('change', onPlayback);
 })();
