@@ -1,4 +1,5 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+let THREE = null;
+const loadThree = () => import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(module => (THREE = module)).catch(error => { console.warn('[COWCOS vinyl] Three.js could not load:', error); const canvas=document.getElementById('vinylCanvas'),fallback=document.getElementById('vinylFallback'); if(canvas)canvas.hidden=true; if(fallback)fallback.hidden=false; setLive('STATIC VIEW'); return null; });
 
 (() => {
   'use strict';
@@ -204,9 +205,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     }
   }
 
-  function open(event) {
+  async function open(event) {
     const detail = event.detail || {};
     active = true;
+    if (!THREE && !(await loadThree())) return;
+    if (!active) return;
     build();
     loadArtwork(detail.art || '');
     if (renderer) startLoop();
