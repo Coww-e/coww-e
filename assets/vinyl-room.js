@@ -1,5 +1,4 @@
 let THREE = null;
-const loadThree = () => import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(module => (THREE = module)).catch(error => { console.warn('[COWCOS vinyl] Three.js could not load:', error); const canvas=document.getElementById('vinylCanvas'),fallback=document.getElementById('vinylFallback'); if(canvas)canvas.hidden=true; if(fallback)fallback.hidden=false; setLive('STATIC VIEW'); return null; });
 
 (() => {
   'use strict';
@@ -13,6 +12,17 @@ const loadThree = () => import('https://cdn.jsdelivr.net/npm/three@0.180.0/build
     const node = document.getElementById('vinylLiveState');
     if (node) node.textContent = text;
   };
+  const loadThree = () => import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js')
+    .then(module => (THREE = module))
+    .catch(error => {
+      console.warn('[COWCOS vinyl] Three.js could not load:', error);
+      const canvas = document.getElementById('vinylCanvas');
+      const fallback = document.getElementById('vinylFallback');
+      if (canvas) canvas.hidden = true;
+      if (fallback) fallback.hidden = false;
+      setLive('STATIC VIEW');
+      return null;
+    });
 
   function disposeTexture() {
     if (artworkTexture) {
