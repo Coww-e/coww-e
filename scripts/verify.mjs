@@ -17,7 +17,8 @@ const jsFiles = [
   'assets/jaye.js',
   'assets/moment-card.js',
   'assets/profile-editor.js',
-  'assets/profile.js'
+  'assets/profile.js',
+  'assets/vinyl-room.js'
 ];
 
 check('JavaScript assets parse', () => {

@@ -1,0 +1,121 @@
+/* COWCOS Music — smoked-glass listening room */
+#entryViewer.music-view{width:min(1120px,calc(100% - 28px));max-width:1120px;max-height:min(850px,calc(100dvh - 28px));overflow:hidden;border:1px solid rgba(255,255,255,.17);border-radius:22px;background:radial-gradient(110% 120% at 8% 0%,rgba(108,116,126,.25),transparent 52%),linear-gradient(145deg,#24262a 0%,#111316 48%,#090a0c 100%);color:#f3f3f1;box-shadow:0 34px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.19)}
+#entryViewer.music-view::backdrop{background:rgba(4,5,7,.78);backdrop-filter:blur(7px)}
+#entryViewer.music-view .viewer-inner{display:block;padding:clamp(15px,2.5vw,28px);max-height:min(850px,calc(100dvh - 28px));overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.24) transparent}
+#entryViewer.music-view .viewer-head{height:30px;border:0;color:rgba(255,255,255,.52);font:600 9px/1 Inter,Arial,sans-serif;letter-spacing:.17em}
+#entryViewer.music-view .viewer-head .close{color:#fff;font-size:24px}
+#entryViewer.music-view .viewer-share{display:none}
+#entryViewer.music-view #viewerContent{display:block;min-height:0}
+.vinyl-experience{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f5f5f3}
+.vinyl-experience-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;padding:0 2px}
+.vinyl-kicker,.vinyl-live-state,.vinyl-overline,.vinyl-stage-caption,.vinyl-queue-head{font-size:9px;font-weight:600;letter-spacing:.16em;color:rgba(245,245,243,.48)}
+.vinyl-live-state{color:#c9d8ca}
+.vinyl-experience-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:clamp(22px,4vw,54px);align-items:center}
+.vinyl-stage-wrap{min-width:0}
+.vinyl-stage{position:relative;isolation:isolate;width:100%;aspect-ratio:1.08;min-height:300px;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:radial-gradient(70% 65% at 50% 48%,rgba(129,137,148,.22),transparent 70%),linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 42%,rgba(0,0,0,.25));box-shadow:inset 0 1px rgba(255,255,255,.14),inset 0 -35px 70px rgba(0,0,0,.24),0 20px 55px rgba(0,0,0,.22)}
+.vinyl-stage:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(40% 25% at 24% 10%,rgba(255,255,255,.15),transparent 75%),linear-gradient(120deg,transparent 20%,rgba(255,255,255,.035) 48%,transparent 70%)}
+#vinylCanvas{display:block;width:100%;height:100%;outline:0}
+.vinyl-stage-fallback{position:absolute;inset:0;display:grid;place-items:center}
+.vinyl-stage-fallback img{position:relative;z-index:2;width:46%;aspect-ratio:1;object-fit:cover;box-shadow:0 18px 48px #0009}.vinyl-stage-fallback:after{content:"";position:absolute;z-index:1;width:48%;aspect-ratio:1;left:43%;top:26%;border-radius:50%;background:repeating-radial-gradient(circle,#202126 0 2px,#090a0d 3px 4px);box-shadow:0 18px 42px #000a,inset 0 0 0 2px #3b3d42}
+.vinyl-stage-caption{display:flex;justify-content:space-between;padding:12px 3px 0;font-size:8px}
+.vinyl-info{min-width:0;padding:8px 2px}
+.vinyl-overline{margin:0 0 15px}
+#entryViewer.music-view .viewer-title{max-width:100%;margin:0;color:#fff;font:700 clamp(36px,5.2vw,64px)/.94 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.075em;overflow-wrap:anywhere}
+#entryViewer.music-view .viewer-music-artist{margin:12px 0 27px;color:rgba(255,255,255,.57);font:400 14px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.vinyl-progress-wrap{margin:24px 0 17px}
+#entryViewer.music-view .viewer-progress{display:block;width:100%;height:16px;margin:0;background:transparent;accent-color:#fff}
+#entryViewer.music-view .viewer-progress::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.2) var(--p,0%))}
+#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-4px;border-radius:50%;background:#fff}
+#entryViewer.music-view .viewer-progress::-moz-range-track{height:2px;background:rgba(255,255,255,.2)}
+#entryViewer.music-view .viewer-progress::-moz-range-progress{height:2px;background:#fff}
+#entryViewer.music-view .viewer-progress::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#fff}
+#entryViewer.music-view .viewer-time{display:flex;justify-content:space-between;margin-top:2px;color:rgba(255,255,255,.48);font:500 10px/1.3 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.vinyl-transport{display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,28px);padding:4px 0 24px}
+#entryViewer.music-view .viewer-ctl,#entryViewer.music-view .viewer-play{display:grid;place-items:center;border:0;color:#f5f5f3;background:transparent}
+#entryViewer.music-view .viewer-ctl{width:38px;height:38px;opacity:.78}
+#entryViewer.music-view .viewer-ctl:disabled{opacity:.25;cursor:default}
+#entryViewer.music-view .viewer-ctl svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#entryViewer.music-view .viewer-repeat[aria-pressed=true]{color:#d8e8d7;opacity:1}
+#entryViewer.music-view .viewer-play{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#fff,#c9cbd0);color:#101114;box-shadow:0 7px 24px rgba(0,0,0,.35),inset 0 1px #fff}
+#entryViewer.music-view .viewer-play svg{width:23px;height:23px;fill:currentColor;stroke:none}
+#entryViewer.music-view .viewer-play .ico-pause{display:none}
+#entryViewer.music-view .viewer-play[data-state=playing] .ico-play{display:none}
+#entryViewer.music-view .viewer-play[data-state=playing] .ico-pause{display:block}
+.vinyl-queue-head{display:flex;justify-content:space-between;padding:15px 1px 10px;border-top:1px solid rgba(255,255,255,.13);font-size:8px}
+.vinyl-queue{max-height:clamp(100px,20vh,190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.24) transparent}
+.vinyl-queue-item{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:47px;padding:7px 8px;text-align:left;border:0;border-top:1px solid rgba(255,255,255,.065);background:transparent;color:#f2f2f0}
+.vinyl-queue-item:hover,.vinyl-queue-item[aria-current=true]{background:rgba(255,255,255,.075)}
+.vinyl-queue-index{font-size:9px;color:rgba(255,255,255,.38);font-variant-numeric:tabular-nums}
+.vinyl-queue-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vinyl-queue-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:550}
+.vinyl-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.48);font-size:9px}
+.vinyl-queue-play{font-size:12px;text-align:center;color:rgba(255,255,255,.72)}
+#entryViewer.music-view .viewer-foot{display:none}
+#entryViewer.music-view :is(button,input):focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:760px){
+ #entryViewer.music-view{width:calc(100% - 18px);max-height:calc(100dvh - 18px);border-radius:17px}
+ #entryViewer.music-view .viewer-inner{padding:14px;max-height:calc(100dvh - 18px)}
+ .vinyl-experience-grid{grid-template-columns:minmax(0,1fr);gap:17px}
+ .vinyl-stage{aspect-ratio:1.18;min-height:235px;max-height:36svh}
+ .vinyl-info{padding:0 2px}
+ #entryViewer.music-view .viewer-title{font-size:clamp(36px,10vw,52px)}
+ #entryViewer.music-view .viewer-music-artist{margin:9px 0 17px}
+ .vinyl-progress-wrap{margin:15px 0 10px}
+ .vinyl-transport{padding-bottom:15px}
+ .vinyl-queue{max-height:23svh}
+}
+@media(max-width:380px){
+ #entryViewer.music-view .viewer-inner{padding:11px}
+ .vinyl-stage{min-height:205px}
+ .vinyl-queue-item{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.vinyl-stage:before{display:none}}
+@media(prefers-reduced-transparency:reduce){#entryViewer.music-view{background:#111316}}
+
+/* Independent music listening room, separate from the legacy entry popup. */
+#vinylRoom.vinyl-room-dialog{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:clamp(18px,3vw,42px);overflow:auto;border:0;border-radius:0;background:radial-gradient(90% 100% at 50% 0%,#25282d 0%,#111316 58%,#08090b 100%);color:#f5f5f3;box-shadow:none}
+#vinylRoom.vinyl-room-dialog::backdrop{background:#08090b}
+#vinylRoom.vinyl-room-dialog[open]{display:block}
+#vinylRoomContent{width:min(1440px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center}
+#vinylRoom .vinyl-experience{width:100%;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+#vinylRoom .vinyl-experience-top{margin-bottom:clamp(18px,4vh,42px)}
+#vinylRoom .vinyl-room-close{border:0;background:transparent;color:rgba(255,255,255,.7);font:300 30px/1 Inter,Arial,sans-serif;padding:4px 8px;cursor:pointer}
+#vinylRoom .vinyl-experience-grid{grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:clamp(28px,6vw,88px)}
+#vinylRoom .vinyl-stage{aspect-ratio:1.15;min-height:clamp(340px,55vh,650px);border-radius:2px;border-color:rgba(255,255,255,.09);background:radial-gradient(70% 70% at 50% 50%,rgba(150,158,170,.15),transparent 72%),linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 48%,rgba(0,0,0,.22));box-shadow:inset 0 1px rgba(255,255,255,.12),0 35px 90px rgba(0,0,0,.24)}
+#vinylRoom .vinyl-info{padding:clamp(10px,2vw,28px) 0}
+#vinylRoom .viewer-title{font-size:clamp(42px,6vw,82px)}
+#vinylRoom .vinyl-queue{max-height:24vh}
+@media(max-width:760px){
+ #vinylRoom.vinyl-room-dialog{padding:14px}
+ #vinylRoomContent{justify-content:flex-start}
+ #vinylRoom .vinyl-experience{justify-content:flex-start}
+ #vinylRoom .vinyl-experience-top{margin-bottom:16px}
+ #vinylRoom .vinyl-experience-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ #vinylRoom .vinyl-stage{aspect-ratio:1.15;min-height:0;height:min(38svh,340px);max-height:none}
+ #vinylRoom .vinyl-info{padding:0}
+ #vinylRoom .viewer-title{font-size:clamp(38px,10vw,58px)}
+ #vinylRoom .vinyl-queue{max-height:20svh}
+}
+@media(max-width:390px){#vinylRoom.vinyl-room-dialog{padding:11px}}
+
+#vinylRoom .viewer-title{max-width:100%;margin:0;color:#fff;font:700 clamp(42px,6vw,82px)/.94 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.075em;overflow-wrap:anywhere}
+#vinylRoom .viewer-music-artist{margin:12px 0 27px;color:rgba(255,255,255,.57);font:400 14px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#vinylRoom .viewer-progress{display:block;width:100%;height:16px;margin:0;background:transparent;accent-color:#fff}
+#vinylRoom .viewer-progress::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.2) var(--p,0%))}
+#vinylRoom .viewer-progress::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-4px;border-radius:50%;background:#fff}
+#vinylRoom .viewer-progress::-moz-range-track{height:2px;background:rgba(255,255,255,.2)}
+#vinylRoom .viewer-progress::-moz-range-progress{height:2px;background:#fff}
+#vinylRoom .viewer-progress::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#fff}
+#vinylRoom .viewer-time{display:flex;justify-content:space-between;margin-top:2px;color:rgba(255,255,255,.48);font:500 10px/1.3 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#vinylRoom .viewer-ctl,#vinylRoom .viewer-play{display:grid;place-items:center;border:0;color:#f5f5f3;background:transparent;cursor:pointer}
+#vinylRoom .viewer-ctl{width:38px;height:38px;opacity:.78}
+#vinylRoom .viewer-ctl:disabled{opacity:.25;cursor:default}
+#vinylRoom .viewer-ctl svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#vinylRoom .viewer-repeat[aria-pressed=true]{color:#d8e8d7;opacity:1}
+#vinylRoom .viewer-play{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#fff,#c9cbd0);color:#101114;box-shadow:0 7px 24px rgba(0,0,0,.35),inset 0 1px #fff}
+#vinylRoom .viewer-play svg{width:23px;height:23px;fill:currentColor;stroke:none}
+#vinylRoom .viewer-play .ico-pause{display:none}
+#vinylRoom .viewer-play[data-state=playing] .ico-play{display:none}
+#vinylRoom .viewer-play[data-state=playing] .ico-pause{display:block}
+#vinylRoom :is(button,input):focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:760px){#vinylRoom .viewer-music-artist{margin:9px 0 15px}}
