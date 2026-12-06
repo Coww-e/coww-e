@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808"><title>COWCOS — Vinyl Room Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="assets/vinyl-prototype.css">
+</head>
+<body>
+<main class="room" id="room">
+  <header class="topbar">
+    <a class="wordmark" href="index.html" aria-label="Return to COWCOS archive">COWCOS<span> / EXPERIMENT 01</span></a>
+    <div class="top-actions"><span id="connection">CONNECTING TO ARCHIVE</span><button id="viewToggle" type="button">PLAYLISTS</button></div>
+  </header>
+  <section class="intro">
+    <p class="eyebrow">THE LISTENING ROOM</p>
+    <h1>Music, in<br><i>another dimension.</i></h1>
+    <p class="intro-note">A spatial study of the COWCOS music archive.</p>
+  </section>
+  <section class="library" id="libraryView" aria-label="Album library">
+    <div class="section-line"><span id="libraryCount">COLLECTION / LOADING</span><span>SELECT A RECORD</span></div>
+    <div class="shelf-scene"><div class="shelf" id="shelf"></div><div class="shelf-edge"></div></div>
+    <p class="hint" id="libraryHint">Choose an album sleeve to open the listening view</p>
+  </section>
+  <section class="detail" id="detailView" aria-label="Selected album" hidden>
+    <button class="back" id="backButton" type="button">← BACK TO COLLECTION</button>
+    <div class="detail-layout">
+      <div class="record-stage">
+        <div class="sleeve" id="selectedSleeve"><img id="selectedArtwork" alt=""></div>
+        <div class="vinyl" id="vinyl" aria-label="Vinyl record">
+          <div class="grooves"></div><div class="label"><img id="labelArtwork" alt=""><span class="spindle"></span></div>
+        </div>
+      </div>
+      <div class="track-panel">
+        <p class="eyebrow">NOW SELECTED</p><h2 id="albumTitle">—</h2><p class="artist" id="albumArtist"></p>
+        <div class="track-list" id="trackList"></div>
+        <div class="playback"><button id="playButton" type="button" aria-label="Play selected track">PLAY</button><span id="playState">READY</span></div>
+      </div>
+    </div>
+  </section>
+  <footer><span>AN ISOLATED VISUAL PROTOTYPE</span><span>NOT CONNECTED TO PRODUCTION UI</span></footer>
+</main>
+<audio id="prototypeAudio" preload="none"></audio>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_ZW5oYW5jZWQtcmVpbmRlZXItODg4Ny5jbGVyay5hY2NvdW50cy5kZXYk" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script src="assets/vinyl-prototype.js"></script>
+</body></html>
