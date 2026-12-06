@@ -1,0 +1,55 @@
+/* Original COWCOS listening room — isolated from the legacy viewer. */
+.vinyl-room{width:min(920px,calc(100vw - 36px));max-width:none;max-height:min(780px,calc(100dvh - 28px));padding:0;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:#101113;color:#f2f0eb;box-shadow:0 32px 100px rgba(0,0,0,.55);overflow:auto}
+.vinyl-room::backdrop{background:rgba(5,6,8,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.vinyl-shell{min-height:610px;padding:clamp(20px,4vw,42px);display:grid;grid-template-rows:auto 1fr auto auto;gap:20px;background:radial-gradient(ellipse at 50% 43%,#242629 0,#17191c 43%,#101113 78%)}
+.vinyl-topline,.vinyl-foot{display:flex;align-items:center;justify-content:space-between;font:500 9px/1.4 var(--sans,Arial,sans-serif);letter-spacing:.19em;color:#929397}
+.vinyl-topline button{width:34px;height:34px;border:1px solid #48494b;border-radius:50%;background:transparent;color:#f5f4f0;font-size:22px;line-height:1;cursor:pointer}
+.vinyl-stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);align-items:center;gap:clamp(26px,6vw,80px);min-height:390px}
+.vinyl-object{position:relative;width:min(100%,450px);aspect-ratio:1.22;margin:auto;perspective:1100px;transform-style:preserve-3d}
+.vinyl-sleeve{position:absolute;z-index:2;left:7%;top:7%;width:70%;height:86%;background:#24262a;border:1px solid rgba(255,255,255,.17);box-shadow:0 28px 55px rgba(0,0,0,.48);transform:translateZ(10px) rotateY(-8deg);overflow:hidden}
+.vinyl-sleeve:after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.14),transparent 35%,rgba(0,0,0,.22));pointer-events:none}
+.vinyl-sleeve img{width:100%;height:100%;display:block;object-fit:cover}
+.vinyl-record{position:absolute;z-index:3;right:0;top:12%;width:74%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle at center,#17181a 0 2px,#292a2c 2.5px 3.5px,#111214 4px 5px);border:1px solid #55575a;box-shadow:0 20px 35px rgba(0,0,0,.62),inset 0 0 0 9px #1b1c1e;transform:translateZ(35px);will-change:transform}
+.vinyl-record:before{content:"";position:absolute;inset:4%;border:1px solid rgba(255,255,255,.09);border-radius:50%}
+.vinyl-label{position:absolute;inset:34%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#b9b4a7;color:#242321;border:4px solid #333;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.vinyl-label img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}
+.vinyl-label span{position:relative;font:600 12px var(--sans,Arial,sans-serif);letter-spacing:.1em}
+.vinyl-spindle{position:absolute;z-index:4;right:36.4%;top:47.2%;width:7px;height:7px;border-radius:50%;background:#ddd;box-shadow:0 0 0 2px #444}
+.vinyl-object.is-playing .vinyl-record{animation:vinyl-spin 2.4s linear infinite}
+.vinyl-object.is-loading .vinyl-record{animation:vinyl-spin 5s linear infinite}
+@keyframes vinyl-spin{to{transform:translateZ(35px) rotate(360deg)}}
+.vinyl-copy{align-self:center;min-width:0;padding:20px 0}
+.vinyl-kicker{font:500 9px var(--sans,Arial,sans-serif);letter-spacing:.2em;color:#a6a7a9}
+.vinyl-copy h2{margin:16px 0 7px;font:500 clamp(25px,4vw,43px)/1.08 var(--sans,Arial,sans-serif);letter-spacing:-.045em;overflow-wrap:anywhere;color:#f4f2ed}
+.vinyl-copy p{margin:0;color:#a9a9aa;font:13px/1.5 var(--sans,Arial,sans-serif)}
+.vinyl-track-index{display:block;margin-top:26px;color:#77797c;font:10px var(--sans,Arial,sans-serif);letter-spacing:.16em}
+.vinyl-controls{width:min(480px,100%);margin:0 auto}
+.vinyl-progress-wrap input{appearance:none;-webkit-appearance:none;width:100%;height:18px;margin:0;background:transparent;cursor:pointer;--progress:0%}
+.vinyl-progress-wrap input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#eee var(--progress),#505155 var(--progress))}
+.vinyl-progress-wrap input::-moz-range-track{height:2px;background:linear-gradient(90deg,#eee var(--progress),#505155 var(--progress))}
+.vinyl-progress-wrap input::-webkit-slider-thumb{appearance:none;width:9px;height:9px;margin-top:-3.5px;border-radius:50%;background:#eee}
+.vinyl-progress-wrap input::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#eee}
+.vinyl-progress-wrap input:disabled{opacity:.45;cursor:default}
+.vinyl-progress-wrap>div{display:flex;justify-content:space-between;color:#8c8d90;font:10px var(--sans,Arial,sans-serif);font-variant-numeric:tabular-nums}
+.vinyl-buttons{display:flex;justify-content:center;align-items:center;gap:clamp(20px,5vw,38px);padding:22px 0 4px}
+.vinyl-buttons button{border:0;background:transparent;color:#d8d7d2;min-width:32px;height:38px;font:14px var(--sans,Arial,sans-serif);cursor:pointer}
+.vinyl-buttons button:disabled{opacity:.28;cursor:default}
+.vinyl-buttons .vinyl-main-play{width:52px;height:52px;border:1px solid rgba(255,255,255,.55);border-radius:50%;font-size:18px;background:linear-gradient(145deg,#44464a,#202124);box-shadow:inset 0 1px rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.35);color:#fff}
+.vinyl-pause-icon{display:none}
+.vinyl-main-play[data-state="playing"] .vinyl-play-icon{display:none}
+.vinyl-main-play[data-state="playing"] .vinyl-pause-icon{display:inline}
+.vinyl-foot{padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:8px}
+.vinyl-room button:focus-visible,.vinyl-room input:focus-visible{outline:2px solid #eee;outline-offset:4px}
+@media(max-width:620px){
+ .vinyl-room{width:calc(100vw - 18px);max-height:calc(100dvh - 18px)}
+ .vinyl-shell{min-height:min(680px,calc(100dvh - 20px));padding:17px 18px 15px;gap:13px}
+ .vinyl-stage{grid-template-columns:1fr;gap:4px;min-height:0;align-content:center}
+ .vinyl-object{width:min(84vw,360px);margin:5px auto 0}
+ .vinyl-copy{text-align:center;padding:4px 0 0}
+ .vinyl-copy h2{font-size:clamp(23px,7vw,32px);margin:9px 0 4px}
+ .vinyl-track-index{margin-top:9px}
+ .vinyl-controls{width:100%}
+ .vinyl-buttons{padding-top:15px}
+}
+@media(max-height:650px) and (min-width:621px){.vinyl-shell{min-height:0}.vinyl-stage{min-height:280px}.vinyl-object{max-width:330px}}
+@media(prefers-reduced-motion:reduce){.vinyl-object.is-playing .vinyl-record,.vinyl-object.is-loading .vinyl-record{animation:none}.vinyl-record{will-change:auto}}
