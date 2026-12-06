@@ -195,8 +195,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
   function onPlayback() {
     if (!active) return;
-    setLive(audio && !audio.paused && !audio.ended ? 'NOW PLAYING' : 'PAUSED');
-    if (audio && !audio.paused && !audio.ended) startLoop();
+    const current = audio && audio.dataset.entryId === dialog.dataset.entryId && !audio.paused && !audio.ended;
+    setLive(current ? 'NOW PLAYING' : 'PAUSED');
+    if (current) startLoop();
     else {
       stopLoop();
       if (renderer && scene && camera) renderer.render(scene, camera);
