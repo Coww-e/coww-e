@@ -19,7 +19,7 @@
     <p class="hint" id="libraryHint">Choose an album sleeve to open the listening view</p>
   </section>
   <section class="detail" id="detailView" aria-label="Selected album" hidden>
-    <button class="back" id="backButton" type="button">← BACK TO COLLECTION</button>
+    <button class="back" id="backButton" type="button"><span class="icon-arrow" aria-hidden="true">←</span><span>BACK TO COLLECTION</span></button>
     <div class="detail-layout">
       <div class="record-stage">
         <div class="sleeve" id="selectedSleeve"><img id="selectedArtwork" alt=""></div>
@@ -29,8 +29,12 @@
       </div>
       <div class="track-panel">
         <p class="eyebrow">NOW SELECTED</p><h2 id="albumTitle">—</h2><p class="artist" id="albumArtist"></p>
-        <div class="track-list" id="trackList"></div>
-        <div class="playback"><button id="playButton" type="button" aria-label="Play selected track">PLAY</button><span id="playState">READY</span></div>
+        <div class="playback">
+          <button id="playButton" type="button" aria-label="Play selected track"><span class="control-icon" aria-hidden="true">▶</span><span class="control-label">PLAY</span></button>
+          <span id="playState">READY</span>
+        </div>
+        <div class="track-heading"><span>TRACKLIST</span><span id="trackCount">00 TRACKS</span></div>
+        <div class="track-list" id="trackList" aria-label="Tracks in this collection"></div>
       </div>
     </div>
   </section>
