@@ -54,27 +54,24 @@
 <script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_ZW5oYW5jZWQtcmVpbmRlZXItODg4Ny5jbGVyay5hY2NvdW50cy5kZXYk" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js" type="text/javascript"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.120.0"><\/script>')</script>
 <script src="assets/moment-card.js"></script>
-<dialog id="vinylRoom" class="vinyl-room" aria-label="Now playing">
+<dialog id="vinylRoom" class="vinyl-room" aria-label="Music player">
  <div class="vinyl-shell">
-  <header class="vinyl-topline"><span>JAYE / LISTENING ROOM</span><button type="button" id="vinylClose" aria-label="Close listening room">×</button></header>
+  <header class="vinyl-topline"><button type="button" id="vinylClose" aria-label="Close">×</button></header>
   <main class="vinyl-stage">
    <div class="vinyl-object" id="vinylObject">
-    <div class="vinyl-sleeve"><img id="vinylCover" alt="Album artwork"></div>
-    <div class="vinyl-record" id="vinylRecord"><div class="vinyl-label"><img id="vinylLabelArt" alt=""><span>J</span></div></div>
+    <div class="vinyl-record" id="vinylRecord"><div class="vinyl-label"><img id="vinylLabelArt" alt="Album artwork"></div></div>
     <div class="vinyl-spindle"></div>
    </div>
-   <div class="vinyl-copy"><span class="vinyl-kicker">NOW PLAYING</span><h2 id="vinylTitle">Untitled track</h2><p id="vinylArtist">Jaye Archive</p><span class="vinyl-track-index" id="vinylIndex"></span></div>
+   <div class="vinyl-copy"><h2 id="vinylTitle">Untitled track</h2><p id="vinylArtist"></p></div>
   </main>
   <section class="vinyl-controls" aria-label="Playback controls">
    <div class="vinyl-progress-wrap"><input id="vinylSeek" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><div><span id="vinylElapsed">0:00</span><span id="vinylDuration">0:00</span></div></div>
    <div class="vinyl-buttons">
-    <button id="vinylRepeat" type="button" aria-label="Repeat" aria-pressed="false">↻</button>
-    <button id="vinylPrev" type="button" aria-label="Previous track">|◀</button>
-    <button id="vinylPlay" class="vinyl-main-play" type="button" aria-label="Play" data-state="paused"><span class="vinyl-play-icon">▶</span><span class="vinyl-pause-icon">Ⅱ</span></button>
-    <button id="vinylNext" type="button" aria-label="Next track">▶|</button>
+    <button id="vinylPrev" type="button" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7"/></svg></button>
+    <button id="vinylPlay" class="vinyl-main-play" type="button" aria-label="Play" data-state="paused"><svg class="vinyl-play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="vinyl-pause-icon" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <button id="vinylNext" type="button" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7"/></svg></button>
    </div>
   </section>
-  <footer class="vinyl-foot"><span>STEREO · ARCHIVE EDITION</span><span id="vinylStatus">READY</span></footer>
  </div>
 </dialog>\n<script src="assets/vinyl-room.js"></script>\n<script src="assets/archive.js"></script>
 <script src="assets/profile.js"></script>
