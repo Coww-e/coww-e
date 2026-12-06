@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Archive — a personal collection"><meta name="twitter:description" content="A personal archive of images, music and notes, collected and published by Jaye."><meta name="twitter:image" content="https://coww-e.vercel.app/assets/og-image.png">
 <link rel="icon" type="image/png" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png"><title>Archive — a personal collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400&family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400&family=Special+Elite&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="assets/archive.css">
+<link rel="stylesheet" href="assets/archive.css">\n<link rel="stylesheet" href="assets/vinyl-room.css">
 <link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co" crossorigin><link rel="preconnect" href="https://vobfgcrkmsjbqkzhfdsu.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://enhanced-reindeer-8887.clerk.accounts.dev" crossorigin>
 <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/player.css">
 <link rel="stylesheet" href="assets/jaye.css">
@@ -54,7 +54,29 @@
 <script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_ZW5oYW5jZWQtcmVpbmRlZXItODg4Ny5jbGVyay5hY2NvdW50cy5kZXYk" src="https://enhanced-reindeer-8887.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js" type="text/javascript"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.120.0"><\/script>')</script>
 <script src="assets/moment-card.js"></script>
-<script src="assets/archive.js"></script>
+<dialog id="vinylRoom" class="vinyl-room" aria-label="Now playing">
+ <div class="vinyl-shell">
+  <header class="vinyl-topline"><span>JAYE / LISTENING ROOM</span><button type="button" id="vinylClose" aria-label="Close listening room">×</button></header>
+  <main class="vinyl-stage">
+   <div class="vinyl-object" id="vinylObject">
+    <div class="vinyl-sleeve"><img id="vinylCover" alt="Album artwork"></div>
+    <div class="vinyl-record" id="vinylRecord"><div class="vinyl-label"><img id="vinylLabelArt" alt=""><span>J</span></div></div>
+    <div class="vinyl-spindle"></div>
+   </div>
+   <div class="vinyl-copy"><span class="vinyl-kicker">NOW PLAYING</span><h2 id="vinylTitle">Untitled track</h2><p id="vinylArtist">Jaye Archive</p><span class="vinyl-track-index" id="vinylIndex"></span></div>
+  </main>
+  <section class="vinyl-controls" aria-label="Playback controls">
+   <div class="vinyl-progress-wrap"><input id="vinylSeek" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><div><span id="vinylElapsed">0:00</span><span id="vinylDuration">0:00</span></div></div>
+   <div class="vinyl-buttons">
+    <button id="vinylRepeat" type="button" aria-label="Repeat" aria-pressed="false">↻</button>
+    <button id="vinylPrev" type="button" aria-label="Previous track">|◀</button>
+    <button id="vinylPlay" class="vinyl-main-play" type="button" aria-label="Play" data-state="paused"><span class="vinyl-play-icon">▶</span><span class="vinyl-pause-icon">Ⅱ</span></button>
+    <button id="vinylNext" type="button" aria-label="Next track">▶|</button>
+   </div>
+  </section>
+  <footer class="vinyl-foot"><span>STEREO · ARCHIVE EDITION</span><span id="vinylStatus">READY</span></footer>
+ </div>
+</dialog>\n<script src="assets/vinyl-room.js"></script>\n<script src="assets/archive.js"></script>
 <script src="assets/profile.js"></script>
 <script src="assets/player.js"></script>
 <script src="assets/jaye.js"></script>
