@@ -838,7 +838,7 @@ function neighbourTrack(step){
  const tracks=entries.filter(x=>x.kind==='music'&&x.audio_path),at=tracks.findIndex(x=>x.id===persistentAudio.dataset.entryId);
  return at<0?null:tracks[at+step]||null;
 }
-persistentAudio.addEventListener('ended',()=>{const finished=persistentAudio.dataset.entryId,next=neighbourTrack(1);if(!next)return;const viewer=$('entryViewer');if(viewer.open&&viewer.classList.contains('music-view')&&viewer.dataset.entryId===finished)openEntryViewer(next);startAudio(next)});
+persistentAudio.addEventListener('ended',()=>{const finished=persistentAudio.dataset.entryId,next=neighbourTrack(1);if(!next)return;const room=$('vinylRoom');if(room?.open)openEntryViewer(next);else{const viewer=$('entryViewer');if(viewer.open&&viewer.classList.contains('music-view')&&viewer.dataset.entryId===finished)openEntryViewer(next)}startAudio(next)});
 if(navigator.mediaSession&&window.MediaMetadata){
  const on=(action,handler)=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch{}};
  persistentAudio.addEventListener('playing',()=>{
