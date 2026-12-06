@@ -95,6 +95,7 @@ let THREE = null;
     record = null;
     sleeve = null;
     canvasElement = null;
+    contextLost = false;
   }
 
   function build() {
