@@ -5,7 +5,7 @@ let THREE = null;
 
   const dialog = document.getElementById('entryViewer');
   const audio = document.getElementById('persistentAudio');
-  let renderer, scene, camera, record, sleeve, artworkTexture;
+  let renderer, scene, camera, record, sleeve, artworkTexture, canvasElement;
   let frame = 0;
   let resizeObserver;
   let active = false;
@@ -75,10 +75,35 @@ let THREE = null;
     });
   }
 
+  function disposeScene() {
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    disposeTexture();
+    if (scene) {
+      scene.traverse(object => {
+        object.geometry?.dispose?.();
+        if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
+        else object.material?.dispose?.();
+      });
+    }
+    renderer?.dispose();
+    renderer = null;
+    scene = null;
+    camera = null;
+    record = null;
+    sleeve = null;
+    canvasElement = null;
+  }
+
   function build() {
     const canvas = canvasNode();
     const stage = document.getElementById('vinylStage');
-    if (!canvas || !stage || renderer) return Boolean(renderer);
+    if (!canvas || !stage) return false;
+    // The viewer markup is rebuilt for each track, so its canvas can be a new DOM node.
+    if (renderer && canvasElement === canvas) return true;
+    if (renderer && canvasElement !== canvas) disposeScene();
 
     try {
       renderer = new THREE.WebGLRenderer({
@@ -89,6 +114,7 @@ let THREE = null;
         stencil: false,
         depth: true
       });
+      canvasElement = canvas;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
