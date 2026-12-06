@@ -68,5 +68,5 @@ async function load(){
   console.error('[Vinyl prototype]',error);$('connection').textContent='ARCHIVE UNAVAILABLE';$('libraryCount').textContent='COULD NOT LOAD COLLECTION';$('libraryHint').textContent='The prototype could not read published music. Check sign-in, network and archive permissions.';
  }
 }
-load();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
 })();
