@@ -49,7 +49,7 @@
 #entryViewer.music-view .viewer-progress:disabled{cursor:default;opacity:.5}
 #entryViewer.music-view .viewer-progress:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 
-.controls{order:3;display:grid;grid-template-columns:48px 76px 48px;align-items:center;justify-content:center;column-gap:clamp(42px,13vw,76px);padding:8px var(--pad) 0;transform:translateY(-3%)}
+.controls{order:3;display:grid;grid-template-columns:48px 76px 48px;align-items:center;justify-content:center;column-gap:clamp(42px,13vw,76px);padding:8px var(--pad) 0;transform:translate(-3%,-3%)}
 .controls .keys{display:contents}
 .controls .viewer-prev{order:1;transform:translateX(-8px)}
 .controls .viewer-play{order:2}
@@ -80,10 +80,11 @@
 .meta dt{color:var(--soft)}
 .meta dd{overflow-wrap:anywhere}
 .vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:8px var(--pad) 6px var(--title-x);font:700 17px/1 var(--sans);letter-spacing:-.02em}
+.vinyl-queue-head>span:first-child{transform:translateX(-3%)}
 .vinyl-queue-head span+span{color:var(--soft);font-weight:500;font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
 .vinyl-queue-item{display:grid;grid-template-columns:calc(var(--title-x) - var(--row-pad) - 8px) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--row-pad);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
 .vinyl-queue-item:active{opacity:.55}
-.vinyl-queue-index{color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums}
+.vinyl-queue-index{color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums;visibility:hidden}
 .vinyl-queue-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .vinyl-queue-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 17px/1.25 var(--sans);letter-spacing:-.015em}
 .vinyl-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font:400 14px/1.3 var(--sans)}

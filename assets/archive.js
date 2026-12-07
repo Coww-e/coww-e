@@ -556,7 +556,7 @@ function openEntryViewer(entry){
   const queue=entries.filter(item=>item.kind==='music'&&item.audio_path);
     $('vinylQueueCount').textContent=String(queue.length);
   $('vinylFacts').innerHTML=[['Added',entry.show_date?date(entry.created_at):''],['Tags',(entry.tags||[]).join(', ')]].filter(fact=>fact[1]).map(fact=>'<dt>'+fact[0]+'</dt><dd>'+safe(fact[1])+'</dd>').join('');
-  $('vinylTracklist').innerHTML=queue.map((item,index)=>'<button class="vinyl-queue-item" type="button" data-queue-entry="'+safe(item.id)+'" aria-current="'+(item.id===entry.id)+'"><span class="vinyl-queue-index">'+(index+1)+'</span><span class="vinyl-queue-copy"><strong>'+safe(item.title||'Untitled track')+'</strong>'+(item.artist_name?'<small>'+safe(item.artist_name)+'</small>':'')+'</span></button>').join('');
+  $('vinylTracklist').innerHTML=queue.map((item,index)=>'<button class="vinyl-queue-item" type="button" data-queue-entry="'+safe(item.id)+'" aria-current="'+(item.id===entry.id)+'"><span class="vinyl-queue-index" aria-hidden="true">'+(index+1)+'</span><span class="vinyl-queue-copy"><strong>'+safe(item.title||'Untitled track')+'</strong>'+(item.artist_name?'<small>'+safe(item.artist_name)+'</small>':'')+'</span></button>').join('');
   $('vinylTracklist').onclick=ev=>{const button=ev.target.closest('[data-queue-entry]');if(!button)return;const target=queue.find(item=>item.id===button.dataset.queueEntry);if(target){openEntryViewer(target);startAudio(target)}};
  }
  if(!$('entryViewer').open)$('entryViewer').showModal();
