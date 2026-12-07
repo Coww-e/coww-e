@@ -515,22 +515,30 @@ persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlaybac
 ['pause','ended','emptied','loadedmetadata','durationchange','timeupdate','seeked'].forEach(name=>persistentAudio.addEventListener(name,syncPlayback));
 persistentAudio.addEventListener('error',()=>{if(persistentAudio.dataset.entryId&&persistentAudio.getAttribute('src'))showAudioProblem()});
 const wordCount=text=>{const n=(text||'').split(/\s+/).filter(Boolean).length;return n+(n===1?' WORD':' WORDS')};
-function animateTrackSwitch(direction){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const dialog=$('entryViewer');
- const parts=[[dialog.querySelector('.vinyl-stage'),0,440],[dialog.querySelector('.heading'),55,360],[dialog.querySelector('.ruler'),85,320],[dialog.querySelector('.controls'),105,340]];
- parts.forEach(([node,delay,duration])=>{if(!node)return;node.animate([{opacity:0,transform:'translate3d('+(direction*18)+'px,5px,0) scale(.985)'},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration,delay,easing:'cubic-bezier(.2,.75,.2,1)',fill:'both'});});
- const catalogue=dialog.querySelector('.catalogue');
- if(catalogue)catalogue.animate([{opacity:.45},{opacity:1}],{duration:380,delay:70,easing:'ease-out'});
- const active=dialog.querySelector('.vinyl-queue-item[aria-current="true"]');
- if(active)active.animate([{opacity:.35,transform:'translateX('+(direction*10)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:420,delay:110,easing:'cubic-bezier(.2,.75,.2,1)'});
+function animateTrackSwitch(oldSheet,direction){
+ if(!oldSheet||matchMedia('(prefers-reduced-motion: reduce)').matches){oldSheet?.remove();return}
+ const content=$('viewerContent');
+ const fresh=content.querySelector('.sheet');
+ if(!fresh){oldSheet.remove();return}
+ const oldCanvas=oldSheet.querySelector('canvas'),newCanvas=fresh.querySelector('canvas');
+ if(oldCanvas&&newCanvas){try{const copy=document.createElement('canvas');copy.width=oldCanvas.width;copy.height=oldCanvas.height;copy.getContext('2d').drawImage(oldCanvas,0,0);oldCanvas.replaceWith(copy)}catch(_){oldCanvas.remove()}}
+ oldSheet.classList.add('track-transition-old');
+ oldSheet.style.top=(-content.scrollTop)+'px';
+ content.appendChild(oldSheet);
+ content.scrollTop=0;
+ const duration=480,easing='cubic-bezier(.22,.72,.18,1)';
+ fresh.animate([{opacity:.72,transform:'translate3d('+(direction*26)+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration,easing,fill:'both'});
+ oldSheet.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:'translate3d('+(-direction*22)+'px,0,0)'}],{duration,easing,fill:'forwards'}).onfinish=()=>oldSheet.remove();
 }
 function openEntryViewer(entry){
  const dialog=$('entryViewer');
  const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
+ const oldSheet=switchingTrack?dialog.querySelector('#viewerContent .sheet')?.cloneNode(true):null;
+ const switchScroll=switchingTrack?$('viewerContent').scrollTop:0;
  const tracks=entries.filter(item=>item.kind==='music'&&item.audio_path);
  const previousIndex=tracks.findIndex(item=>item.id===dialog.dataset.entryId),nextIndex=tracks.findIndex(item=>item.id===entry.id);
  const switchDirection=nextIndex>=0&&previousIndex>=0&&nextIndex<previousIndex?-1:1;
+ if(oldSheet&&switchScroll){oldSheet.style.marginTop='0';}
  $('entryViewer').dataset.entryId=entry.id;
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
@@ -557,7 +565,7 @@ function openEntryViewer(entry){
   $('viewerPrev').onclick=()=>{const mine=persistentAudio.dataset.entryId===entry.id,back=trackBeside(entry.id,-1);if(mine&&(persistentAudio.currentTime>3||!back)){persistentAudio.currentTime=0;return}if(back)go(back)};
   $('viewerProgress').addEventListener('input',ev=>{const duration=persistentAudio.duration;if(Number.isFinite(duration)&&duration>0&&persistentAudio.dataset.entryId===entry.id)persistentAudio.currentTime=duration*(Number(ev.target.value)/1000)});
   syncPlayback();
-  if(switchingTrack)animateTrackSwitch(switchDirection);
+  if(switchingTrack)animateTrackSwitch(oldSheet,switchDirection);
  }
 }
 // Makes the card image and hands it to the share sheet.
