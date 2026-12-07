@@ -470,10 +470,7 @@ function syncPlayerWithEntries(){
  if(!id)return;
  const entry=entries.find(x=>x.id===id);
  if(!entry||entry.audio_path!==persistentAudio.dataset.path)stopPlayer();
- else if(!persistentAudio.error){
-  $('playerTrackTitle').textContent=entry.title||'Untitled track';
-  if(!persistentAudio.paused&&navigator.mediaSession&&window.MediaMetadata)updateMediaMetadata(entry);
- }
+ else if(!persistentAudio.error)$('playerTrackTitle').textContent=entry.title||'Untitled track';
 }
 // Starting to fetch a track before Play is pressed (viewer opened, finger down on Play) hides most of the network wait.
 // Only an empty player, or one holding a track that was only prepared, is touched, so a paused track keeps its place.
