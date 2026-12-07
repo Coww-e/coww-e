@@ -15,7 +15,7 @@
 /* Top bar: the section name in grey, and a key to close. */
 #entryViewer.music-view .viewer-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;height:var(--head);margin:0;padding:0 calc(var(--pad) - 10px) 0 var(--pad);border:0;color:var(--soft);font:500 14px/1 var(--sans);letter-spacing:0;text-transform:none}
 #entryViewer.music-view .viewer-head .close{position:relative;isolation:isolate;flex:0 0 64px;width:64px;height:var(--head);margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:400 21px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#entryViewer.music-view .viewer-head .close::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:40px;height:24px;margin:-12px 0 0 -20px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:linear-gradient(var(--cap),#efebe5);box-shadow:inset 0 2px 2px rgba(255,255,255,.9),0 0 0 3px var(--socket),0 7px 9px -5px rgba(80,70,50,.4)}
+#entryViewer.music-view .viewer-head .close::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:38px;height:22.8px;margin:-11.4px 0 0 -19px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:linear-gradient(var(--cap),#efebe5);box-shadow:inset 0 2px 2px rgba(255,255,255,.9),0 0 0 3px var(--socket),0 7px 9px -5px rgba(80,70,50,.4)}
 #entryViewer.music-view .viewer-head .close:active::before{background:#e8e4dc;box-shadow:inset 0 3px 4px rgba(80,70,50,.32),0 0 0 3px var(--socket)}
 #entryViewer.music-view .viewer-head .close:focus-visible{outline:2px solid var(--ink);outline-offset:-6px;border-radius:14px}
 #entryViewer.music-view #viewerContent{display:block;flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -56,7 +56,10 @@
 .controls{--cap-w:clamp(52px,15vw,68px)}
 .cap{display:block;width:var(--cap-w);height:26px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:linear-gradient(var(--cap),#efebe5);box-shadow:inset 0 2px 2px rgba(255,255,255,.9),inset 0 -3px 4px rgba(120,110,95,.1),0 0 0 3px var(--socket),0 8px 11px -5px rgba(80,70,50,.42);transition:box-shadow .08s,transform .08s,background-color .08s}
 .legend{display:grid;place-items:center;height:18px;font:500 12px/18px var(--sans);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
-.legend svg{width:18px;height:18px;fill:currentColor;stroke:none}
+/* Previous and next: the icon sits on the key itself, and the key is 5% smaller than Play's. */
+.controls .viewer-ctl{min-height:48px}
+.viewer-ctl .cap{display:grid;place-items:center;width:calc(var(--cap-w) * .95);height:24.7px}
+.viewer-ctl .cap svg{width:13px;height:13px;fill:currentColor;stroke:none}
 /* Down: pressed now, or latched while playing. */
 .controls button:active .cap,.controls button[aria-pressed=true] .cap{background:linear-gradient(#e6e2da,#efebe5);box-shadow:inset 0 3px 5px rgba(80,70,50,.34),0 0 0 3px var(--socket);transform:translateY(1px)}
 .controls .viewer-play .lbl-pause,.controls .viewer-play[data-state=playing] .lbl-play{display:none}
@@ -72,9 +75,9 @@
 .meta dt,.meta dd{margin:0}
 .meta dt{color:var(--soft)}
 .meta dd{overflow-wrap:anywhere}
-.vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;padding:8px var(--pad) 6px var(--title-x);font:700 17px/1 var(--sans);letter-spacing:-.02em}
+.vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:8px var(--pad) 6px var(--title-x);font:700 17px/1 var(--sans);letter-spacing:-.02em}
 .vinyl-queue-head span+span{color:var(--soft);font-weight:500;font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
-.vinyl-queue-item{display:grid;grid-template-columns:calc(var(--title-x) - var(--row-pad)) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--row-pad);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
+.vinyl-queue-item{display:grid;grid-template-columns:calc(var(--title-x) - var(--row-pad) - 8px) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--row-pad);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
 .vinyl-queue-item:active{opacity:.55}
 .vinyl-queue-index{color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums}
 .vinyl-queue-copy{display:flex;flex-direction:column;gap:3px;min-width:0}

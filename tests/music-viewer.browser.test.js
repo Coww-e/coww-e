@@ -416,7 +416,7 @@ test('the other viewers still look and behave as before (notes stay white, music
   await context.close();
 });
 
-test('the look follows the paper-and-keys reference: warm paper, no boxes or rules, blank keys with the legend printed below', { skip }, async () => {
+test('the look follows the paper-and-keys reference: warm paper, no boxes or rules, a blank Play key with its legend below, icons on previous and next', { skip }, async () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
     await openMusic(page); await waitReady(page);
@@ -427,7 +427,7 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
       const rect = el => el.getBoundingClientRect();
       const keys = ['viewerPlay', 'viewerPrev', 'viewerNext'].map(id => {
         const button = document.getElementById(id), cap = button.querySelector('.cap'), legend = button.querySelector('.legend');
-        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: rect(legend).top, left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
+        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: legend ? rect(legend).top : null, iconInside: !!cap.querySelector('svg'), left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
       });
       return {
         bg: css(dialog, 'backgroundColor'), title: css(dialog.querySelector('.viewer-title'), 'color'), titleSpacing: css(dialog.querySelector('.viewer-title'), 'fontFamily'),
@@ -442,8 +442,9 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
     assert.strictEqual(m.radius, '0px', label + ': no rounded glass card');
     assert.strictEqual(m.shadow, 'none', label + ': no card shadow');
     for (const key of m.keys) {
-      assert.strictEqual(key.capText, '', label + ': ' + key.id + ' key cap is blank');
-      assert.ok(key.legendTop >= key.capBottom, label + ': ' + key.id + ' legend sits below its key');
+      assert.strictEqual(key.capText, '', label + ': ' + key.id + ' key cap has no text');
+      if (key.id === 'viewerPlay') assert.ok(key.legendTop >= key.capBottom, label + ': the Play legend sits below its key');
+      else assert.ok(key.legendTop === null && key.iconInside, label + ': ' + key.id + ' carries its icon on the key and has no legend under it');
       assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
     }
     const [play, prev, next] = m.keys;
@@ -551,7 +552,7 @@ test('no number beside the title, no repeat key, plain track numbers, and the ti
     assert.strictEqual(m.repeat, false, label + ': no repeat key');
     assert.strictEqual(m.loop, false, label + ': nothing can leave the track looping');
     assert.ok(m.numbers.length >= 14 && m.numbers.every((n, i) => n === String(i + 1)), label + ': plain numbers 1, 2, 3 ... got ' + m.numbers.slice(0, 11).join(','));
-    for (const x of m.listTitleLefts) assert.ok(Math.abs(x - m.titleLeft) < 1.5 || viewport.width >= 900, label + ': list titles line up with the title, ' + x + ' vs ' + m.titleLeft);
+    for (const x of m.listTitleLefts) assert.ok(Math.abs(x - (m.titleLeft - 8)) < 1.5 || viewport.width >= 900, label + ': song titles sit 8px left of the main title, ' + x + ' vs ' + m.titleLeft);
     assert.ok(m.numberLeft < m.listTitleLefts[0], label + ': the numbers sit to the left of the titles');
     assert.deepStrictEqual(errors, [], label);
     await context.close();
@@ -609,6 +610,7 @@ test('the sleeve is perfectly straight, the record is centred on it, the rim is 
     assert.ok(Math.abs(m.recordMidY - m.sleeveMidY) <= 1.5, label + ': the record is centred vertically on the sleeve, ' + m.recordMidY + ' vs ' + m.sleeveMidY);
     assert.ok(m.record[2] - m.sleeve[2] > m.sleeveW * 0.25, label + ': the record peeks out to the right of the sleeve');
     assert.ok(Math.abs(m.marginLeft - m.marginRight) <= 3, label + ': equal space left of the sleeve and right of the record, ' + m.marginLeft + ' vs ' + m.marginRight);
+    if (viewport.width === 360) assert.ok(m.sleeveW / m.width > 0.515 && m.sleeveW / m.width < 0.545, label + ': the artwork is 6% larger than before (sleeve was 49.7% of the stage width, now about 52.7%), got ' + (m.sleeveW / m.width).toFixed(3));
     assert.strictEqual(m.antialias, true, label + ': multisampling is on');
     assert.ok(m.partial >= 20 && m.partial / m.boundary > 0.25, label + ': the rim is anti-aliased (a hard-edged render scores 0), ' + m.partial + ' of ' + m.boundary + ' edge pixels are partly covered');
     assert.deepStrictEqual(errors, [], label);
@@ -638,6 +640,38 @@ test('the shadow is soft and lies under both the sleeve and the record', { skip 
   const fade = result.underSleeve, jump = Math.max(...fade.slice(1).map((v, i) => Math.abs(v - fade[i])));
   assert.ok(jump < 30, 'the shadow fades gradually, biggest jump between steps ' + jump);
   assert.ok(darkestAt(result.underSleeve) < 12, 'the shadow is strongest close to the sleeve');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('previous and next are 5% smaller than Play, Play is untouched, and the Tracks block sits lower with song titles 8px nearer their numbers', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, extraTracks: 12 });
+  await openMusic(page); await waitReady(page);
+  const m = await page.evaluate(() => {
+    const cap = id => { const r = document.querySelector('#' + id + ' .cap').getBoundingClientRect(); return { w: r.width, h: r.height }; };
+    const button = id => { const r = document.getElementById(id).getBoundingClientRect(); return { w: r.width, h: r.height }; };
+    const head = document.querySelector('.vinyl-queue-head'), row = document.querySelector('.vinyl-queue-item');
+    const rowStyle = getComputedStyle(row);
+    return {
+      play: cap('viewerPlay'), prev: cap('viewerPrev'), next: cap('viewerNext'), closeButton: button('closeViewer'),
+      close: (() => { const style = getComputedStyle(document.getElementById('closeViewer'), '::before'); return { w: parseFloat(style.width), h: parseFloat(style.height) }; })(),
+      playLegend: document.querySelector('#viewerPlay .legend').textContent.trim().length > 0,
+      buttons: ['viewerPrev', 'viewerNext'].map(button),
+      headMargin: parseFloat(getComputedStyle(head).marginTop),
+      numberLeft: row.querySelector('.vinyl-queue-index').getBoundingClientRect().left, rowPad: parseFloat(rowStyle.paddingLeft), rowLeft: row.getBoundingClientRect().left
+    };
+  });
+  assert.ok(m.play.w >= 52 && m.play.w <= 68, 'Play key keeps its width (52-68px by screen), got ' + m.play.w);
+  assert.ok(Math.abs(m.play.h - 26) < 0.6, 'Play key is still 26px high, got ' + m.play.h);
+  for (const key of [m.prev, m.next]) {
+    assert.ok(Math.abs(key.w / m.play.w - 0.95) < 0.012, 'previous/next key is 95% as wide as Play, got ' + (key.w / m.play.w).toFixed(3));
+    assert.ok(Math.abs(key.h / m.play.h - 0.95) < 0.012, 'and 95% as high, got ' + (key.h / m.play.h).toFixed(3));
+  }
+  assert.ok(Math.abs(m.close.w - 38) < 0.5 && Math.abs(m.close.h - 22.8) < 0.5, 'the close key is 5% smaller too (38x22.8), got ' + m.close.w + 'x' + m.close.h);
+  assert.ok(m.playLegend, 'Play keeps its legend');
+  for (const b of m.buttons) assert.ok(b.w >= 44 && b.h >= 44, 'the smaller keys still have a 44px touch area, got ' + b.w + 'x' + b.h);
+  assert.strictEqual(m.headMargin, 14, 'the Tracks block starts 14px lower');
+  assert.ok(Math.abs(m.numberLeft - (m.rowLeft + m.rowPad)) < 0.5 && m.rowPad > 10 && m.rowPad < 16, 'numbers stay where they were, 10px left of the page margin');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });

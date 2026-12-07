@@ -11,7 +11,7 @@
 
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
   const SPIN = 2.35; // radians per second, clockwise as seen from the front
-  const FIT_SPACE = 1.18; // the pair fills about 85% of the plate's limiting side; the rest is deliberate empty colour
+  const FIT_SPACE = 1.113; // the pair and its shadow fill about 90% of the plate's limiting side (was 1.18, so the artwork is 6% bigger)
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let THREE = null;
