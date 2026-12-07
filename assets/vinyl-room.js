@@ -159,12 +159,15 @@
   function createGL(canvas) {
     let renderer;
     try {
+      // Probe first so unsupported browsers can keep the flat artwork without Three.js
+      // logging a WebGL creation error to the console.
+      const attributes = { alpha: true, antialias: true, powerPreference: 'low-power', stencil: false };
+      const context = canvas.getContext('webgl2', attributes) || canvas.getContext('webgl', attributes);
+      if (!context) return null;
       renderer = new THREE.WebGLRenderer({
         canvas,
-        alpha: true,
-        antialias: true, // always: on a 3x phone the rim of the record and the sleeve edges were stair-stepped without it
-        powerPreference: 'low-power',
-        stencil: false
+        context,
+        ...attributes
       });
     } catch (error) {
       console.warn('[COWCOS vinyl] WebGL is not available, using the flat view:', error);

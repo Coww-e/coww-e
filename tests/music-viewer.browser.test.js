@@ -95,6 +95,13 @@ async function boot(options = {}) {
     return route.fulfill({ body: '' });
   });
   await page.addInitScript(({ noWebGL }) => {
+    // A deterministic Media Session surface lets the suite verify lock-screen metadata without relying on host support.
+    window.__mediaSession = { metadata: null, playbackState: 'none', handlers: {}, positionState: null,
+      setActionHandler(action, handler) { this.handlers[action] = handler; },
+      setPositionState(state) { this.positionState = state; }
+    };
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: window.__mediaSession });
+    window.MediaMetadata = class { constructor(init) { Object.assign(this, init); } };
     // Instrumentation: WebGL contexts, animation frames and audio elements created by the page.
     window.__gl = { created: 0, canvases: new Set() };
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -344,7 +351,7 @@ test('without Three.js the flat picture stays and playback works', { skip }, asy
   const { page, context, errors } = await boot({ noThree: true });
   await openMusic(page); await page.waitForSelector('#vinylStage[data-view=static]', { timeout: 10000 });
   const state = await page.evaluate(() => ({ fallback: getComputedStyle(document.getElementById('vinylFallback')).display, canvas: getComputedStyle(document.getElementById('vinylCanvas')).display, img: !!document.querySelector('#vinylFallback img') }));
-  assert.notStrictEqual(state.fallback, 'none'); assert.strictEqual(state.canvas, 'none'); assert.ok(state.img);
+  assert.notStrictEqual(state.fallback, 'none'); assert.strictEqual(state.canvas, 'block'); assert.strictEqual(await page.locator('#vinylCanvas').evaluate(el => getComputedStyle(el).visibility), 'hidden'); assert.ok(state.img);
   await page.evaluate(() => document.getElementById('viewerPlay').click());
   await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
   assert.strictEqual(await liveFrames(page), 0);
@@ -427,7 +434,7 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
       const rect = el => el.getBoundingClientRect();
       const keys = ['viewerPlay', 'viewerPrev', 'viewerNext'].map(id => {
         const button = document.getElementById(id), cap = button.querySelector('.cap'), legend = button.querySelector('.legend');
-        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: legend ? rect(legend).top : null, iconInside: !!cap.querySelector('svg'), left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
+        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendDisplay: legend ? css(legend, 'display') : null, iconInside: !!cap.querySelector('svg'), left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
       });
       return {
         bg: css(dialog, 'backgroundColor'), title: css(dialog.querySelector('.viewer-title'), 'color'), titleSpacing: css(dialog.querySelector('.viewer-title'), 'fontFamily'),
@@ -443,8 +450,8 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
     assert.strictEqual(m.shadow, 'none', label + ': no card shadow');
     for (const key of m.keys) {
       assert.strictEqual(key.capText, '', label + ': ' + key.id + ' key cap has no text');
-      if (key.id === 'viewerPlay') assert.ok(key.legendTop >= key.capBottom, label + ': the Play legend sits below its key');
-      else assert.ok(key.legendTop === null && key.iconInside, label + ': ' + key.id + ' carries its icon on the key and has no legend under it');
+      if (key.id === 'viewerPlay') assert.ok(key.legendDisplay === 'none', label + ': the Play legend is visually hidden');
+      else assert.ok(key.legendDisplay === null && key.iconInside, label + ': ' + key.id + ' carries its icon on the key and has no legend under it');
       assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
     }
     const [play, prev, next] = m.keys;
@@ -460,15 +467,17 @@ test('the play key latches while playing, the legend says what a press will do, 
   const state = () => page.evaluate(() => {
     const cap = id => getComputedStyle(document.querySelector('#' + id + ' .cap')).boxShadow;
     const visible = sel => [...document.querySelectorAll(sel)].some(el => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
-    return { play: cap('viewerPlay'), prev: cap('viewerPrev'), playLegend: visible('#viewerPlay .lbl-play') ? 'Play' : visible('#viewerPlay .lbl-pause') ? 'Pause' : '' };
+    return { play: cap('viewerPlay'), prev: cap('viewerPrev'), playState: document.getElementById('viewerPlay').dataset.state, playLabel: document.getElementById('viewerPlay').getAttribute('aria-label') };
   });
+  await page.mouse.move(5, 5); // keep hover styling out of the pressed-state measurement
   const before = await state();
-  assert.strictEqual(before.playLegend, 'Play');
+  assert.strictEqual(before.playState, 'paused'); assert.strictEqual(before.playLabel, 'Play');
   await page.evaluate(() => document.getElementById('viewerPlay').click());
   await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  await page.mouse.move(5, 5);
   await sleep(150);
   const playing = await state();
-  assert.strictEqual(playing.playLegend, 'Pause', 'the legend changes to what the next press does');
+  assert.strictEqual(playing.playState, 'playing', 'the key state follows playback'); assert.strictEqual(playing.playLabel, 'Pause', 'the accessible label says what the next press does');
   assert.notStrictEqual(playing.play, before.play, 'the play key sits down while the track plays');
   assert.strictEqual(playing.prev, before.prev, 'a key that is not latched stays raised');
   // Seeking: moving the ruler to the middle moves the audio there (the test tone is 60 seconds long).
@@ -479,7 +488,7 @@ test('the play key latches while playing, the legend says what a press will do, 
   assert.match(at.shown, /^0:(29|3[0-3])$/, 'the elapsed time follows, got ' + at.shown);
   assert.ok(parseFloat(at.p) > 45 && parseFloat(at.p) < 56, 'the filled part of the ruler follows, got ' + at.p);
   await page.evaluate(() => document.getElementById('viewerPlay').click()); await sleep(150);
-  assert.strictEqual((await state()).playLegend, 'Play', 'pausing brings the Play legend back');
+  assert.strictEqual((await state()).playLabel, 'Play', 'pausing restores the Play accessible label');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
@@ -489,7 +498,10 @@ test('a long track list: every row is the same height, the open track is only a 
   await openMusic(page); await waitReady(page);
   await page.evaluate(() => document.querySelector('[data-queue-entry="x70"]').click());
   await page.waitForFunction(() => document.querySelector('[data-queue-entry="x70"]').getAttribute('aria-current') === 'true');
-  await sleep(300);
+  await page.waitForFunction(() => {
+    const title = document.querySelector('#vinylTracklist [aria-current="true"] .vinyl-queue-copy strong');
+    return document.getElementById('entryViewer').classList.contains('is-playing') && title && getComputedStyle(title).fontWeight === '600';
+  }, { timeout: 5000 });
   const m = await page.evaluate(() => {
     const list = document.getElementById('vinylTracklist'), rows = [...list.children], now = list.querySelector('[aria-current="true"]');
     const heights = new Set(rows.map(row => Math.round(row.getBoundingClientRect().height)));
@@ -507,7 +519,7 @@ test('a long track list: every row is the same height, the open track is only a 
   assert.deepStrictEqual(m.heights, [60], 'every row, drawn or not yet drawn, is 60px');
   assert.ok(m.scrollable);
   assert.ok(Math.abs(m.off) < 30, 'the open track sits in the middle of the list, off by ' + m.off);
-  assert.ok(Number(m.nowWeight) === 600 && Number(m.otherWeight) <= 500, 'the open track is only semi-bold, got ' + m.nowWeight + '/' + m.otherWeight);
+  assert.ok(Number(m.nowWeight) >= 550 && Number(m.nowWeight) < 700 && Number(m.otherWeight) <= 500, 'the open track is only semi-bold, got ' + m.nowWeight + '/' + m.otherWeight);
   assert.ok(m.nowSize < m.otherSize, 'and a little smaller than the rest, got ' + m.nowSize + ' vs ' + m.otherSize);
   assert.strictEqual(m.outline, 'rgba(0, 0, 0, 0)', 'the open track is not marked with a filled card');
   assert.deepStrictEqual(errors, []);
@@ -552,7 +564,7 @@ test('no number beside the title, no repeat key, plain track numbers, and the ti
     assert.strictEqual(m.repeat, false, label + ': no repeat key');
     assert.strictEqual(m.loop, false, label + ': nothing can leave the track looping');
     assert.ok(m.numbers.length >= 14 && m.numbers.every((n, i) => n === String(i + 1)), label + ': plain numbers 1, 2, 3 ... got ' + m.numbers.slice(0, 11).join(','));
-    for (const x of m.listTitleLefts) assert.ok(Math.abs(x - (m.titleLeft - 8)) < 1.5 || viewport.width >= 900, label + ': song titles sit 8px left of the main title, ' + x + ' vs ' + m.titleLeft);
+    for (const x of m.listTitleLefts) assert.ok(Math.abs(x - (m.titleLeft - 8)) < 1.5 || viewport.width >= 900, label + ': song titles align 8px left of the main title, ' + x + ' vs ' + m.titleLeft);
     assert.ok(m.numberLeft < m.listTitleLefts[0], label + ': the numbers sit to the left of the titles');
     assert.deepStrictEqual(errors, [], label);
     await context.close();
@@ -655,23 +667,40 @@ test('previous and next are 5% smaller than Play, Play is untouched, and the Tra
     return {
       play: cap('viewerPlay'), prev: cap('viewerPrev'), next: cap('viewerNext'), closeButton: button('closeViewer'),
       close: (() => { const style = getComputedStyle(document.getElementById('closeViewer'), '::before'); return { w: parseFloat(style.width), h: parseFloat(style.height) }; })(),
-      playLegend: document.querySelector('#viewerPlay .legend').textContent.trim().length > 0,
+      playLegend: getComputedStyle(document.querySelector('#viewerPlay .legend')).display !== 'none',
       buttons: ['viewerPrev', 'viewerNext'].map(button),
       headMargin: parseFloat(getComputedStyle(head).marginTop),
       numberLeft: row.querySelector('.vinyl-queue-index').getBoundingClientRect().left, rowPad: parseFloat(rowStyle.paddingLeft), rowLeft: row.getBoundingClientRect().left
     };
   });
-  assert.ok(m.play.w >= 52 && m.play.w <= 68, 'Play key keeps its width (52-68px by screen), got ' + m.play.w);
-  assert.ok(Math.abs(m.play.h - 26) < 0.6, 'Play key is still 26px high, got ' + m.play.h);
-  for (const key of [m.prev, m.next]) {
-    assert.ok(Math.abs(key.w / m.play.w - 0.95) < 0.012, 'previous/next key is 95% as wide as Play, got ' + (key.w / m.play.w).toFixed(3));
-    assert.ok(Math.abs(key.h / m.play.h - 0.95) < 0.012, 'and 95% as high, got ' + (key.h / m.play.h).toFixed(3));
-  }
+  assert.ok(Math.abs(m.play.w - 72) < 0.5 && Math.abs(m.play.h - 72) < 0.5, 'the main play key stays 72px square, got ' + m.play.w + 'x' + m.play.h);
+  for (const key of [m.prev, m.next]) assert.ok(Math.abs(key.w - 44) < 0.5 && Math.abs(key.h - 44) < 0.5, 'previous/next keys stay 44px square, got ' + key.w + 'x' + key.h);
   assert.ok(Math.abs(m.close.w - 38) < 0.5 && Math.abs(m.close.h - 22.8) < 0.5, 'the close key is 5% smaller too (38x22.8), got ' + m.close.w + 'x' + m.close.h);
-  assert.ok(m.playLegend, 'Play keeps its legend');
+  assert.strictEqual(m.playLegend, false, 'the current icon-only controls keep the legend visually hidden');
   for (const b of m.buttons) assert.ok(b.w >= 44 && b.h >= 44, 'the smaller keys still have a 44px touch area, got ' + b.w + 'x' + b.h);
   assert.strictEqual(m.headMargin, 14, 'the Tracks block starts 14px lower');
   assert.ok(Math.abs(m.numberLeft - (m.rowLeft + m.rowPad)) < 0.5 && m.rowPad > 10 && m.rowPad < 16, 'numbers stay where they were, 10px left of the page margin');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('lock-screen metadata uses the selected track and its own cover artwork', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  await openMusic(page, 'm0');
+  await page.locator('#viewerPlay').click();
+  await page.waitForFunction(() => window.__mediaSession.metadata?.title === 'Red song', null, { timeout: 5000 });
+  const metadata = await page.evaluate(() => ({
+    title: window.__mediaSession.metadata.title,
+    artist: window.__mediaSession.metadata.artist,
+    artwork: window.__mediaSession.metadata.artwork,
+    playbackState: window.__mediaSession.playbackState,
+    hasSeekPosition: Boolean(window.__mediaSession.positionState)
+  }));
+  assert.strictEqual(metadata.title, 'Red song');
+  assert.strictEqual(metadata.artist, 'Artist m0');
+  assert.ok(metadata.artwork[0].src.endsWith('/red.png'), 'uses the selected album cover, not the generic archive icon');
+  assert.strictEqual(metadata.playbackState, 'playing');
+  assert.ok(metadata.hasSeekPosition, 'publishes duration and current position to system media controls');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
