@@ -11,6 +11,7 @@
 
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
   const SPIN = 2.35; // radians per second, clockwise as seen from the front
+  const FRAME_INTERVAL = 1000 / 30; // cap GPU rendering at 30 fps; the record still advances by elapsed time
   const FIT_SPACE = 1.113; // the pair and its shadow fill about 90% of the plate's limiting side (was 1.18, so the artwork is 6% bigger)
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -23,6 +24,7 @@
   let notice = ''; // a one-off message for the status label, such as a missing cover
   let frame = 0;
   let lastTime = 0;
+  let lastRender = 0;
   let observer = null;
 
   const loadThree = () => threePromise || (threePromise = import(THREE_URL)
@@ -45,7 +47,7 @@
   /* ---------- scene ---------- */
 
   function makeRecordTexture() {
-    const size = 1024, mid = size / 2;
+    const size = 768, mid = size / 2;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const g = canvas.getContext('2d');
@@ -54,7 +56,7 @@
     let seed = 7; // fixed seed: every record has the same grooves
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     g.lineWidth = 1.2;
-    for (let r = mid * 0.36; r < mid * 0.985; r += 1.6) {
+    for (let r = mid * 0.36; r < mid * 0.985; r += 2.2) {
       const shade = 22 + Math.floor(random() * 22);
       g.strokeStyle = 'rgb(' + shade + ',' + (shade + 1) + ',' + (shade + 5) + ')';
       g.beginPath(); g.arc(mid, mid, r, 0, Math.PI * 2); g.stroke();
@@ -84,9 +86,9 @@
     key.position.set(-1.4, 4.4, 6); // high and nearly in front, so the shadow falls below the pair instead of off to one side
     key.castShadow = true;
     Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 24 });
-    key.shadow.mapSize.set(512, 512);
+    key.shadow.mapSize.set(384, 384);
     key.shadow.radius = 8; // soft edge for the drop shadow
-    key.shadow.blurSamples = 16;
+    key.shadow.blurSamples = 8;
     key.shadow.bias = -0.0004;
     scene.add(key);
     // A close light placed where the record's gloss catches it, so the disc shows a sheen instead of flat black.
@@ -121,7 +123,7 @@
     pivot.add(record);
     const side = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.45, metalness: 0.3 });
     const face = new THREE.MeshPhysicalMaterial({ map: makeRecordTexture(), roughness: 0.3, metalness: 0.55, anisotropy: 0.9, clearcoat: 0.5, clearcoatRoughness: 0.22 });
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.03, 128, 1), [side, face, face]);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.03, 96, 1), [side, face, face]);
     disc.rotation.x = Math.PI / 2; // cylinder axis y -> z
     disc.castShadow = true;
     record.add(disc);
@@ -245,7 +247,7 @@
     const stage = gl.canvas.parentElement;
     if (!stage || !stage.clientWidth || !stage.clientHeight) return;
     const w = stage.clientWidth, h = stage.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, gl.aa ? 2 : 3);
+    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.35 : 1.6);
     if (w !== gl.w || h !== gl.h || dpr !== gl.dpr) {
       gl.w = w; gl.h = h; gl.dpr = dpr;
       gl.renderer.setPixelRatio(dpr);
@@ -261,7 +263,7 @@
   function squareTexture(image) {
     // Cover-crop to a square (never stretch) and keep the texture at 1024px or less.
     const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
-    const crop = Math.min(iw, ih), out = Math.min(1024, crop);
+    const crop = Math.min(iw, ih), out = Math.min(768, crop);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = out;
     canvas.getContext('2d').drawImage(image, (iw - crop) / 2, (ih - crop) / 2, crop, crop, 0, 0, out, out);
@@ -338,8 +340,10 @@
       sync();
       return;
     }
+    if (lastRender && now - lastRender < FRAME_INTERVAL) { frame = requestAnimationFrame(draw); return; }
     const delta = Math.min(0.05, (now - (lastTime || now)) / 1000);
     lastTime = now;
+    lastRender = now;
     gl.record.rotation.z -= delta * SPIN;
     render();
     frame = requestAnimationFrame(draw);
@@ -348,6 +352,7 @@
   function startLoop() {
     if (frame) return;
     lastTime = 0;
+    lastRender = 0;
     frame = requestAnimationFrame(draw);
   }
 
