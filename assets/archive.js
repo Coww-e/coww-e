@@ -470,7 +470,10 @@ function syncPlayerWithEntries(){
  if(!id)return;
  const entry=entries.find(x=>x.id===id);
  if(!entry||entry.audio_path!==persistentAudio.dataset.path)stopPlayer();
- else if(!persistentAudio.error)$('playerTrackTitle').textContent=entry.title||'Untitled track';
+ else if(!persistentAudio.error){
+  $('playerTrackTitle').textContent=entry.title||'Untitled track';
+  if(!persistentAudio.paused&&navigator.mediaSession&&window.MediaMetadata)updateMediaMetadata(entry);
+ }
 }
 // Starting to fetch a track before Play is pressed (viewer opened, finger down on Play) hides most of the network wait.
 // Only an empty player, or one holding a track that was only prepared, is touched, so a paused track keeps its place.
@@ -879,18 +882,43 @@ function neighbourTrack(step){
 }
 persistentAudio.addEventListener('ended',()=>{const finished=persistentAudio.dataset.entryId,next=neighbourTrack(1);if(!next)return;const viewer=$('entryViewer');if(viewer.open&&viewer.classList.contains('music-view')&&viewer.dataset.entryId===finished)openEntryViewer(next);startAudio(next)});
 if(navigator.mediaSession&&window.MediaMetadata){
- const on=(action,handler)=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch{}};
+ const session=navigator.mediaSession;
+ const on=(action,handler)=>{try{session.setActionHandler(action,handler)}catch{}};
+ // Keep lock-screen metadata in sync with the selected archive entry, including its real cover.
+ function updateMediaMetadata(entry){
+  if(!entry)return;
+  const cover=entry.image_path?imageUrl(entry.image_path):new URL('assets/icon-512.png',location.href).href;
+  try{
+   session.metadata=new MediaMetadata({
+    title:entry.title||'Untitled track',
+    artist:entry.artist_name||'Jaye Archive',
+    album:'Jaye Archive',
+    artwork:[{src:cover}]
+   });
+  }catch(error){console.warn('Could not update media metadata:',error)}
+ }
+ function updateMediaPosition(){
+  const duration=persistentAudio.duration;
+  if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(persistentAudio.currentTime))return;
+  try{session.setPositionState({duration,playbackRate:persistentAudio.playbackRate||1,position:Math.min(duration,persistentAudio.currentTime)})}catch{}
+ }
  persistentAudio.addEventListener('playing',()=>{
   const entry=entries.find(x=>x.id===persistentAudio.dataset.entryId);
   if(!entry)return;
-  navigator.mediaSession.metadata=new MediaMetadata({title:entry.title||'Untitled track',artist:entry.artist_name||'Jaye Archive',album:'Jaye Archive',artwork:[{src:new URL('assets/icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]});
-  on('nexttrack',neighbourTrack(1)?()=>{const next=neighbourTrack(1);if(next)startAudio(next)}:null);
+  updateMediaMetadata(entry);
+  try{session.playbackState='playing'}catch{}
+  on('nexttrack',()=>{const next=neighbourTrack(1);if(next)startAudio(next)});
+  updateMediaPosition();
  });
+ persistentAudio.addEventListener('play',()=>{try{session.playbackState='playing'}catch{}});
+ persistentAudio.addEventListener('pause',()=>{try{session.playbackState=persistentAudio.dataset.entryId?'paused':'none'}catch{}});
+ ['loadedmetadata','durationchange','timeupdate','seeked'].forEach(name=>persistentAudio.addEventListener(name,updateMediaPosition));
  on('previoustrack',()=>{const back=neighbourTrack(-1);if(persistentAudio.currentTime>3||!back)persistentAudio.currentTime=0;else startAudio(back)});
  on('play',()=>persistentAudio.play().catch(console.warn));
  on('pause',()=>persistentAudio.pause());
+ on('stop',stopPlayer);
  on('seekto',details=>{if(Number.isFinite(details.seekTime))persistentAudio.currentTime=details.seekTime});
- persistentAudio.addEventListener('emptied',()=>{if(!persistentAudio.getAttribute('src'))navigator.mediaSession.metadata=null});
+ persistentAudio.addEventListener('emptied',()=>{if(!persistentAudio.getAttribute('src')){session.metadata=null;try{session.playbackState='none'}catch{}}});
 }
 document.querySelector('.top .brand-lockup').addEventListener('click',headerLight);
 document.querySelector('.top .brand-lockup').addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
