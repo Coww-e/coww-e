@@ -1,0 +1,37 @@
+name: Music viewer browser tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  music-viewer-browser:
+    name: Music viewer browser regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 three@0.180.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run music viewer browser regression tests
+        env:
+          THREE_BUILD_DIR: ${{ github.workspace }}/node_modules/three/build
+        run: node --test tests/music-viewer.browser.test.js
