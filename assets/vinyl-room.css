@@ -71,7 +71,7 @@
 .controls button:focus-visible,#entryViewer.music-view .vinyl-queue-item:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){.controls button:not(:disabled):hover .cap{transform:translateY(-1px)}}
 /* Catalogue: the credits and the tracks share the title's left edge, and the numbers hang in the gutter. */
-.catalogue{flex:1 1 auto;width:105%;transform:translate(-5%,0);padding:26px 0 max(28px,env(safe-area-inset-bottom))}
+.catalogue{flex:1 1 auto;width:100%;min-width:0;transform:none;padding:26px 0 max(28px,env(safe-area-inset-bottom))}
 .meta{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px 0;margin:0;padding:0 var(--pad) 22px var(--title-x);font:400 14px/1.4 var(--sans)}
 .meta:empty{display:none}
 .meta dt,.meta dd{margin:0}
