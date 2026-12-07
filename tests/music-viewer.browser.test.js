@@ -95,6 +95,13 @@ async function boot(options = {}) {
     return route.fulfill({ body: '' });
   });
   await page.addInitScript(({ noWebGL }) => {
+    // A deterministic Media Session surface lets the suite verify lock-screen metadata without relying on host support.
+    window.__mediaSession = { metadata: null, playbackState: 'none', handlers: {}, positionState: null,
+      setActionHandler(action, handler) { this.handlers[action] = handler; },
+      setPositionState(state) { this.positionState = state; }
+    };
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: window.__mediaSession });
+    window.MediaMetadata = class { constructor(init) { Object.assign(this, init); } };
     // Instrumentation: WebGL contexts, animation frames and audio elements created by the page.
     window.__gl = { created: 0, canvases: new Set() };
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -672,6 +679,27 @@ test('previous and next are 5% smaller than Play, Play is untouched, and the Tra
   for (const b of m.buttons) assert.ok(b.w >= 44 && b.h >= 44, 'the smaller keys still have a 44px touch area, got ' + b.w + 'x' + b.h);
   assert.strictEqual(m.headMargin, 14, 'the Tracks block starts 14px lower');
   assert.ok(Math.abs(m.numberLeft - (m.rowLeft + m.rowPad)) < 0.5 && m.rowPad > 10 && m.rowPad < 16, 'numbers stay where they were, 10px left of the page margin');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('lock-screen metadata uses the selected track and its own cover artwork', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  await openMusic(page, 'm0');
+  await page.locator('#viewerPlay').click();
+  await page.waitForFunction(() => window.__mediaSession.metadata?.title === 'Red song', null, { timeout: 5000 });
+  const metadata = await page.evaluate(() => ({
+    title: window.__mediaSession.metadata.title,
+    artist: window.__mediaSession.metadata.artist,
+    artwork: window.__mediaSession.metadata.artwork,
+    playbackState: window.__mediaSession.playbackState,
+    hasSeekPosition: Boolean(window.__mediaSession.positionState)
+  }));
+  assert.strictEqual(metadata.title, 'Red song');
+  assert.strictEqual(metadata.artist, 'Artist m0');
+  assert.ok(metadata.artwork[0].src.endsWith('/red.png'), 'uses the selected album cover, not the generic archive icon');
+  assert.strictEqual(metadata.playbackState, 'playing');
+  assert.ok(metadata.hasSeekPosition, 'publishes duration and current position to system media controls');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
