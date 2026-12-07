@@ -520,8 +520,13 @@ function animateTrackSwitch(oldSheet,direction){
  const content=$('viewerContent');
  const fresh=content.querySelector('.sheet');
  if(!fresh){oldSheet.remove();return}
- const oldCanvas=oldSheet.querySelector('canvas'),newCanvas=fresh.querySelector('canvas');
- if(oldCanvas&&newCanvas){try{const copy=document.createElement('canvas');copy.width=oldCanvas.width;copy.height=oldCanvas.height;copy.getContext('2d').drawImage(oldCanvas,0,0);oldCanvas.replaceWith(copy)}catch(_){oldCanvas.remove()}}
+ // A cloned WebGL canvas is blank by design. Show the cached flat sleeve fallback in the outgoing layer instead.
+ const oldStage=oldSheet.querySelector('.vinyl-stage');
+ if(oldStage)oldStage.dataset.view='loading';
+ oldSheet.querySelector('canvas')?.remove();
+ oldSheet.setAttribute('aria-hidden','true');
+ oldSheet.inert=true;
+ oldSheet.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
  oldSheet.classList.add('track-transition-old');
  oldSheet.style.top=(-content.scrollTop)+'px';
  content.appendChild(oldSheet);
@@ -534,11 +539,11 @@ function openEntryViewer(entry){
  const dialog=$('entryViewer');
  const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
  const oldSheet=switchingTrack?dialog.querySelector('#viewerContent .sheet')?.cloneNode(true):null;
- const switchScroll=switchingTrack?$('viewerContent').scrollTop:0;
+
  const tracks=entries.filter(item=>item.kind==='music'&&item.audio_path);
  const previousIndex=tracks.findIndex(item=>item.id===dialog.dataset.entryId),nextIndex=tracks.findIndex(item=>item.id===entry.id);
  const switchDirection=nextIndex>=0&&previousIndex>=0&&nextIndex<previousIndex?-1:1;
- if(oldSheet&&switchScroll){oldSheet.style.marginTop='0';}
+
  $('entryViewer').dataset.entryId=entry.id;
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
