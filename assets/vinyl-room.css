@@ -59,8 +59,12 @@
 .cap{display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border:1px solid rgba(70,67,60,.45);border-radius:50%;background:linear-gradient(145deg,#faf8f4,#e8e4dc);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 2px 5px rgba(50,45,35,.12);transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s,background .16s}
 .controls .viewer-play{min-width:84px;min-height:84px}
 .controls .viewer-play .cap{position:relative;width:72px;height:72px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:linear-gradient(145deg,#45443f 0%,#292824 58%,#1e1d1a 100%);color:var(--bg);box-shadow:0 0 0 4px #e2ded6,0 0 0 5px rgba(70,67,60,.35),inset 0 2px 2px rgba(255,255,255,.2),inset 0 -4px 7px rgba(0,0,0,.28),0 8px 15px rgba(30,28,24,.24)}
-.controls .viewer-play .cap::before{content:"";display:block;width:0;height:0;margin-left:5px;border-top:11px solid transparent;border-bottom:11px solid transparent;border-left:17px solid currentColor;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
-.controls .viewer-play[data-state=playing] .cap::before{width:6px;height:21px;margin:0;border:0;border-radius:1px;background:currentColor;box-shadow:10px 0 0 currentColor;filter:none}
+/* A single, absolutely centred glyph keeps play and pause optically aligned. */
+.controls .viewer-play .cap::before{content:"";position:absolute;left:50%;top:50%;width:21px;height:23px;transform:translate(-43%,-50%);border:0;border-radius:0;background:currentColor;clip-path:polygon(8% 0,100% 50%,8% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.22));transition:clip-path .18s cubic-bezier(.2,.8,.2,1),width .18s,height .18s,transform .18s}
+.controls .viewer-play[data-state=playing] .cap::before{width:19px;height:22px;transform:translate(-50%,-50%);clip-path:polygon(0 0,34% 0,34% 100%,0 100%,0 0,66% 0,100% 0,100% 100%,66% 100%,66% 0);background:linear-gradient(90deg,currentColor 0 31%,transparent 31% 69%,currentColor 69% 100%);filter:none}
+.controls .viewer-play .cap{transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s,background .16s}
+.controls .viewer-play:active:not(:disabled) .cap{transform:scale(.96);box-shadow:0 0 0 3px #e2ded6,0 0 0 4px rgba(70,67,60,.3),inset 0 3px 5px rgba(0,0,0,.3),0 3px 7px rgba(30,28,24,.18)}
+@media(hover:hover){.controls .viewer-play:not(:disabled):hover .cap{transform:translateY(-2px);box-shadow:0 0 0 4px #e2ded6,0 0 0 5px rgba(70,67,60,.35),inset 0 2px 2px rgba(255,255,255,.2),inset 0 -4px 7px rgba(0,0,0,.28),0 11px 18px rgba(30,28,24,.28)}}
 .controls .viewer-ctl .cap svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .controls .legend{display:none}
 .controls button:active:not(:disabled) .cap{transform:scale(.94);box-shadow:inset 0 2px 4px rgba(50,45,35,.16)}
