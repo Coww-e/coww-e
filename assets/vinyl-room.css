@@ -49,7 +49,7 @@
 #entryViewer.music-view .viewer-progress:disabled{cursor:default;opacity:.5}
 #entryViewer.music-view .viewer-progress:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 
-.controls{order:3;display:grid;grid-template-columns:48px 76px 48px;align-items:center;justify-content:center;column-gap:clamp(42px,13vw,76px);padding:8px var(--pad) 0}
+.controls{order:3;display:grid;grid-template-columns:48px 76px 48px;align-items:center;justify-content:center;column-gap:clamp(42px,13vw,76px);padding:8px var(--pad) 0;transform:translateY(-3%)}
 .controls .keys{display:contents}
 .controls .viewer-prev{order:1;transform:translateX(-8px)}
 .controls .viewer-play{order:2}
