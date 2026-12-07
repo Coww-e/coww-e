@@ -1,0 +1,43 @@
+name: Music playback reliability
+
+on:
+  push:
+    branches: [main, improve/music-playback-reliability]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  music-playback:
+    name: Music playback and viewer regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/archive.js
+          node --check assets/player.js
+          node --check assets/vinyl-room.js
+          node --check tests/music-viewer.browser.test.js
+
+      - name: Install browser test dependencies
+        run: npm install --no-save --no-package-lock playwright@1.57.0 three@0.180.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run music browser regression tests
+        env:
+          THREE_BUILD_DIR: ${{ github.workspace }}/node_modules/three/build
+        run: node --test tests/music-viewer.browser.test.js
