@@ -469,10 +469,12 @@ test('the play key latches while playing, the legend says what a press will do, 
     const visible = sel => [...document.querySelectorAll(sel)].some(el => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
     return { play: cap('viewerPlay'), prev: cap('viewerPrev'), playState: document.getElementById('viewerPlay').dataset.state, playLabel: document.getElementById('viewerPlay').getAttribute('aria-label') };
   });
+  await page.mouse.move(5, 5); // keep hover styling out of the pressed-state measurement
   const before = await state();
   assert.strictEqual(before.playState, 'paused'); assert.strictEqual(before.playLabel, 'Play');
   await page.evaluate(() => document.getElementById('viewerPlay').click());
   await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  await page.mouse.move(5, 5);
   await sleep(150);
   const playing = await state();
   assert.strictEqual(playing.playState, 'playing', 'the key state follows playback'); assert.strictEqual(playing.playLabel, 'Pause', 'the accessible label says what the next press does');
@@ -496,7 +498,10 @@ test('a long track list: every row is the same height, the open track is only a 
   await openMusic(page); await waitReady(page);
   await page.evaluate(() => document.querySelector('[data-queue-entry="x70"]').click());
   await page.waitForFunction(() => document.querySelector('[data-queue-entry="x70"]').getAttribute('aria-current') === 'true');
-  await sleep(300);
+  await page.waitForFunction(() => {
+    const title = document.querySelector('#vinylTracklist [aria-current="true"] .vinyl-queue-copy strong');
+    return document.getElementById('entryViewer').classList.contains('is-playing') && title && getComputedStyle(title).fontWeight === '600';
+  }, { timeout: 5000 });
   const m = await page.evaluate(() => {
     const list = document.getElementById('vinylTracklist'), rows = [...list.children], now = list.querySelector('[aria-current="true"]');
     const heights = new Set(rows.map(row => Math.round(row.getBoundingClientRect().height)));
