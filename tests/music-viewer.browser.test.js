@@ -448,7 +448,7 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
       assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
     }
     const [play, prev, next] = m.keys;
-    assert.ok(play.right < prev.left && prev.right <= next.left + 1, label + ': play on the left, previous and next on the right');
+    assert.ok(prev.right < play.left && play.right < next.left, label + ': previous, play and next are ordered left to right');
     assert.deepStrictEqual(errors, [], label);
     await context.close();
   }
