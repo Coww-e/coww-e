@@ -25,10 +25,9 @@
 .plate{display:flex;flex-direction:column;flex:none}
 .vinyl-stage{position:relative;width:100%;height:clamp(240px,84vw,520px);overflow:hidden}
 /* data-view: loading (cover still arriving) and static (no WebGL) show the flat picture; ready shows the 3D canvas. */
-#vinylCanvas{display:block;width:100%;height:100%;outline:0;touch-action:pan-y}
-.vinyl-stage:not([data-view=ready]) #vinylCanvas{visibility:hidden}
-.vinyl-stage[data-view=static] #vinylCanvas,.vinyl-stage[data-view=ready] .vinyl-stage-fallback{display:none}
-.vinyl-stage-fallback{position:absolute;inset:0;display:grid;place-items:center}
+#vinylCanvas{display:block;width:100%;height:100%;outline:0;touch-action:pan-y;opacity:0;visibility:hidden;transition:opacity .32s cubic-bezier(.22,.72,.18,1),visibility 0s linear .32s}
+.vinyl-stage[data-view=ready] #vinylCanvas{opacity:1;visibility:visible;transition:opacity .32s cubic-bezier(.22,.72,.18,1),visibility 0s}
+.vinyl-stage[data-view=ready] .vinyl-stage-fallback{opacity:0;visibility:hidden;transition:opacity .32s cubic-bezier(.22,.72,.18,1),visibility 0s linear .32s}
 .vinyl-stage-fallback img,.vinyl-stage-noart{position:relative;z-index:2;width:min(46%,58vh);aspect-ratio:1;margin-right:16%;object-fit:cover;background:#b9b3a7;box-shadow:0 14px 22px -10px rgba(70,60,40,.45)}
 .vinyl-stage-fallback::after{content:"";position:absolute;z-index:1;width:min(44%,54vh);aspect-ratio:1;left:calc(50% - 6%);border-radius:50%;background:radial-gradient(circle,#e6e0d4 0 17%,#0d0d0c 18%)}
 
