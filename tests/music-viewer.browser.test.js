@@ -434,7 +434,7 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
       const rect = el => el.getBoundingClientRect();
       const keys = ['viewerPlay', 'viewerPrev', 'viewerNext'].map(id => {
         const button = document.getElementById(id), cap = button.querySelector('.cap'), legend = button.querySelector('.legend');
-        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: legend ? rect(legend).top : null, iconInside: !!cap.querySelector('svg'), left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
+        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendDisplay: legend ? css(legend, 'display') : null, iconInside: !!cap.querySelector('svg'), left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
       });
       return {
         bg: css(dialog, 'backgroundColor'), title: css(dialog.querySelector('.viewer-title'), 'color'), titleSpacing: css(dialog.querySelector('.viewer-title'), 'fontFamily'),
@@ -450,8 +450,8 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
     assert.strictEqual(m.shadow, 'none', label + ': no card shadow');
     for (const key of m.keys) {
       assert.strictEqual(key.capText, '', label + ': ' + key.id + ' key cap has no text');
-      if (key.id === 'viewerPlay') assert.ok(key.legendTop === null || key.legendTop >= key.capBottom, label + ': the Play key has no overlapping legend');
-      else assert.ok(key.legendTop === null && key.iconInside, label + ': ' + key.id + ' carries its icon on the key and has no legend under it');
+      if (key.id === 'viewerPlay') assert.ok(key.legendDisplay === 'none', label + ': the Play legend is visually hidden');
+      else assert.ok(key.legendDisplay === null && key.iconInside, label + ': ' + key.id + ' carries its icon on the key and has no legend under it');
       assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
     }
     const [play, prev, next] = m.keys;
