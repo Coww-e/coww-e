@@ -452,10 +452,9 @@ function syncPlayback(){
  if(elapsed)elapsed.textContent=audioTime(mine?persistentAudio.currentTime:0);
  if(total)total.textContent=audioTime(mine?mediaDuration:0);
  if(slider)slider.style.setProperty('--p',(Number(slider.value)/10)+'%');
- const eid=viewer.dataset.entryId,prevBtn=$('viewerPrev'),nextBtn=$('viewerNext'),repeatBtn=$('viewerRepeat');
+ const eid=viewer.dataset.entryId,prevBtn=$('viewerPrev'),nextBtn=$('viewerNext');
  if(prevBtn)prevBtn.disabled=!(mine||trackBeside(eid,-1));
  if(nextBtn)nextBtn.disabled=!trackBeside(eid,1);
- if(repeatBtn)repeatBtn.setAttribute('aria-pressed',String(persistentAudio.loop));
 }
 // Previous and next follow the same order as the Feed and the automatic next track.
 function trackBeside(id,step){const tracks=entries.filter(x=>x.kind==='music'&&x.audio_path),at=tracks.findIndex(x=>x.id===id);return at<0?null:tracks[at+step]||null}
@@ -516,24 +515,63 @@ persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlaybac
 ['pause','ended','emptied','loadedmetadata','durationchange','timeupdate','seeked'].forEach(name=>persistentAudio.addEventListener(name,syncPlayback));
 persistentAudio.addEventListener('error',()=>{if(persistentAudio.dataset.entryId&&persistentAudio.getAttribute('src'))showAudioProblem()});
 const wordCount=text=>{const n=(text||'').split(/\s+/).filter(Boolean).length;return n+(n===1?' WORD':' WORDS')};
+function animateTrackSwitch(oldSheet,direction){
+ if(!oldSheet||matchMedia('(prefers-reduced-motion: reduce)').matches){oldSheet?.remove();return}
+ const content=$('viewerContent');
+ const fresh=content.querySelector('.sheet');
+ if(!fresh){oldSheet.remove();return}
+ // A cloned WebGL canvas is blank by design. Show the cached flat sleeve fallback in the outgoing layer instead.
+ const oldStage=oldSheet.querySelector('.vinyl-stage');
+ if(oldStage)oldStage.dataset.view='loading';
+ oldSheet.querySelector('canvas')?.remove();
+ oldSheet.setAttribute('aria-hidden','true');
+ oldSheet.inert=true;
+ oldSheet.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+ oldSheet.classList.add('track-transition-old');
+ oldSheet.style.top=(-content.scrollTop)+'px';
+ content.appendChild(oldSheet);
+ content.scrollTop=0;
+ const duration=480,easing='cubic-bezier(.22,.72,.18,1)';
+ fresh.animate([{opacity:.72,transform:'translate3d('+(direction*26)+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration,easing,fill:'both'});
+ oldSheet.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:'translate3d('+(-direction*22)+'px,0,0)'}],{duration,easing,fill:'forwards'}).onfinish=()=>oldSheet.remove();
+}
 function openEntryViewer(entry){
+ const dialog=$('entryViewer');
+ $('viewerContent').querySelectorAll('.track-transition-old').forEach(node=>node.remove());
+ const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
+ const oldSheet=switchingTrack?dialog.querySelector('#viewerContent .sheet')?.cloneNode(true):null;
+
+ const tracks=entries.filter(item=>item.kind==='music'&&item.audio_path);
+ const previousIndex=tracks.findIndex(item=>item.id===dialog.dataset.entryId),nextIndex=tracks.findIndex(item=>item.id===entry.id);
+ const switchDirection=nextIndex>=0&&previousIndex>=0&&nextIndex<previousIndex?-1:1;
+
  $('entryViewer').dataset.entryId=entry.id;
  $('entryViewer').classList.toggle('music-view',entry.kind==='music');
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
  if(entry.kind==='music'&&entry.image_path)$('entryViewer').style.setProperty('--viewer-art','url("'+imageUrl(entry.image_path).replace(/["\\\r\n]/g,'')+'")');else $('entryViewer').style.removeProperty('--viewer-art');
- $('viewerType').textContent=entry.kind==='music'?'MUSIC':'NOTES';
- $('viewerContent').innerHTML=entry.kind==='music'?'<div class="viewer-music-layout"><div class="viewer-music-art">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="Cover artwork for '+safe(entry.title||'Untitled track')+'">':'<span aria-hidden="true">♪</span>')+'</div><div class="viewer-music-copy"><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'<div class="viewer-audio-controls"><input id="viewerProgress" class="viewer-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><div class="viewer-time"><span id="viewerElapsed">0:00</span><span id="viewerDuration">0:00</span></div><div class="viewer-transport"><button class="viewer-ctl viewer-repeat" type="button" id="viewerRepeat" aria-pressed="false" aria-label="Repeat this track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button><button class="viewer-ctl viewer-prev" type="button" id="viewerPrev" aria-label="Previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false" aria-label="Play" data-state="paused"><svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><button class="viewer-ctl viewer-next" type="button" id="viewerNext" aria-label="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5l10 7-10 7z"/></svg></button></div></div></div></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
+ $('viewerType').textContent=entry.kind==='music'?'Music':'NOTES';
+ $('viewerContent').innerHTML=entry.kind==='music'?'<div class="sheet"><section class="plate" aria-label="Selected track"><div class="vinyl-stage" id="vinylStage" data-view="loading"><canvas id="vinylCanvas" role="img" aria-label="Album sleeve with a vinyl record sliding out of it"></canvas><div class="vinyl-stage-fallback" id="vinylFallback">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="">':'<div class="vinyl-stage-noart"></div>')+'</div></div><div class="heading"><div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'</div></div><div class="ruler"><span class="ruler-time" id="viewerElapsed">0:00</span><input id="viewerProgress" class="viewer-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><span class="ruler-time" id="viewerDuration">0:00</span></div><div class="controls" role="group" aria-label="Playback"><div class="keys"><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false" aria-label="Play" data-state="paused"><span class="cap"></span><span class="legend"><span class="lbl-play">Play</span><span class="lbl-pause">Pause</span></span></button></div><div class="keys"><button class="viewer-ctl viewer-prev" type="button" id="viewerPrev" aria-label="Previous track"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3v16H5zM20 4.5v15L9 12z"/></svg></span></button><button class="viewer-ctl viewer-next" type="button" id="viewerNext" aria-label="Next track"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h3v16h-3zM4 4.5v15L15 12z"/></svg></span></button></div></div></section><section class="catalogue" aria-label="Details and tracks"><dl class="meta" id="vinylFacts"></dl><div class="vinyl-queue-head"><span>Tracks</span><span id="vinylQueueCount"></span></div><div class="vinyl-queue" id="vinylTracklist" aria-label="Tracks"></div></section><p class="vinyl-live" id="vinylLiveState" role="status"></p></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[wordCount(entry.body)]:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
+ if(entry.kind==='music'){
+  const queue=entries.filter(item=>item.kind==='music'&&item.audio_path);
+    $('vinylQueueCount').textContent=String(queue.length);
+  $('vinylFacts').innerHTML=[['Added',entry.show_date?date(entry.created_at):''],['Tags',(entry.tags||[]).join(', ')]].filter(fact=>fact[1]).map(fact=>'<dt>'+fact[0]+'</dt><dd>'+safe(fact[1])+'</dd>').join('');
+  $('vinylTracklist').innerHTML=queue.map((item,index)=>'<button class="vinyl-queue-item" type="button" data-queue-entry="'+safe(item.id)+'" aria-current="'+(item.id===entry.id)+'"><span class="vinyl-queue-index">'+(index+1)+'</span><span class="vinyl-queue-copy"><strong>'+safe(item.title||'Untitled track')+'</strong>'+(item.artist_name?'<small>'+safe(item.artist_name)+'</small>':'')+'</span></button>').join('');
+  $('vinylTracklist').onclick=ev=>{const button=ev.target.closest('[data-queue-entry]');if(!button)return;const target=queue.find(item=>item.id===button.dataset.queueEntry);if(target){openEntryViewer(target);startAudio(target)}};
+ }
  if(!$('entryViewer').open)$('entryViewer').showModal();
  if(entry.kind==='music'){
+  // The 3D viewer (assets/vinyl-room.js) listens for this; it is sent once the dialog is open and its markup is in place.
+  window.dispatchEvent(new CustomEvent('cowcos:music-open',{detail:{art:entry.image_path?imageUrl(entry.image_path):'',title:entry.title||'Untitled track'}}));
+  {const list=$('vinylTracklist'),now=list.querySelector('[aria-current="true"]');if(now&&list.scrollHeight>list.clientHeight)list.scrollTop+=now.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-now.offsetHeight)/2} // long lists: bring the open track into view
   warmTrack(entry);
   $('viewerPlay').onclick=()=>toggleAudio(entry);
   const go=target=>{openEntryViewer(target);startAudio(target)};
   $('viewerNext').onclick=()=>{const next=trackBeside(entry.id,1);if(next)go(next)};
   $('viewerPrev').onclick=()=>{const mine=persistentAudio.dataset.entryId===entry.id,back=trackBeside(entry.id,-1);if(mine&&(persistentAudio.currentTime>3||!back)){persistentAudio.currentTime=0;return}if(back)go(back)};
-  $('viewerRepeat').onclick=()=>{persistentAudio.loop=!persistentAudio.loop;syncPlayback()};
   $('viewerProgress').addEventListener('input',ev=>{const duration=persistentAudio.duration;if(Number.isFinite(duration)&&duration>0&&persistentAudio.dataset.entryId===entry.id)persistentAudio.currentTime=duration*(Number(ev.target.value)/1000)});
   syncPlayback();
+  if(switchingTrack)animateTrackSwitch(oldSheet,switchDirection);
  }
 }
 // Makes the card image and hands it to the share sheet.
@@ -557,6 +595,7 @@ function viewerToast(text,sticky){
  t.textContent=text;t.classList.add('show');clearTimeout(viewerToast.t);viewerToast.t=setTimeout(()=>t.classList.remove('show'),sticky?1200:2200);
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
+$('entryViewer').addEventListener('close',()=>window.dispatchEvent(new CustomEvent('cowcos:music-close')));
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
 $('closePlayer').onclick=stopPlayer;
 $('grid').addEventListener('keydown',ev=>{

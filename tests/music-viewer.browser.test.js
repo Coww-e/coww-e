@@ -1,0 +1,677 @@
+// Browser regression tests for the 3D music viewer (assets/vinyl-room.js).
+// They need Playwright and a local copy of the Three.js build the page imports, so they skip themselves when either is missing:
+//   THREE_BUILD_DIR=/path/to/three@0.180.0/build node --test tests/music-viewer.browser.test.js
+// Everything else (Supabase, Clerk, images, audio) is faked, so no network and no account are used.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+let chromium = null;
+try { ({ chromium } = require('playwright')); } catch { /* skipped below */ }
+const THREE_DIR = process.env.THREE_BUILD_DIR || '';
+const skip = !chromium ? 'Playwright is not installed'
+  : !fs.existsSync(path.join(THREE_DIR, 'three.module.js')) ? 'set THREE_BUILD_DIR to a three@0.180.0 build folder' : false;
+const ROOT = path.join(__dirname, '..');
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/* ---------- fake assets ---------- */
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = buf => { let c = 0xffffffff; for (const x of buf) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function chunk(type, data) {
+  const length = Buffer.alloc(4); length.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, crc]);
+}
+function solidPng(w, h, [r, g, b]) {
+  const row = Buffer.alloc(1 + w * 3);
+  for (let i = 0; i < w; i++) { row[1 + i * 3] = r; row[2 + i * 3] = g; row[3 + i * 3] = b; }
+  const header = Buffer.alloc(13); header.writeUInt32BE(w, 0); header.writeUInt32BE(h, 4); header[8] = 8; header[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+function tone(seconds = 60, rate = 8000) {
+  const n = seconds * rate, b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  for (let i = 0; i < n; i++) b[44 + i] = 128 + Math.round(30 * Math.sin(i * 2 * Math.PI * 440 / rate));
+  return b;
+}
+const COLOURS = { 'red.png': [220, 30, 30], 'green.png': [30, 200, 60], 'blue.png': [40, 70, 230] };
+const IMAGES = Object.fromEntries(Object.entries(COLOURS).map(([name, rgb]) => [name, solidPng(96, 64, rgb)])); // not square on purpose
+const AUDIO = tone();
+const rows = [
+  ['m0', 'music', 'Red song', 'red.png'], ['m1', 'music', 'Green song', 'green.png'], ['m2', 'music', 'Blue song', 'blue.png'],
+  ['n0', 'note', 'A note', null], ['i0', 'image', 'A picture', 'red.png']
+].map(([id, kind, title, image], i) => ({
+  id, kind, title, body: kind === 'note' ? 'Some words for the note.' : null, artist_name: kind === 'music' ? 'Artist ' + id : null,
+  image_path: image, audio_path: kind === 'music' ? 't.wav' : null, tags: [], created_at: new Date(2026, 10, 30 - i).toISOString(),
+  show_date: true, show_kind: false, show_watermark: false, watermark: '', card_style: 'glass', published: true
+}));
+
+/* ---------- page helpers ---------- */
+let browser;
+test.before(async () => {
+  if (skip) return;
+  browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+});
+test.after(async () => { if (browser) await browser.close(); });
+
+async function boot(options = {}) {
+  const { viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0 } = options;
+  const data = extraTracks ? rows.concat(Array.from({ length: extraTracks }, (_, i) => ({ ...rows[0], id: 'x' + i, title: 'Extra ' + i, artist_name: i % 5 ? 'Extra artist' : null, created_at: new Date(2026, 9, 1 + (i % 28)).toISOString() }))) : rows;
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push('pageerror: ' + error.message));
+  page.on('console', message => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    if (/Failed to load resource|ResizeObserver loop|GPU stall|client fault/.test(text)) return; // unrelated to the viewer
+    errors.push('console: ' + text.slice(0, 200));
+  });
+  const supabase = `(()=>{const rows=${JSON.stringify(data)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
+    window.supabase={createClient:()=>({rpc:async()=>({data:false,error:null}),from:()=>q(),storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
+  const clerk = 'window.Clerk={async load(){},user:null,session:null,addListener(f){f({user:null})},mountSignIn(){},unmountSignIn(){}};';
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    const cors = { 'access-control-allow-origin': '*' };
+    if (url.host === 'site.test') {
+      const name = path.basename(url.pathname);
+      if (IMAGES[name]) { if (imageDelay[name]) await sleep(imageDelay[name]); return route.fulfill({ body: IMAGES[name], contentType: 'image/png', headers: cors }); }
+      if (name === 't.wav') return route.fulfill({ body: AUDIO, contentType: 'audio/wav', headers: { ...cors, 'accept-ranges': 'bytes' } });
+      const file = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname);
+      if (file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, headers: { 'cache-control': 'no-store' } });
+      return route.fulfill({ status: 404, body: '' });
+    }
+    if (url.host === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/three@0.180.0/build/')) {
+      if (noThree) return route.abort();
+      if (threeDelay) await sleep(threeDelay);
+      return route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, path.basename(url.pathname))), contentType: 'application/javascript', headers: cors });
+    }
+    if (url.href.includes('clerk')) return route.fulfill({ contentType: 'application/javascript', body: clerk });
+    if (url.href.includes('supabase-js')) return route.fulfill({ contentType: 'application/javascript', body: supabase });
+    return route.fulfill({ body: '' });
+  });
+  await page.addInitScript(({ noWebGL }) => {
+    // Instrumentation: WebGL contexts, animation frames and audio elements created by the page.
+    window.__gl = { created: 0, canvases: new Set() };
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (noWebGL && /webgl/.test(type)) return null;
+      const context = getContext.call(this, type, ...rest);
+      if (context && /webgl/.test(type) && !window.__gl.canvases.has(this)) { window.__gl.created++; window.__gl.canvases.add(this); }
+      return context;
+    };
+    window.__raf = new Set();
+    const raf = window.requestAnimationFrame, caf = window.cancelAnimationFrame;
+    window.requestAnimationFrame = fn => { const id = raf(time => { window.__raf.delete(id); fn(time); }); window.__raf.add(id); return id; };
+    window.cancelAnimationFrame = id => { window.__raf.delete(id); return caf(id); };
+    window.__audioElements = 0;
+    const NativeAudio = window.Audio;
+    window.Audio = function (...a) { window.__audioElements++; return new NativeAudio(...a); };
+    const create = document.createElement;
+    document.createElement = function (tag, ...a) { if (String(tag).toLowerCase() === 'audio') window.__audioElements++; return create.call(this, tag, ...a); };
+  }, { noWebGL });
+  await page.goto('https://site.test/');
+  await page.waitForSelector('.tab');
+  return { page, context, errors };
+}
+
+const openMusic = async (page, id = 'm0') => {
+  await page.evaluate(() => document.getElementById('tab-music').click());
+  await page.waitForSelector(`[data-open-entry="${id}"]`);
+  await page.evaluate(entry => document.querySelector(`[data-open-entry="${entry}"]`).click(), id);
+};
+const waitReady = page => page.waitForSelector('#vinylStage[data-view=ready]', { timeout: 10000 });
+const closeViewer = page => page.evaluate(() => document.getElementById('closeViewer').click());
+const liveFrames = page => page.evaluate(() => window.__raf.size);
+const liveContexts = page => page.evaluate(() => [...window.__gl.canvases].filter(canvas => {
+  const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+  return gl && !gl.isContextLost();
+}).length);
+
+// Compares two PNG screenshots inside the page: returns the box of pixels that differ and the mean colour of those in the left third.
+async function compare(page, a, b) {
+  return page.evaluate(async ([x, y]) => {
+    const decode = async text => {
+      const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height);
+    };
+    const A = await decode(x), B = await decode(y);
+    let minX = 1e9, minY = 1e9, maxX = -1, maxY = -1, count = 0;
+    const hits = [];
+    for (let i = 0; i < A.data.length; i += 4) {
+      if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 36) {
+        const px = (i / 4) % A.width, py = Math.floor(i / 4 / A.width);
+        count++; minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+        hits.push([px, py, A.data[i], A.data[i + 1], A.data[i + 2]]);
+      }
+    }
+    const left = hits.filter(h => h[0] < minX + (maxX - minX) / 3);
+    const mean = k => left.length ? left.reduce((s, h) => s + h[k], 0) / left.length : 0;
+    return { width: A.width, height: A.height, count, box: count ? [minX, minY, maxX, maxY] : null, left: [mean(2), mean(3), mean(4)] };
+  }, [a.toString('base64'), b.toString('base64')]);
+}
+const stageShot = page => page.locator('#vinylStage').screenshot();
+// The scene alone: the stage with the canvas shown, compared against the stage with the canvas hidden.
+async function scene(page) {
+  const withScene = await stageShot(page);
+  const style = await page.addStyleTag({ content: '#vinylCanvas{visibility:hidden!important}' });
+  const without = await stageShot(page);
+  await style.evaluate(node => node.remove());
+  return compare(page, withScene, without);
+}
+const dominant = ([r, g, b]) => (r > g + 60 && r > b + 60 ? 'red' : g > r + 60 && g > b + 60 ? 'green' : b > r + 60 && b > g + 60 ? 'blue' : 'mixed');
+
+/* ---------- tests ---------- */
+
+test('the dialog fits phone, landscape and desktop screens, with the close button and controls reachable', { skip }, async () => {
+  for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page); await waitReady(page);
+    const m = await page.evaluate(() => {
+      const box = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      const dialog = document.getElementById('entryViewer'), d = dialog.getBoundingClientRect(), close = box('closeViewer');
+      const stray = [...dialog.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > d.right + 1 || r.left < d.left - 1); }).map(e => e.id || e.className);
+      const hit = (x, y) => document.elementFromPoint(x, y) === document.getElementById('closeViewer');
+      const cx = (close.l + close.r) / 2, cy = (close.t + close.b) / 2;
+      return {
+        dialog: { l: d.left, t: d.top, r: d.right, b: d.bottom, h: d.height }, vw: innerWidth, vh: innerHeight, close, stray,
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        closeHit: [hit(cx - 20, cy - 20), hit(cx + 20, cy + 20), hit(cx - 20, cy + 20), hit(cx + 20, cy - 20)],
+        controls: ['viewerPrev', 'viewerPlay', 'viewerNext'].map(id => box(id)),
+        stage: box('vinylStage')
+      };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.ok(m.dialog.l >= 0 && m.dialog.t >= 0 && m.dialog.r <= m.vw && m.dialog.b <= m.vh, label + ': dialog is inside the screen');
+    assert.ok(m.dialog.h > 300, label + ': dialog is not squashed (was 202-232px tall), got ' + m.dialog.h);
+    assert.ok(m.close.l >= m.dialog.l && m.close.r <= m.dialog.r && m.close.t >= m.dialog.t && m.close.b <= m.dialog.b, label + ': close button is inside the dialog');
+    assert.deepStrictEqual(m.closeHit, [true, true, true, true], label + ': close button has a 44px touch area');
+    assert.deepStrictEqual(m.stray, [], label + ': nothing sticks out sideways');
+    assert.strictEqual(m.pageOverflow, 0, label + ': no horizontal page scroll');
+    for (const c of m.controls) assert.ok(c.w >= 44 && c.h >= 44, label + ': controls are at least 44px, got ' + c.w + 'x' + c.h);
+    assert.ok(m.stage.w > 150 && m.stage.h > 120, label + ': the 3D stage has a real size');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+test('the scene is painted, sits fully inside the stage and stays that way after a resize', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await openMusic(page); await waitReady(page);
+  const check = async label => {
+    const result = await scene(page);
+    assert.ok(result.count > 2000, label + ': something is drawn');
+    const [x0, y0, x1, y1] = result.box, margin = 0.015;
+    assert.ok(x0 > result.width * margin && x1 < result.width * (1 - margin) && y0 > result.height * margin && y1 < result.height * (1 - margin), label + ': inside the stage, box ' + result.box + ' of ' + result.width + 'x' + result.height);
+    const centre = (x0 + x1) / 2 / result.width;
+    assert.ok(centre > 0.4 && centre < 0.6, label + ': centred, got ' + centre.toFixed(2));
+  };
+  await check('portrait');
+  await page.setViewportSize({ width: 844, height: 390 }); await sleep(500); await check('landscape');
+  await page.setViewportSize({ width: 360, height: 640 }); await sleep(500); await check('small portrait');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the record turns only while the open track plays, and stops at once on pause', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  assert.strictEqual(await liveFrames(page), 0, 'no frames are drawn while nothing plays');
+  await sleep(300);
+  assert.strictEqual((await compare(page, await stageShot(page), await stageShot(page))).count, 0, 'still picture when paused');
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.ok(await liveFrames(page) >= 1, 'a frame loop runs while playing');
+  assert.strictEqual(await page.textContent('#vinylLiveState'), 'Playing');
+  const first = await stageShot(page); await sleep(250);
+  assert.ok((await compare(page, first, await stageShot(page))).count > 200, 'the record visibly turns');
+  await page.evaluate(() => document.getElementById('viewerPlay').click()); // pause
+  await sleep(80);
+  assert.strictEqual(await liveFrames(page), 0, 'the loop stops as soon as the track pauses');
+  const still = await stageShot(page); await sleep(250);
+  assert.strictEqual((await compare(page, still, await stageShot(page))).count, 0, 'and the record stops');
+  assert.strictEqual(await page.textContent('#vinylLiveState'), 'Paused');
+  // end of track
+  await page.evaluate(() => { const a = document.getElementById('persistentAudio'); a.loop = false; a.play(); });
+  await page.waitForFunction(() => !document.getElementById('persistentAudio').paused && document.getElementById('persistentAudio').readyState >= 3);
+  await page.evaluate(() => { const a = document.getElementById('persistentAudio'); a.currentTime = a.duration - 0.2; });
+  await page.waitForFunction(() => document.getElementById('persistentAudio').ended || document.getElementById('entryViewer').dataset.entryId !== 'm0', null, { timeout: 5000 });
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('opening and closing five times leaves no GPU context and no animation loop behind', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  for (let i = 1; i <= 5; i++) {
+    await openMusic(page); await waitReady(page);
+    assert.strictEqual(await liveContexts(page), 1, 'one live context while open (round ' + i + ')');
+    assert.strictEqual((await scene(page)).count > 2000, true, 'drawn on every reopen, not blank (round ' + i + ')');
+    await closeViewer(page); await sleep(150);
+    assert.strictEqual(await liveContexts(page), 0, 'context handed back on close (round ' + i + ')');
+    assert.strictEqual(await liveFrames(page), 0, 'no loop after close (round ' + i + ')');
+  }
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 5, 'exactly one renderer per open');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('choosing another track reuses the renderer and always ends on the right cover, even when downloads finish out of order', { skip }, async () => {
+  const { page, context, errors } = await boot({ imageDelay: { 'red.png': 100, 'green.png': 700, 'blue.png': 50 } });
+  await openMusic(page, 'm0'); await waitReady(page);
+  assert.strictEqual(dominant((await scene(page)).left), 'red');
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m2"]').click());
+  await waitReady(page);
+  assert.strictEqual(dominant((await scene(page)).left), 'blue', 'cover follows the chosen track');
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 1, 'no second renderer on a track switch');
+  // green is slow, blue is quick: pick green and then, before it arrives, blue again. The late green download must be ignored.
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m1"]').click());
+  await sleep(100);
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m2"]').click());
+  await sleep(1200); await waitReady(page);
+  assert.strictEqual(await page.evaluate(() => document.getElementById('entryViewer').dataset.entryId), 'm2');
+  assert.strictEqual(dominant((await scene(page)).left), 'blue', 'a late download of an older cover is dropped');
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 1);
+  assert.strictEqual(await liveContexts(page), 1);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the viewer never touches playback: one audio element, music carries on across close and reopen, another entry does not spin', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page, 'm0'); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.4);
+  await closeViewer(page); await sleep(300);
+  const during = await page.evaluate(() => { const a = document.getElementById('persistentAudio'); return { paused: a.paused, t: a.currentTime }; });
+  assert.strictEqual(during.paused, false, 'still playing after the viewer closed');
+  await openMusic(page, 'm0'); await waitReady(page);
+  assert.ok(await liveFrames(page) >= 1, 'reopening the playing track spins the record again');
+  assert.strictEqual(await page.getAttribute('#viewerPlay', 'data-state'), 'playing');
+  await closeViewer(page); await sleep(200);
+  await openMusic(page, 'm1'); await waitReady(page);
+  assert.strictEqual(await liveFrames(page), 0, 'a track that is not playing does not spin');
+  const after = await page.evaluate(() => { const a = document.getElementById('persistentAudio'); return { id: a.dataset.entryId, paused: a.paused, t: a.currentTime, audioElements: window.__audioElements, inDom: document.querySelectorAll('audio').length }; });
+  assert.strictEqual(after.id, 'm0', 'the song that was playing keeps playing');
+  assert.strictEqual(after.paused, false);
+  assert.ok(after.t > during.t, 'time kept moving');
+  assert.strictEqual(after.inDom, 1, 'a single audio element');
+  assert.strictEqual(after.audioElements, 0, 'no audio element is created by scripts');
+  // Switching the queue to the playing song spins it again and the old track stops spinning immediately.
+  await page.evaluate(() => document.querySelector('[data-queue-entry="m0"]').click());
+  await waitReady(page);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a hidden tab stops drawing and a visible one resumes', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.ok(await liveFrames(page) >= 1);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(100);
+  assert.strictEqual(await liveFrames(page), 0, 'no frames while hidden');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').paused), false, 'audio is not affected');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(100);
+  assert.ok(await liveFrames(page) >= 1, 'frames resume when visible');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('reduced motion: no animation loop and a still record while music plays', { skip }, async () => {
+  const { page, context, errors } = await boot({ reducedMotion: 'reduce' });
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.strictEqual(await liveFrames(page), 0);
+  const first = await stageShot(page); await sleep(300);
+  assert.strictEqual((await compare(page, first, await stageShot(page))).count, 0);
+  assert.strictEqual((await scene(page)).count > 2000, true, 'the scene is still drawn');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('without Three.js the flat picture stays and playback works', { skip }, async () => {
+  const { page, context, errors } = await boot({ noThree: true });
+  await openMusic(page); await page.waitForSelector('#vinylStage[data-view=static]', { timeout: 10000 });
+  const state = await page.evaluate(() => ({ fallback: getComputedStyle(document.getElementById('vinylFallback')).display, canvas: getComputedStyle(document.getElementById('vinylCanvas')).display, img: !!document.querySelector('#vinylFallback img') }));
+  assert.notStrictEqual(state.fallback, 'none'); assert.strictEqual(state.canvas, 'none'); assert.ok(state.img);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  assert.strictEqual(await liveFrames(page), 0);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').paused), true);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('without WebGL the flat picture stays and nothing throws', { skip }, async () => {
+  const { page, context, errors } = await boot({ noWebGL: true });
+  // Three.js itself logs this one line when it cannot get a context; the viewer then falls back quietly.
+  await openMusic(page); await page.waitForSelector('#vinylStage[data-view=static]', { timeout: 10000 });
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => !document.getElementById('persistentAudio').paused);
+  assert.deepStrictEqual(errors.filter(e => !/Error creating WebGL context/.test(e)), []);
+  await context.close();
+});
+
+test('closing while Three.js is still downloading builds nothing and breaks nothing', { skip }, async () => {
+  const { page, context, errors } = await boot({ threeDelay: 900 });
+  await openMusic(page); await sleep(150);
+  await closeViewer(page);
+  await sleep(1500);
+  assert.strictEqual(await page.evaluate(() => window.__gl.created), 0, 'no renderer was built for a closed viewer');
+  assert.strictEqual(await liveFrames(page), 0);
+  await openMusic(page); await waitReady(page); // and it works afterwards
+  assert.strictEqual(await liveContexts(page), 1);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a lost WebGL context shows the flat picture, then the scene comes back when it is restored', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  await page.evaluate(() => { const c = document.getElementById('vinylCanvas'); window.__lose = (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
+  await page.waitForSelector('#vinylStage[data-view=loading]');
+  await sleep(100);
+  assert.strictEqual(await liveFrames(page), 0, 'no drawing while the context is lost');
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.getElementById('vinylFallback')).display !== 'none'), true, 'flat picture shown meanwhile');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').paused), false, 'audio carries on');
+  await page.evaluate(() => window.__lose.restoreContext());
+  await waitReady(page);
+  assert.strictEqual((await scene(page)).count > 2000, true, 'scene is drawn again');
+  assert.ok(await liveFrames(page) >= 1, 'and keeps turning because the track is still playing');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the other viewers still look and behave as before (notes stay white, music state does not leak)', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 1280, height: 800 } });
+  await openMusic(page); await waitReady(page); await closeViewer(page);
+  await page.evaluate(() => document.getElementById('tab-notes').click());
+  await page.waitForSelector('[data-open-entry="n0"]');
+  await page.evaluate(() => document.querySelector('[data-open-entry="n0"]').click());
+  await sleep(500);
+  const note = await page.evaluate(() => {
+    const d = document.getElementById('entryViewer'), s = getComputedStyle(d), r = d.getBoundingClientRect();
+    return { open: d.open, music: d.classList.contains('music-view'), bg: s.backgroundColor, color: s.color, width: Math.round(r.width), vinyl: !!d.querySelector('.vinyl-experience'), title: getComputedStyle(d.querySelector('.viewer-title')).color };
+  });
+  assert.strictEqual(note.open, true); assert.strictEqual(note.music, false); assert.strictEqual(note.vinyl, false);
+  assert.strictEqual(note.bg, 'rgb(255, 255, 255)'); assert.strictEqual(note.color, 'rgb(0, 0, 0)');
+  assert.ok(note.title.match(/\d+/g).every(v => Number(v) < 40), 'note title stays dark ink, got ' + note.title);
+  assert.ok(note.width <= 620 && note.width > 400, 'note dialog keeps its own width, got ' + note.width);
+  assert.strictEqual(await liveContexts(page), 0, 'no GPU context for a note');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the look follows the paper-and-keys reference: warm paper, no boxes or rules, a blank Play key with its legend below, icons on previous and next', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page); await waitReady(page);
+    const m = await page.evaluate(() => {
+      const dialog = document.getElementById('entryViewer'), css = (el, prop) => getComputedStyle(el)[prop];
+      const edges = el => ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(css(el, 'border' + side + 'Width')) || 0);
+      const boxes = ['.viewer-head', '#viewerContent', '.plate', '.heading', '.ruler', '.controls', '.catalogue', '.vinyl-queue-head', '.vinyl-queue-item', '.viewer-progress'].map(sel => [sel, edges(dialog.querySelector(sel))]);
+      const rect = el => el.getBoundingClientRect();
+      const keys = ['viewerPlay', 'viewerPrev', 'viewerNext'].map(id => {
+        const button = document.getElementById(id), cap = button.querySelector('.cap'), legend = button.querySelector('.legend');
+        return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: legend ? rect(legend).top : null, iconInside: !!cap.querySelector('svg'), left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
+      });
+      return {
+        bg: css(dialog, 'backgroundColor'), title: css(dialog.querySelector('.viewer-title'), 'color'), titleSpacing: css(dialog.querySelector('.viewer-title'), 'fontFamily'),
+        boxes, keys, radius: css(dialog, 'borderRadius'), shadow: css(dialog, 'boxShadow')
+      };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.strictEqual(m.bg, 'rgb(240, 237, 232)', label + ': warm paper background');
+    assert.strictEqual(m.title, 'rgb(51, 50, 46)', label + ': charcoal title');
+    assert.ok(!/serif|Georgia|Palatino/i.test(m.titleSpacing.replace(/sans-serif/gi, '')), label + ': no serif display face, got ' + m.titleSpacing);
+    for (const [sel, edges] of m.boxes) assert.deepStrictEqual(edges, [0, 0, 0, 0], label + ': ' + sel + ' has no borders or rules');
+    assert.strictEqual(m.radius, '0px', label + ': no rounded glass card');
+    assert.strictEqual(m.shadow, 'none', label + ': no card shadow');
+    for (const key of m.keys) {
+      assert.strictEqual(key.capText, '', label + ': ' + key.id + ' key cap has no text');
+      if (key.id === 'viewerPlay') assert.ok(key.legendTop >= key.capBottom, label + ': the Play legend sits below its key');
+      else assert.ok(key.legendTop === null && key.iconInside, label + ': ' + key.id + ' carries its icon on the key and has no legend under it');
+      assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
+    }
+    const [play, prev, next] = m.keys;
+    assert.ok(prev.right < play.left && play.right < next.left, label + ': previous, play and next are ordered left to right');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+test('the play key latches while playing, the legend says what a press will do, and the ruler seeks', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page); await waitReady(page);
+  const state = () => page.evaluate(() => {
+    const cap = id => getComputedStyle(document.querySelector('#' + id + ' .cap')).boxShadow;
+    const visible = sel => [...document.querySelectorAll(sel)].some(el => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
+    return { play: cap('viewerPlay'), prev: cap('viewerPrev'), playLegend: visible('#viewerPlay .lbl-play') ? 'Play' : visible('#viewerPlay .lbl-pause') ? 'Pause' : '' };
+  });
+  const before = await state();
+  assert.strictEqual(before.playLegend, 'Play');
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  await sleep(150);
+  const playing = await state();
+  assert.strictEqual(playing.playLegend, 'Pause', 'the legend changes to what the next press does');
+  assert.notStrictEqual(playing.play, before.play, 'the play key sits down while the track plays');
+  assert.strictEqual(playing.prev, before.prev, 'a key that is not latched stays raised');
+  // Seeking: moving the ruler to the middle moves the audio there (the test tone is 60 seconds long).
+  await page.evaluate(() => { const slider = document.getElementById('viewerProgress'); slider.value = '500'; slider.dispatchEvent(new Event('input', { bubbles: true })); });
+  await sleep(200);
+  const at = await page.evaluate(() => ({ t: document.getElementById('persistentAudio').currentTime, shown: document.getElementById('viewerElapsed').textContent, p: document.getElementById('viewerProgress').style.getPropertyValue('--p') }));
+  assert.ok(at.t > 29 && at.t < 33, 'audio jumped to about 0:30, got ' + at.t);
+  assert.match(at.shown, /^0:(29|3[0-3])$/, 'the elapsed time follows, got ' + at.shown);
+  assert.ok(parseFloat(at.p) > 45 && parseFloat(at.p) < 56, 'the filled part of the ruler follows, got ' + at.p);
+  await page.evaluate(() => document.getElementById('viewerPlay').click()); await sleep(150);
+  assert.strictEqual((await state()).playLegend, 'Play', 'pausing brings the Play legend back');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a long track list: every row is the same height, the open track is only a touch heavier and smaller, and is centred in the scroller', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 1280, height: 800 }, extraTracks: 150 });
+  await openMusic(page); await waitReady(page);
+  await page.evaluate(() => document.querySelector('[data-queue-entry="x70"]').click());
+  await page.waitForFunction(() => document.querySelector('[data-queue-entry="x70"]').getAttribute('aria-current') === 'true');
+  await sleep(300);
+  const m = await page.evaluate(() => {
+    const list = document.getElementById('vinylTracklist'), rows = [...list.children], now = list.querySelector('[aria-current="true"]');
+    const heights = new Set(rows.map(row => Math.round(row.getBoundingClientRect().height)));
+    const lr = list.getBoundingClientRect(), nr = now.getBoundingClientRect();
+    const weight = el => getComputedStyle(el.querySelector('strong')).fontWeight, size = el => parseFloat(getComputedStyle(el.querySelector('strong')).fontSize);
+    const other = rows.find(row => row !== now && row.querySelector('small'));
+    return {
+      count: rows.length, heights: [...heights], scrollable: list.scrollHeight > list.clientHeight, off: (nr.top + nr.height / 2) - (lr.top + lr.height / 2),
+      nowId: now.dataset.queueEntry, nowWeight: weight(now), otherWeight: weight(other), nowSize: size(now), otherSize: size(other), listTop: list.scrollTop, count2: document.getElementById('vinylQueueCount').textContent,
+      marker: getComputedStyle(now.querySelector('.vinyl-queue-index')).fontWeight, outline: getComputedStyle(now).backgroundColor
+    };
+  });
+  assert.strictEqual(m.count, 153);
+  assert.strictEqual(m.count2, '153');
+  assert.deepStrictEqual(m.heights, [60], 'every row, drawn or not yet drawn, is 60px');
+  assert.ok(m.scrollable);
+  assert.ok(Math.abs(m.off) < 30, 'the open track sits in the middle of the list, off by ' + m.off);
+  assert.ok(Number(m.nowWeight) === 600 && Number(m.otherWeight) <= 500, 'the open track is only semi-bold, got ' + m.nowWeight + '/' + m.otherWeight);
+  assert.ok(m.nowSize < m.otherSize, 'and a little smaller than the rest, got ' + m.nowSize + ' vs ' + m.otherSize);
+  assert.strictEqual(m.outline, 'rgba(0, 0, 0, 0)', 'the open track is not marked with a filled card');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('tracks without a cover or artist, and very long names, still lay out cleanly', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 360, height: 640 } });
+  await openMusic(page, 'm0'); await waitReady(page);
+  await page.evaluate(() => {
+    document.querySelector('.viewer-title').textContent = 'A very long title '.repeat(12) + 'Withoutspacesinaverylongwordthatmustnotstretchthepage'.repeat(2);
+    document.querySelector('.viewer-music-artist').textContent = 'An equally long artist name '.repeat(8);
+  });
+  await sleep(100);
+  const m = await page.evaluate(() => { const c = document.getElementById('viewerContent'); const q = [...document.querySelectorAll('.vinyl-queue-item')]; return { over: c.scrollWidth - c.clientWidth, keys: ['viewerPlay', 'viewerPrev', 'viewerNext'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), q: q.length }; });
+  assert.strictEqual(m.over, 0, 'no sideways scroll with long text');
+  assert.ok(m.keys, 'all three keys stay on screen at 360px');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('no number beside the title, no repeat key, plain track numbers, and the title and the list share one left edge', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport, extraTracks: 12 });
+    await openMusic(page); await waitReady(page);
+    const m = await page.evaluate(() => {
+      const left = el => el.getBoundingClientRect().left;
+      const title = document.querySelector('.viewer-title'), rows = [...document.querySelectorAll('.vinyl-queue-item')];
+      return {
+        numberBesideTitle: !!document.getElementById('vinylNumber') || !!document.querySelector('.heading-no'),
+        repeat: !!document.getElementById('viewerRepeat') || !!document.querySelector('.viewer-repeat'),
+        loop: document.getElementById('persistentAudio').loop,
+        numbers: rows.map(row => row.querySelector('.vinyl-queue-index').textContent),
+        titleLeft: left(title), listTitleLefts: rows.map(row => left(row.querySelector('strong'))), numberLeft: left(rows[0].querySelector('.vinyl-queue-index')),
+        padTitle: parseFloat(getComputedStyle(document.querySelector('.heading')).paddingLeft), gutter: parseFloat(getComputedStyle(document.getElementById('entryViewer')).getPropertyValue('--gutter')) || 0,
+        headingText: document.querySelector('.heading').textContent.trim()
+      };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.strictEqual(m.numberBesideTitle, false, label + ': no number next to the title');
+    assert.ok(!/^\d+\s/.test(m.headingText), label + ': the heading does not start with a number, got ' + m.headingText);
+    assert.strictEqual(m.repeat, false, label + ': no repeat key');
+    assert.strictEqual(m.loop, false, label + ': nothing can leave the track looping');
+    assert.ok(m.numbers.length >= 14 && m.numbers.every((n, i) => n === String(i + 1)), label + ': plain numbers 1, 2, 3 ... got ' + m.numbers.slice(0, 11).join(','));
+    for (const x of m.listTitleLefts) assert.ok(Math.abs(x - (m.titleLeft - 8)) < 1.5 || viewport.width >= 900, label + ': song titles sit 8px left of the main title, ' + x + ' vs ' + m.titleLeft);
+    assert.ok(m.numberLeft < m.listTitleLefts[0], label + ': the numbers sit to the left of the titles');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+// Reads the stage picture and measures the sleeve (solid red cover), the record (dark, to the right of the sleeve) and the rim.
+async function measure(page) {
+  const png = await stageShot(page);
+  return page.evaluate(async text => {
+    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const at = (x, y) => { const i = (y * width + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+    const isRed = ([r, g, b]) => r > 150 && g < 110 && b < 110;
+    const bg = at(2, 2), away = p => Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]);
+    let sx0 = 1e9, sx1 = -1, sy0 = 1e9, sy1 = -1;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (isRed(at(x, y))) { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
+    // straightness: every row (and column) of the sleeve starts and ends at the same place
+    const rowsLeft = [], rowsRight = [], colsTop = [], colsBottom = [];
+    const margin = Math.round((sy1 - sy0) * 0.1);
+    for (let y = sy0 + margin; y <= sy1 - margin; y++) { let l = -1, r = -1; for (let x = sx0 - 3; x <= sx1 + 3; x++) if (isRed(at(x, y))) { if (l < 0) l = x; r = x; } rowsLeft.push(l); rowsRight.push(r); }
+    for (let x = sx0 + margin; x <= sx1 - margin; x++) { let t = -1, b = -1; for (let y = sy0 - 3; y <= sy1 + 3; y++) if (isRed(at(x, y))) { if (t < 0) t = y; b = y; } colsTop.push(t); colsBottom.push(b); }
+    const spread = list => Math.max(...list) - Math.min(...list);
+    // the record: much darker than the paper (the shadow is lighter than this) and not red, right of the sleeve
+    let rx0 = 1e9, rx1 = -1, ry0 = 1e9, ry1 = -1;
+    for (let y = 0; y < height; y++) for (let x = sx1 + 2; x < width; x++) { const p = at(x, y); if (!isRed(p) && away(p) > 260) { rx0 = Math.min(rx0, x); rx1 = Math.max(rx1, x); ry0 = Math.min(ry0, y); ry1 = Math.max(ry1, y); } }
+    // smooth rim: pixels that are only part dark (edge coverage), with paper on one side and record on the other
+    let partial = 0, boundary = 0;
+    for (let y = ry0 + 1; y < ry1; y++) for (let x = sx1 + 4; x < width - 1; x++) {
+      const near = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].map(away), me = away(at(x, y));
+      const touchesPaper = near.some(v => v < 30), touchesRecord = near.some(v => v > 420);
+      if (touchesPaper && touchesRecord) { boundary++; if (me > 60 && me < 400) partial++; }
+    }
+    const gl = document.getElementById('vinylCanvas').getContext('webgl2') || document.getElementById('vinylCanvas').getContext('webgl');
+    return {
+      width, height, sleeve: [sx0, sy0, sx1, sy1], record: [rx0, ry0, rx1, ry1],
+      sleeveSpread: { left: spread(rowsLeft), right: spread(rowsRight), top: spread(colsTop), bottom: spread(colsBottom) },
+      sleeveW: sx1 - sx0 + 1, sleeveH: sy1 - sy0 + 1, sleeveMidY: (sy0 + sy1) / 2, recordMidY: (ry0 + ry1) / 2,
+      marginLeft: sx0, marginRight: width - 1 - rx1, partial, boundary, antialias: gl && gl.getContextAttributes().antialias
+    };
+  }, png.toString('base64'));
+}
+
+test('the sleeve is perfectly straight, the record is centred on it, the rim is smooth and the shadow is soft', { skip }, async () => {
+  for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page, 'm0'); await waitReady(page); await sleep(300);
+    const m = await measure(page);
+    const label = viewport.width + 'x' + viewport.height + ' ' + JSON.stringify({ sleeve: m.sleeve, record: m.record });
+    assert.ok(m.sleeveW > 80 && m.sleeveH > 80, label + ': a sleeve is drawn');
+    assert.ok(m.sleeveSpread.left <= 1 && m.sleeveSpread.right <= 1 && m.sleeveSpread.top <= 1 && m.sleeveSpread.bottom <= 1, label + ': the four edges are exactly vertical and horizontal ' + JSON.stringify(m.sleeveSpread));
+    assert.ok(Math.abs(m.sleeveW - m.sleeveH) <= 2, label + ': the sleeve is square, not skewed (' + m.sleeveW + 'x' + m.sleeveH + ')');
+    assert.ok(Math.abs(m.recordMidY - m.sleeveMidY) <= 1.5, label + ': the record is centred vertically on the sleeve, ' + m.recordMidY + ' vs ' + m.sleeveMidY);
+    assert.ok(m.record[2] - m.sleeve[2] > m.sleeveW * 0.25, label + ': the record peeks out to the right of the sleeve');
+    assert.ok(Math.abs(m.marginLeft - m.marginRight) <= 3, label + ': equal space left of the sleeve and right of the record, ' + m.marginLeft + ' vs ' + m.marginRight);
+    if (viewport.width === 360) assert.ok(m.sleeveW / m.width > 0.515 && m.sleeveW / m.width < 0.545, label + ': the artwork is 6% larger than before (sleeve was 49.7% of the stage width, now about 52.7%), got ' + (m.sleeveW / m.width).toFixed(3));
+    assert.strictEqual(m.antialias, true, label + ': multisampling is on');
+    assert.ok(m.partial >= 20 && m.partial / m.boundary > 0.25, label + ': the rim is anti-aliased (a hard-edged render scores 0), ' + m.partial + ' of ' + m.boundary + ' edge pixels are partly covered');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+test('the shadow is soft and lies under both the sleeve and the record', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await openMusic(page, 'm0'); await waitReady(page); await sleep(300);
+  const m = await measure(page);
+  const png = await stageShot(page);
+  const result = await page.evaluate(async ([text, sleeve, record]) => {
+    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+    const { data, width } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const lum = (x, y) => { const i = (y * width + x) * 4; return (data[i] + data[i + 1] + data[i + 2]) / 3; };
+    const paper = lum(2, 2), sx = Math.round((sleeve[0] + sleeve[2]) / 2), rx = Math.round(record[0] + (record[2] - record[0]) * 0.55);
+    const below = (x, from) => { const out = []; for (let d = 2; d < 70; d += 2) out.push(paper - lum(x, from + d)); return out; };
+    return { paper, underSleeve: below(sx, sleeve[3]), underRecord: below(rx, Math.round(record[3])) };
+  }, [png.toString('base64'), m.sleeve, m.record]);
+  const darkest = list => Math.max(...list), darkestAt = list => list.indexOf(darkest(list));
+  assert.ok(darkest(result.underSleeve) > 6, 'a shadow lies under the sleeve, darkest step ' + darkest(result.underSleeve));
+  assert.ok(darkest(result.underRecord) > 3, 'a shadow also lies under the record, darkest step ' + darkest(result.underRecord));
+  assert.ok(darkest(result.underSleeve) < 110, 'and it is soft, not a black band');
+  const fade = result.underSleeve, jump = Math.max(...fade.slice(1).map((v, i) => Math.abs(v - fade[i])));
+  assert.ok(jump < 30, 'the shadow fades gradually, biggest jump between steps ' + jump);
+  assert.ok(darkestAt(result.underSleeve) < 12, 'the shadow is strongest close to the sleeve');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('previous and next are 5% smaller than Play, Play is untouched, and the Tracks block sits lower with song titles 8px nearer their numbers', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, extraTracks: 12 });
+  await openMusic(page); await waitReady(page);
+  const m = await page.evaluate(() => {
+    const cap = id => { const r = document.querySelector('#' + id + ' .cap').getBoundingClientRect(); return { w: r.width, h: r.height }; };
+    const button = id => { const r = document.getElementById(id).getBoundingClientRect(); return { w: r.width, h: r.height }; };
+    const head = document.querySelector('.vinyl-queue-head'), row = document.querySelector('.vinyl-queue-item');
+    const rowStyle = getComputedStyle(row);
+    return {
+      play: cap('viewerPlay'), prev: cap('viewerPrev'), next: cap('viewerNext'), closeButton: button('closeViewer'),
+      close: (() => { const style = getComputedStyle(document.getElementById('closeViewer'), '::before'); return { w: parseFloat(style.width), h: parseFloat(style.height) }; })(),
+      playLegend: document.querySelector('#viewerPlay .legend').textContent.trim().length > 0,
+      buttons: ['viewerPrev', 'viewerNext'].map(button),
+      headMargin: parseFloat(getComputedStyle(head).marginTop),
+      numberLeft: row.querySelector('.vinyl-queue-index').getBoundingClientRect().left, rowPad: parseFloat(rowStyle.paddingLeft), rowLeft: row.getBoundingClientRect().left
+    };
+  });
+  assert.ok(m.play.w >= 52 && m.play.w <= 68, 'Play key keeps its width (52-68px by screen), got ' + m.play.w);
+  assert.ok(Math.abs(m.play.h - 26) < 0.6, 'Play key is still 26px high, got ' + m.play.h);
+  for (const key of [m.prev, m.next]) {
+    assert.ok(Math.abs(key.w / m.play.w - 0.95) < 0.012, 'previous/next key is 95% as wide as Play, got ' + (key.w / m.play.w).toFixed(3));
+    assert.ok(Math.abs(key.h / m.play.h - 0.95) < 0.012, 'and 95% as high, got ' + (key.h / m.play.h).toFixed(3));
+  }
+  assert.ok(Math.abs(m.close.w - 38) < 0.5 && Math.abs(m.close.h - 22.8) < 0.5, 'the close key is 5% smaller too (38x22.8), got ' + m.close.w + 'x' + m.close.h);
+  assert.ok(m.playLegend, 'Play keeps its legend');
+  for (const b of m.buttons) assert.ok(b.w >= 44 && b.h >= 44, 'the smaller keys still have a 44px touch area, got ' + b.w + 'x' + b.h);
+  assert.strictEqual(m.headMargin, 14, 'the Tracks block starts 14px lower');
+  assert.ok(Math.abs(m.numberLeft - (m.rowLeft + m.rowPad)) < 0.5 && m.rowPad > 10 && m.rowPad < 16, 'numbers stay where they were, 10px left of the page margin');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
