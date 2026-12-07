@@ -36,38 +36,33 @@
 #entryViewer.music-view .viewer-title{margin:0;color:var(--ink);font:700 clamp(25px,6.6vw,32px)/1.12 var(--sans);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
 #entryViewer.music-view .viewer-music-artist{margin:6px 0 0;color:var(--soft);font:400 17px/1.3 var(--sans);letter-spacing:-.01em;overflow-wrap:anywhere}
 
-/* The ruler: times at both ends, the line between them is the progress and the small key on it is the playhead. */
-.ruler{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px var(--pad) 0}
+/* Unified transport: previous, one prominent play/pause key, next.
+   The progress ruler sits beneath the controls, like a compact dedicated music player. */
+.ruler{order:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px var(--pad) 22px}
 .ruler-time{min-width:3.4ch;color:var(--soft);font:500 13px/1 var(--sans);font-variant-numeric:tabular-nums}
 .ruler-time:last-child{text-align:right}
-#entryViewer.music-view .viewer-progress{--thumb-bg:linear-gradient(var(--cap),#efebe5);-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;touch-action:pan-y}
-#entryViewer.music-view .viewer-progress::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p,0%),rgba(51,50,46,.16) var(--p,0%))}
-#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:14px;margin-top:-5.5px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:var(--thumb-bg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 3px 5px -2px rgba(80,70,50,.45)}
-#entryViewer.music-view .viewer-progress::-moz-range-track{height:3px;border-radius:2px;background:rgba(51,50,46,.16)}
+#entryViewer.music-view .viewer-progress{--thumb-bg:linear-gradient(var(--cap),#efebe5);-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;touch-action:pan-y}
+#entryViewer.music-view .viewer-progress::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p,0%),rgba(51,50,46,.18) var(--p,0%))}
+#entryViewer.music-view .viewer-progress::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:16px;margin-top:-6.5px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:var(--thumb-bg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 3px 5px -2px rgba(80,70,50,.35)}
+#entryViewer.music-view .viewer-progress::-moz-range-track{height:3px;border-radius:2px;background:rgba(51,50,46,.18)}
 #entryViewer.music-view .viewer-progress::-moz-range-progress{height:3px;border-radius:2px;background:var(--ink)}
-#entryViewer.music-view .viewer-progress::-moz-range-thumb{width:24px;height:14px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:var(--thumb-bg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 3px 5px -2px rgba(80,70,50,.45)}
+#entryViewer.music-view .viewer-progress::-moz-range-thumb{width:22px;height:16px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:var(--thumb-bg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 3px 5px -2px rgba(80,70,50,.35)}
 #entryViewer.music-view .viewer-progress:disabled{cursor:default;opacity:.5}
 #entryViewer.music-view .viewer-progress:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 
-/* Keys: blank raised caps with the legend printed under each one. Play sits left, previous and next right. */
-.controls{display:flex;justify-content:space-between;gap:12px;padding:12px calc(var(--pad) - 6px) 22px}
-.keys{display:flex;gap:2px}
-.controls button{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:calc(var(--cap-w) + 12px);margin:0;padding:8px 6px 4px;border:0;border-radius:14px;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.controls{--cap-w:clamp(52px,15vw,68px)}
-.cap{display:block;width:var(--cap-w);height:26px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:linear-gradient(var(--cap),#efebe5);box-shadow:inset 0 2px 2px rgba(255,255,255,.9),inset 0 -3px 4px rgba(120,110,95,.1),0 0 0 3px var(--socket),0 8px 11px -5px rgba(80,70,50,.42);transition:box-shadow .08s,transform .08s,background-color .08s}
-.legend{display:grid;place-items:center;height:18px;font:500 12px/18px var(--sans);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
-/* Previous and next: the icon sits on the key itself, and the key is 5% smaller than Play's. */
-.controls .viewer-ctl{min-height:48px}
-.viewer-ctl .cap{display:grid;place-items:center;width:calc(var(--cap-w) * .95);height:24.7px}
-.viewer-ctl .cap svg{width:13px;height:13px;fill:currentColor;stroke:none}
-/* Down: pressed now, or latched while playing. */
-.controls button:active .cap,.controls button[aria-pressed=true] .cap{background:linear-gradient(#e6e2da,#efebe5);box-shadow:inset 0 3px 5px rgba(80,70,50,.34),0 0 0 3px var(--socket);transform:translateY(1px)}
-.controls .viewer-play .lbl-pause,.controls .viewer-play[data-state=playing] .lbl-play{display:none}
-.controls .viewer-play[data-state=playing] .lbl-pause{display:inline}
-.controls button:disabled{opacity:.38;cursor:default}
-@media(hover:hover){.controls button:not(:disabled):not([aria-pressed=true]):hover .cap{background:linear-gradient(#fbf9f6,#f3f0ea)}}
-.controls button:focus-visible,#entryViewer.music-view .vinyl-queue-item:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-
+.controls{order:1;display:flex;align-items:center;justify-content:center;gap:clamp(24px,9vw,52px);padding:22px var(--pad) 0}
+.controls button{display:grid;place-items:center;min-width:48px;min-height:58px;margin:0;padding:4px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cap{display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border:1px solid rgba(70,67,60,.45);border-radius:50%;background:linear-gradient(145deg,#faf8f4,#e8e4dc);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 2px 5px rgba(50,45,35,.12);transition:transform .12s,box-shadow .12s,background .12s}
+.controls .viewer-play{min-width:76px;min-height:76px}
+.controls .viewer-play .cap{width:68px;height:68px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);box-shadow:0 5px 14px rgba(30,28,24,.2),inset 0 1px 0 rgba(255,255,255,.16)}
+.controls .viewer-play .cap::before{content:"";display:block;width:0;height:0;margin-left:5px;border-top:11px solid transparent;border-bottom:11px solid transparent;border-left:17px solid currentColor}
+.controls .viewer-play[data-state=playing] .cap::before{width:6px;height:21px;margin:0;border:0;border-radius:1px;background:currentColor;box-shadow:10px 0 0 currentColor}
+.controls .viewer-ctl .cap svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.controls .legend{display:none}
+.controls button:active:not(:disabled) .cap{transform:scale(.94);box-shadow:inset 0 2px 4px rgba(50,45,35,.16)}
+.controls button:disabled{opacity:.35;cursor:default}
+.controls button:focus-visible,#entryViewer.music-view .vinyl-queue-item:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media(hover:hover){.controls button:not(:disabled):hover .cap{transform:translateY(-1px)}}
 /* Catalogue: the credits and the tracks share the title's left edge, and the numbers hang in the gutter. */
 .catalogue{flex:1 1 auto;padding:18px 0 max(28px,env(safe-area-inset-bottom))}
 .meta{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px 0;margin:0;padding:0 var(--pad) 22px var(--title-x);font:400 14px/1.4 var(--sans)}
