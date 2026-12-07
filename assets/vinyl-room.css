@@ -139,13 +139,11 @@
 @media(prefers-reduced-motion:no-preference){
  #entryViewer.music-view .vinyl-queue-item{transition:background-color .24s ease,color .24s ease}
  #entryViewer.music-view .vinyl-queue-item[aria-current="true"]{background:linear-gradient(90deg,rgba(51,50,46,.075),rgba(51,50,46,.025) 72%,transparent)}
- #entryViewer.music-view .vinyl-queue-item[aria-current="true"]::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:2px;background:var(--ink);transform-origin:center;animation:queue-current-in .34s cubic-bezier(.2,.8,.2,1) both}
 }
 .vinyl-queue-item{position:relative}
-@keyframes queue-current-in{from{transform:scaleY(.15);opacity:0}to{transform:scaleY(1);opacity:1}}
 
 
-/* Crossfaded directional track hand-off; the outgoing sheet remains visible while the new one settles. */
+/* Directional hand-off: keep the outgoing flat sleeve visible while the live WebGL canvas moves to the incoming track. */
 #entryViewer.music-view #viewerContent{position:relative;isolation:isolate}
 #entryViewer.music-view .track-transition-old{position:absolute;left:0;right:0;z-index:4;pointer-events:none;overflow:hidden;background:var(--bg);will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){#entryViewer.music-view .track-transition-old{display:none}}
