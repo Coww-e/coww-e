@@ -35,6 +35,7 @@
 .persistent-player .player-track{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:0}
 .player-track>span{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.45)}
 #playerTrackTitle{font:600 14.5px/1.3 var(--sans);letter-spacing:-.012em;color:#fff}
+#playerTrackTitle{transform:translateX(-3%)}
 #playerTrackArtist{font:300 12px/1.35 var(--sans);color:rgba(255,255,255,.8)}
 #playerTrackArtist:empty{display:none}
 .persistent-player[data-state="error"] #playerTrackTitle{white-space:normal;font-size:13px}
