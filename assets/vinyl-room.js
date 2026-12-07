@@ -13,6 +13,8 @@
   const SPIN = 2.35; // radians per second, clockwise as seen from the front
   const FRAME_INTERVAL = 1000 / 30; // cap GPU rendering at 30 fps; the record still advances by elapsed time
   const FIT_SPACE = 1.113; // the pair and its shadow fill about 90% of the plate's limiting side (was 1.18, so the artwork is 6% bigger)
+  const FADE_MS = 420; // how long one cover takes to give way to the next, on the sleeve itself
+  const SLOW_ART_MS = 900; // a cover that is later than this lets the flat picture of the new cover take over
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let THREE = null;
@@ -26,6 +28,8 @@
   let lastTime = 0;
   let lastRender = 0;
   let observer = null;
+  let fadeFrame = 0;
+  let slowTimer = 0;
 
   const loadThree = () => threePromise || (threePromise = import(THREE_URL)
     .then(module => (THREE = module))
@@ -36,7 +40,8 @@
     }));
 
   const stageNode = () => document.getElementById('vinylStage');
-  const setView = view => { const stage = stageNode(); if (stage) stage.dataset.view = view; };
+  let viewState = 'loading'; // what the stage last showed: 'ready' means the 3D picture was on screen
+  const setView = view => { viewState = view; const stage = stageNode(); if (stage) stage.dataset.view = view; };
   const setLive = text => { const node = document.getElementById('vinylLiveState'); if (node && node.textContent !== text) node.textContent = text; }; // read out by screen readers
 
   // The record turns only while the track that is open in the viewer is really playing (not while it is buffering or paused).
@@ -115,6 +120,15 @@
     sleeve.position.set(-0.55, 0, 0);
     sleeve.castShadow = true;
     pivot.add(sleeve);
+    // The cover that is leaving lies on the sleeve's face, a hair in front of it, and fades out while the new cover shows through.
+    // Both are drawn by the same camera in the same place, so a hand-off from one song to the next can never shift or double up.
+    const ghost = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.55, 2.55),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    ghost.position.set(sleeve.position.x, 0, 0.0265);
+    ghost.visible = false;
+    pivot.add(ghost);
 
     // Record: a separate object behind the sleeve, slid out to the right. Its front face is 0.035 behind the sleeve's back face,
     // so they never touch. The group's z axis is the record's own axis, so rotation.z spins it around its centre.
@@ -147,7 +161,7 @@
     // itself is what gets centred sideways, so the shadow is kept as a separate set.
     const shadowPoints = points.map(p => new THREE.Vector3(p.x + 0.37, p.y - 0.62, -0.5));
     const bounds = new THREE.Box3().setFromPoints(points.concat(shadowPoints));
-    return { scene, camera, record, front, points, shadowPoints, centre: bounds.getCenter(new THREE.Vector3()) };
+    return { scene, camera, record, front, ghost, points, shadowPoints, centre: bounds.getCenter(new THREE.Vector3()) };
   }
 
   // Some drivers ignore the antialias request; then the canvas is drawn at a higher pixel ratio instead, so edges are still smooth.
@@ -186,6 +200,8 @@
 
   function teardown() {
     stopLoop();
+    finishFade();
+    clearTimeout(slowTimer);
     if (observer) { observer.disconnect(); observer = null; }
     artSeq++; // an artwork still downloading is dropped when it arrives
     if (!gl) return;
@@ -276,24 +292,67 @@
     return texture;
   }
 
+  // Ends a cover hand-off at once (or when it has run its course) and frees the cover that was leaving.
+  function finishFade() {
+    if (fadeFrame) cancelAnimationFrame(fadeFrame);
+    fadeFrame = 0;
+    if (!gl || !gl.fade) return;
+    const { texture } = gl.fade;
+    gl.fade = null;
+    gl.ghost.visible = false;
+    gl.ghost.material.opacity = 0;
+    gl.ghost.material.map = null;
+    if (texture) texture.dispose();
+    render();
+  }
+
+  function startFade() {
+    const began = performance.now();
+    const step = now => {
+      fadeFrame = 0;
+      if (!gl || !gl.fade) return;
+      const k = Math.min(1, Math.max(0, (now - began) / FADE_MS));
+      gl.ghost.material.opacity = 1 - k * k * (3 - 2 * k); // smoothstep: it eases in and settles
+      render();
+      if (k >= 1) finishFade(); else fadeFrame = requestAnimationFrame(step);
+    };
+    fadeFrame = requestAnimationFrame(step);
+  }
+
   function applyArtwork(texture) {
     const previous = gl.art.texture;
+    // A cover is only dissolved while the 3D picture is on show; the first cover, or one that arrives behind the flat picture, just appears.
+    const stage = stageNode();
+    const dissolve = !gl.lost && !reducedMotion.matches && previous !== texture && Boolean(stage) && stage.dataset.view === 'ready';
+    finishFade(); // a hand-off still running is settled first, so quick skipping never stacks them
+    const leaving = { map: previous, colour: gl.front.color.getHex() };
     gl.art.texture = texture;
     gl.front.map = texture;
     gl.front.color.set(texture ? 0xffffff : 0xb9b3a7);
     gl.front.needsUpdate = true;
-    if (previous) previous.dispose();
+    if (dissolve) {
+      gl.ghost.material.map = leaving.map;
+      gl.ghost.material.color.setHex(leaving.map ? 0xffffff : leaving.colour);
+      gl.ghost.material.opacity = 1;
+      gl.ghost.material.needsUpdate = true;
+      gl.ghost.visible = true;
+      gl.fade = { texture: leaving.map };
+      render();
+      startFade();
+    } else if (previous) previous.dispose();
   }
 
   function artworkSettled() {
     if (!gl) return;
+    clearTimeout(slowTimer);
     render();
     if (!gl.lost) setView('ready');
     sync();
   }
 
-  function loadArtwork(url) {
+  function loadArtwork(url, carried) {
     if (!gl) return;
+    clearTimeout(slowTimer);
     const art = gl.art;
     if (url === art.url && art.state !== 'none') { // same cover as before: nothing to download
       if (art.state !== 'loading') artworkSettled();
@@ -308,7 +367,14 @@
       return;
     }
     art.state = 'loading';
-    setView('loading'); // the flat picture shows the right cover until the 3D sleeve has it
+    if (carried) {
+      // Another song was chosen while the 3D picture was on show: it stays on screen (the record keeps turning) and the new cover
+      // dissolves in on the sleeve once it has arrived. Only a cover that is very late falls back to the flat picture.
+      setView('ready');
+      slowTimer = setTimeout(() => { if (mine === artSeq && gl && art.state === 'loading') setView('loading'); }, SLOW_ART_MS);
+    } else {
+      setView('loading'); // the flat picture shows the right cover until the 3D sleeve has it
+    }
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
@@ -404,6 +470,7 @@
       canvas.replaceWith(gl.canvas);
       canvas = gl.canvas;
     }
+    const carried = Boolean(gl) && !gl.lost && viewState === 'ready'; // the 3D picture was on screen for the song before this one
     if (!gl) {
       gl = createGL(canvas);
       if (!gl) { setView('static'); sync(); return; }
@@ -413,7 +480,7 @@
     observer.disconnect();
     observer.observe(stage);
     fit();
-    loadArtwork(art);
+    loadArtwork(art, carried);
     sync();
   }
 
@@ -431,6 +498,7 @@
     openSeq++;
     active = false;
     notice = '';
+    viewState = 'loading';
     teardown();
   }
 
