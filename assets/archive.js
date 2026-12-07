@@ -537,6 +537,7 @@ function animateTrackSwitch(oldSheet,direction){
 }
 function openEntryViewer(entry){
  const dialog=$('entryViewer');
+ $('viewerContent').querySelectorAll('.track-transition-old').forEach(node=>node.remove());
  const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
  const oldSheet=switchingTrack?dialog.querySelector('#viewerContent .sheet')?.cloneNode(true):null;
 
