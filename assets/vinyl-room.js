@@ -81,7 +81,7 @@
 
     scene.add(new THREE.HemisphereLight(0xf3efe8, 0x1a1814, 1.7));
     const key = new THREE.DirectionalLight(0xffffff, 2.0);
-    key.position.set(-3.5, 4.2, 6);
+    key.position.set(-1.4, 4.4, 6); // high and nearly in front, so the shadow falls below the pair instead of off to one side
     key.castShadow = true;
     Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 24 });
     key.shadow.mapSize.set(512, 512);
@@ -100,9 +100,9 @@
     wall.receiveShadow = true;
     scene.add(wall);
 
-    // Both objects hang from one pivot that is turned slightly, so the thickness of each shows.
+    // Both objects hang from one pivot that is not turned at all: the sleeve faces the camera head-on, so its edges are exactly
+    // horizontal and vertical, and the record sits on the sleeve's own centre line.
     const pivot = new THREE.Group();
-    pivot.rotation.set(-0.03, 0.17, 0);
     scene.add(pivot);
 
     // Sleeve: a thin box whose front face (+z) carries the cover.
@@ -141,10 +141,17 @@
       const a = (i / 48) * Math.PI * 2;
       points.push(new THREE.Vector3(Math.cos(a) * 1.18, Math.sin(a) * 1.18, z).add(record.position).applyMatrix4(pivot.matrixWorld));
     }
-    // The drop shadow falls down and to the right on the wall; keep it inside the picture too.
-    for (const p of points.slice()) points.push(new THREE.Vector3(p.x + 0.42, p.y - 0.68, -0.5));
-    const bounds = new THREE.Box3().setFromPoints(points);
-    return { scene, camera, record, front, points, centre: bounds.getCenter(new THREE.Vector3()) };
+    // The drop shadow falls mostly below the pair on the wall (with its soft edge); it must stay inside the picture, but the pair
+    // itself is what gets centred sideways, so the shadow is kept as a separate set.
+    const shadowPoints = points.map(p => new THREE.Vector3(p.x + 0.37, p.y - 0.62, -0.5));
+    const bounds = new THREE.Box3().setFromPoints(points.concat(shadowPoints));
+    return { scene, camera, record, front, points, shadowPoints, centre: bounds.getCenter(new THREE.Vector3()) };
+  }
+
+  // Some drivers ignore the antialias request; then the canvas is drawn at a higher pixel ratio instead, so edges are still smooth.
+  function hasMultisampling(renderer) {
+    const attributes = renderer.getContext().getContextAttributes && renderer.getContext().getContextAttributes();
+    return !attributes || attributes.antialias !== false;
   }
 
   function createGL(canvas) {
@@ -153,7 +160,7 @@
       renderer = new THREE.WebGLRenderer({
         canvas,
         alpha: true,
-        antialias: window.devicePixelRatio < 2,
+        antialias: true, // always: on a 3x phone the rim of the record and the sleeve edges were stair-stepped without it
         powerPreference: 'low-power',
         stencil: false
       });
@@ -164,7 +171,7 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     const state = Object.assign(
-      { renderer, canvas, lost: false, w: 0, h: 0, dpr: 0, art: { url: null, state: 'none', texture: null } },
+      { renderer, canvas, lost: false, w: 0, h: 0, dpr: 0, aa: hasMultisampling(renderer), art: { url: null, state: 'none', texture: null } },
       buildScene(renderer)
     );
     canvas.addEventListener('webglcontextlost', onContextLost);
@@ -196,8 +203,9 @@
   /* ---------- size and camera ---------- */
 
   function placeCamera() {
-    const { camera, centre, points } = gl;
-    // Look straight down -z, then move back until the pair just fits (with FIT_SPACE to spare) and slide sideways until it is centred.
+    const { camera, centre, points, shadowPoints } = gl;
+    // Look straight down -z, then move back until the pair and its shadow fit (with FIT_SPACE to spare). Sideways the pair itself is
+    // centred, so the sleeve and the record have equal margins left and right; up and down the pair and its shadow are centred together.
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const probe = new THREE.Vector3();
     let x = centre.x, y = centre.y, distance = 6;
@@ -206,15 +214,22 @@
       camera.position.set(x, y, centre.z + distance);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld(true);
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, allMinX = Infinity, allMaxX = -Infinity;
       for (const p of points) {
         probe.copy(p).project(camera);
         minX = Math.min(minX, probe.x); maxX = Math.max(maxX, probe.x);
         minY = Math.min(minY, probe.y); maxY = Math.max(maxY, probe.y);
       }
-      x += ((minX + maxX) / 2) * distance * t * camera.aspect;
+      allMinX = minX; allMaxX = maxX;
+      for (const p of shadowPoints) {
+        probe.copy(p).project(camera);
+        allMinX = Math.min(allMinX, probe.x); allMaxX = Math.max(allMaxX, probe.x);
+        minY = Math.min(minY, probe.y); maxY = Math.max(maxY, probe.y);
+      }
+      const middleX = (minX + maxX) / 2;
+      x += middleX * distance * t * camera.aspect;
       y += ((minY + maxY) / 2) * distance * t;
-      distance *= Math.max((maxX - minX) / 2, (maxY - minY) / 2) * FIT_SPACE;
+      distance *= Math.max(allMaxX - middleX, middleX - allMinX, (maxY - minY) / 2) * FIT_SPACE;
     }
     camera.position.set(x, y, centre.z + distance);
     camera.updateProjectionMatrix();
@@ -230,7 +245,7 @@
     const stage = gl.canvas.parentElement;
     if (!stage || !stage.clientWidth || !stage.clientHeight) return;
     const w = stage.clientWidth, h = stage.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+    const dpr = Math.min(window.devicePixelRatio || 1, gl.aa ? 2 : 3);
     if (w !== gl.w || h !== gl.h || dpr !== gl.dpr) {
       gl.w = w; gl.h = h; gl.dpr = dpr;
       gl.renderer.setPixelRatio(dpr);

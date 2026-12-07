@@ -184,7 +184,7 @@ test('the dialog fits phone, landscape and desktop screens, with the close butto
         dialog: { l: d.left, t: d.top, r: d.right, b: d.bottom, h: d.height }, vw: innerWidth, vh: innerHeight, close, stray,
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         closeHit: [hit(cx - 20, cy - 20), hit(cx + 20, cy + 20), hit(cx - 20, cy + 20), hit(cx + 20, cy - 20)],
-        controls: ['viewerRepeat', 'viewerPrev', 'viewerPlay', 'viewerNext'].map(id => box(id)),
+        controls: ['viewerPrev', 'viewerPlay', 'viewerNext'].map(id => box(id)),
         stage: box('vinylStage')
       };
     });
@@ -425,7 +425,7 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
       const edges = el => ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(css(el, 'border' + side + 'Width')) || 0);
       const boxes = ['.viewer-head', '#viewerContent', '.plate', '.heading', '.ruler', '.controls', '.catalogue', '.vinyl-queue-head', '.vinyl-queue-item', '.viewer-progress'].map(sel => [sel, edges(dialog.querySelector(sel))]);
       const rect = el => el.getBoundingClientRect();
-      const keys = ['viewerPlay', 'viewerRepeat', 'viewerPrev', 'viewerNext'].map(id => {
+      const keys = ['viewerPlay', 'viewerPrev', 'viewerNext'].map(id => {
         const button = document.getElementById(id), cap = button.querySelector('.cap'), legend = button.querySelector('.legend');
         return { id, capText: cap.textContent.trim(), capBottom: rect(cap).bottom, legendTop: rect(legend).top, left: rect(button).left, right: rect(button).right, w: rect(button).width, h: rect(button).height };
       });
@@ -446,24 +446,23 @@ test('the look follows the paper-and-keys reference: warm paper, no boxes or rul
       assert.ok(key.legendTop >= key.capBottom, label + ': ' + key.id + ' legend sits below its key');
       assert.ok(key.w >= 44 && key.h >= 44, label + ': ' + key.id + ' touch target at least 44px, got ' + key.w + 'x' + key.h);
     }
-    const [play, repeat, prev, next] = m.keys;
-    assert.ok(play.right <= repeat.left + 1 && repeat.right < prev.left && prev.right <= next.left + 1, label + ': play and repeat on the left, previous and next on the right');
+    const [play, prev, next] = m.keys;
+    assert.ok(play.right < prev.left && prev.right <= next.left + 1, label + ': play on the left, previous and next on the right');
     assert.deepStrictEqual(errors, [], label);
     await context.close();
   }
 });
 
-test('keys latch while playing and repeating, the legend says what a press will do, and the ruler seeks', { skip }, async () => {
+test('the play key latches while playing, the legend says what a press will do, and the ruler seeks', { skip }, async () => {
   const { page, context, errors } = await boot();
   await openMusic(page); await waitReady(page);
   const state = () => page.evaluate(() => {
     const cap = id => getComputedStyle(document.querySelector('#' + id + ' .cap')).boxShadow;
     const visible = sel => [...document.querySelectorAll(sel)].some(el => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
-    return { play: cap('viewerPlay'), repeat: cap('viewerRepeat'), prev: cap('viewerPrev'), playLegend: visible('#viewerPlay .lbl-play') ? 'Play' : visible('#viewerPlay .lbl-pause') ? 'Pause' : '', repeatOn: document.getElementById('viewerRepeat').getAttribute('aria-pressed') };
+    return { play: cap('viewerPlay'), prev: cap('viewerPrev'), playLegend: visible('#viewerPlay .lbl-play') ? 'Play' : visible('#viewerPlay .lbl-pause') ? 'Pause' : '' };
   });
   const before = await state();
   assert.strictEqual(before.playLegend, 'Play');
-  assert.strictEqual(before.repeatOn, 'false');
   await page.evaluate(() => document.getElementById('viewerPlay').click());
   await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
   await sleep(150);
@@ -471,13 +470,6 @@ test('keys latch while playing and repeating, the legend says what a press will 
   assert.strictEqual(playing.playLegend, 'Pause', 'the legend changes to what the next press does');
   assert.notStrictEqual(playing.play, before.play, 'the play key sits down while the track plays');
   assert.strictEqual(playing.prev, before.prev, 'a key that is not latched stays raised');
-  await page.evaluate(() => document.getElementById('viewerRepeat').click()); await sleep(150);
-  const looping = await state();
-  assert.strictEqual(looping.repeatOn, 'true');
-  assert.notStrictEqual(looping.repeat, before.repeat, 'the repeat key latches down');
-  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').loop), true);
-  await page.evaluate(() => document.getElementById('viewerRepeat').click()); await sleep(100);
-  assert.strictEqual(await page.evaluate(() => document.getElementById('persistentAudio').loop), false, 'a second press releases repeat');
   // Seeking: moving the ruler to the middle moves the audio there (the test tone is 60 seconds long).
   await page.evaluate(() => { const slider = document.getElementById('viewerProgress'); slider.value = '500'; slider.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(200);
@@ -491,7 +483,7 @@ test('keys latch while playing and repeating, the legend says what a press will 
   await context.close();
 });
 
-test('a long track list: every row is the same height, the open track is the bold one and is centred in the scroller', { skip }, async () => {
+test('a long track list: every row is the same height, the open track is only a touch heavier and smaller, and is centred in the scroller', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 1280, height: 800 }, extraTracks: 150 });
   await openMusic(page); await waitReady(page);
   await page.evaluate(() => document.querySelector('[data-queue-entry="x70"]').click());
@@ -501,11 +493,11 @@ test('a long track list: every row is the same height, the open track is the bol
     const list = document.getElementById('vinylTracklist'), rows = [...list.children], now = list.querySelector('[aria-current="true"]');
     const heights = new Set(rows.map(row => Math.round(row.getBoundingClientRect().height)));
     const lr = list.getBoundingClientRect(), nr = now.getBoundingClientRect();
-    const weight = el => getComputedStyle(el.querySelector('strong')).fontWeight;
+    const weight = el => getComputedStyle(el.querySelector('strong')).fontWeight, size = el => parseFloat(getComputedStyle(el.querySelector('strong')).fontSize);
     const other = rows.find(row => row !== now && row.querySelector('small'));
     return {
       count: rows.length, heights: [...heights], scrollable: list.scrollHeight > list.clientHeight, off: (nr.top + nr.height / 2) - (lr.top + lr.height / 2),
-      nowId: now.dataset.queueEntry, nowWeight: weight(now), otherWeight: weight(other), listTop: list.scrollTop, count2: document.getElementById('vinylQueueCount').textContent,
+      nowId: now.dataset.queueEntry, nowWeight: weight(now), otherWeight: weight(other), nowSize: size(now), otherSize: size(other), listTop: list.scrollTop, count2: document.getElementById('vinylQueueCount').textContent,
       marker: getComputedStyle(now.querySelector('.vinyl-queue-index')).fontWeight, outline: getComputedStyle(now).backgroundColor
     };
   });
@@ -514,7 +506,8 @@ test('a long track list: every row is the same height, the open track is the bol
   assert.deepStrictEqual(m.heights, [60], 'every row, drawn or not yet drawn, is 60px');
   assert.ok(m.scrollable);
   assert.ok(Math.abs(m.off) < 30, 'the open track sits in the middle of the list, off by ' + m.off);
-  assert.ok(Number(m.nowWeight) >= 700 && Number(m.otherWeight) <= 500, 'the open track is bold and the others are not, got ' + m.nowWeight + '/' + m.otherWeight);
+  assert.ok(Number(m.nowWeight) === 600 && Number(m.otherWeight) <= 500, 'the open track is only semi-bold, got ' + m.nowWeight + '/' + m.otherWeight);
+  assert.ok(m.nowSize < m.otherSize, 'and a little smaller than the rest, got ' + m.nowSize + ' vs ' + m.otherSize);
   assert.strictEqual(m.outline, 'rgba(0, 0, 0, 0)', 'the open track is not marked with a filled card');
   assert.deepStrictEqual(errors, []);
   await context.close();
@@ -528,9 +521,123 @@ test('tracks without a cover or artist, and very long names, still lay out clean
     document.querySelector('.viewer-music-artist').textContent = 'An equally long artist name '.repeat(8);
   });
   await sleep(100);
-  const m = await page.evaluate(() => { const c = document.getElementById('viewerContent'); const q = [...document.querySelectorAll('.vinyl-queue-item')]; return { over: c.scrollWidth - c.clientWidth, keys: ['viewerPlay', 'viewerRepeat', 'viewerPrev', 'viewerNext'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), q: q.length }; });
+  const m = await page.evaluate(() => { const c = document.getElementById('viewerContent'); const q = [...document.querySelectorAll('.vinyl-queue-item')]; return { over: c.scrollWidth - c.clientWidth, keys: ['viewerPlay', 'viewerPrev', 'viewerNext'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), q: q.length }; });
   assert.strictEqual(m.over, 0, 'no sideways scroll with long text');
-  assert.ok(m.keys, 'all four keys stay on screen at 360px');
+  assert.ok(m.keys, 'all three keys stay on screen at 360px');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('no number beside the title, no repeat key, plain track numbers, and the title and the list share one left edge', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport, extraTracks: 12 });
+    await openMusic(page); await waitReady(page);
+    const m = await page.evaluate(() => {
+      const left = el => el.getBoundingClientRect().left;
+      const title = document.querySelector('.viewer-title'), rows = [...document.querySelectorAll('.vinyl-queue-item')];
+      return {
+        numberBesideTitle: !!document.getElementById('vinylNumber') || !!document.querySelector('.heading-no'),
+        repeat: !!document.getElementById('viewerRepeat') || !!document.querySelector('.viewer-repeat'),
+        loop: document.getElementById('persistentAudio').loop,
+        numbers: rows.map(row => row.querySelector('.vinyl-queue-index').textContent),
+        titleLeft: left(title), listTitleLefts: rows.map(row => left(row.querySelector('strong'))), numberLeft: left(rows[0].querySelector('.vinyl-queue-index')),
+        padTitle: parseFloat(getComputedStyle(document.querySelector('.heading')).paddingLeft), gutter: parseFloat(getComputedStyle(document.getElementById('entryViewer')).getPropertyValue('--gutter')) || 0,
+        headingText: document.querySelector('.heading').textContent.trim()
+      };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.strictEqual(m.numberBesideTitle, false, label + ': no number next to the title');
+    assert.ok(!/^\d+\s/.test(m.headingText), label + ': the heading does not start with a number, got ' + m.headingText);
+    assert.strictEqual(m.repeat, false, label + ': no repeat key');
+    assert.strictEqual(m.loop, false, label + ': nothing can leave the track looping');
+    assert.ok(m.numbers.length >= 14 && m.numbers.every((n, i) => n === String(i + 1)), label + ': plain numbers 1, 2, 3 ... got ' + m.numbers.slice(0, 11).join(','));
+    for (const x of m.listTitleLefts) assert.ok(Math.abs(x - m.titleLeft) < 1.5 || viewport.width >= 900, label + ': list titles line up with the title, ' + x + ' vs ' + m.titleLeft);
+    assert.ok(m.numberLeft < m.listTitleLefts[0], label + ': the numbers sit to the left of the titles');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+// Reads the stage picture and measures the sleeve (solid red cover), the record (dark, to the right of the sleeve) and the rim.
+async function measure(page) {
+  const png = await stageShot(page);
+  return page.evaluate(async text => {
+    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const at = (x, y) => { const i = (y * width + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+    const isRed = ([r, g, b]) => r > 150 && g < 110 && b < 110;
+    const bg = at(2, 2), away = p => Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]);
+    let sx0 = 1e9, sx1 = -1, sy0 = 1e9, sy1 = -1;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (isRed(at(x, y))) { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
+    // straightness: every row (and column) of the sleeve starts and ends at the same place
+    const rowsLeft = [], rowsRight = [], colsTop = [], colsBottom = [];
+    const margin = Math.round((sy1 - sy0) * 0.1);
+    for (let y = sy0 + margin; y <= sy1 - margin; y++) { let l = -1, r = -1; for (let x = sx0 - 3; x <= sx1 + 3; x++) if (isRed(at(x, y))) { if (l < 0) l = x; r = x; } rowsLeft.push(l); rowsRight.push(r); }
+    for (let x = sx0 + margin; x <= sx1 - margin; x++) { let t = -1, b = -1; for (let y = sy0 - 3; y <= sy1 + 3; y++) if (isRed(at(x, y))) { if (t < 0) t = y; b = y; } colsTop.push(t); colsBottom.push(b); }
+    const spread = list => Math.max(...list) - Math.min(...list);
+    // the record: much darker than the paper (the shadow is lighter than this) and not red, right of the sleeve
+    let rx0 = 1e9, rx1 = -1, ry0 = 1e9, ry1 = -1;
+    for (let y = 0; y < height; y++) for (let x = sx1 + 2; x < width; x++) { const p = at(x, y); if (!isRed(p) && away(p) > 260) { rx0 = Math.min(rx0, x); rx1 = Math.max(rx1, x); ry0 = Math.min(ry0, y); ry1 = Math.max(ry1, y); } }
+    // smooth rim: pixels that are only part dark (edge coverage), with paper on one side and record on the other
+    let partial = 0, boundary = 0;
+    for (let y = ry0 + 1; y < ry1; y++) for (let x = sx1 + 4; x < width - 1; x++) {
+      const near = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].map(away), me = away(at(x, y));
+      const touchesPaper = near.some(v => v < 30), touchesRecord = near.some(v => v > 420);
+      if (touchesPaper && touchesRecord) { boundary++; if (me > 60 && me < 400) partial++; }
+    }
+    const gl = document.getElementById('vinylCanvas').getContext('webgl2') || document.getElementById('vinylCanvas').getContext('webgl');
+    return {
+      width, height, sleeve: [sx0, sy0, sx1, sy1], record: [rx0, ry0, rx1, ry1],
+      sleeveSpread: { left: spread(rowsLeft), right: spread(rowsRight), top: spread(colsTop), bottom: spread(colsBottom) },
+      sleeveW: sx1 - sx0 + 1, sleeveH: sy1 - sy0 + 1, sleeveMidY: (sy0 + sy1) / 2, recordMidY: (ry0 + ry1) / 2,
+      marginLeft: sx0, marginRight: width - 1 - rx1, partial, boundary, antialias: gl && gl.getContextAttributes().antialias
+    };
+  }, png.toString('base64'));
+}
+
+test('the sleeve is perfectly straight, the record is centred on it, the rim is smooth and the shadow is soft', { skip }, async () => {
+  for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page, 'm0'); await waitReady(page); await sleep(300);
+    const m = await measure(page);
+    const label = viewport.width + 'x' + viewport.height + ' ' + JSON.stringify({ sleeve: m.sleeve, record: m.record });
+    assert.ok(m.sleeveW > 80 && m.sleeveH > 80, label + ': a sleeve is drawn');
+    assert.ok(m.sleeveSpread.left <= 1 && m.sleeveSpread.right <= 1 && m.sleeveSpread.top <= 1 && m.sleeveSpread.bottom <= 1, label + ': the four edges are exactly vertical and horizontal ' + JSON.stringify(m.sleeveSpread));
+    assert.ok(Math.abs(m.sleeveW - m.sleeveH) <= 2, label + ': the sleeve is square, not skewed (' + m.sleeveW + 'x' + m.sleeveH + ')');
+    assert.ok(Math.abs(m.recordMidY - m.sleeveMidY) <= 1.5, label + ': the record is centred vertically on the sleeve, ' + m.recordMidY + ' vs ' + m.sleeveMidY);
+    assert.ok(m.record[2] - m.sleeve[2] > m.sleeveW * 0.25, label + ': the record peeks out to the right of the sleeve');
+    assert.ok(Math.abs(m.marginLeft - m.marginRight) <= 3, label + ': equal space left of the sleeve and right of the record, ' + m.marginLeft + ' vs ' + m.marginRight);
+    assert.strictEqual(m.antialias, true, label + ': multisampling is on');
+    assert.ok(m.partial >= 20 && m.partial / m.boundary > 0.25, label + ': the rim is anti-aliased (a hard-edged render scores 0), ' + m.partial + ' of ' + m.boundary + ' edge pixels are partly covered');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
+test('the shadow is soft and lies under both the sleeve and the record', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await openMusic(page, 'm0'); await waitReady(page); await sleep(300);
+  const m = await measure(page);
+  const png = await stageShot(page);
+  const result = await page.evaluate(async ([text, sleeve, record]) => {
+    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+    const { data, width } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const lum = (x, y) => { const i = (y * width + x) * 4; return (data[i] + data[i + 1] + data[i + 2]) / 3; };
+    const paper = lum(2, 2), sx = Math.round((sleeve[0] + sleeve[2]) / 2), rx = Math.round(record[0] + (record[2] - record[0]) * 0.55);
+    const below = (x, from) => { const out = []; for (let d = 2; d < 70; d += 2) out.push(paper - lum(x, from + d)); return out; };
+    return { paper, underSleeve: below(sx, sleeve[3]), underRecord: below(rx, Math.round(record[3])) };
+  }, [png.toString('base64'), m.sleeve, m.record]);
+  const darkest = list => Math.max(...list), darkestAt = list => list.indexOf(darkest(list));
+  assert.ok(darkest(result.underSleeve) > 6, 'a shadow lies under the sleeve, darkest step ' + darkest(result.underSleeve));
+  assert.ok(darkest(result.underRecord) > 3, 'a shadow also lies under the record, darkest step ' + darkest(result.underRecord));
+  assert.ok(darkest(result.underSleeve) < 110, 'and it is soft, not a black band');
+  const fade = result.underSleeve, jump = Math.max(...fade.slice(1).map((v, i) => Math.abs(v - fade[i])));
+  assert.ok(jump < 30, 'the shadow fades gradually, biggest jump between steps ' + jump);
+  assert.ok(darkestAt(result.underSleeve) < 12, 'the shadow is strongest close to the sleeve');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });

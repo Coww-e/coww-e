@@ -3,7 +3,8 @@
    legend printed underneath. No rules or boxes: spacing and weight do the separating. No extra downloads: the site's Jaye Sans only.
    This file is the only place that styles the music dialog (#entryViewer.music-view). */
 #entryViewer.music-view{--bg:#f0ede8;--cap:#f4f1ec;--ink:#33322e;--soft:#666561;--edge:#6e6a63;--socket:#e4e0d9;
- --head:56px;--pad:clamp(20px,6vw,28px);--gutter:2.75rem;--cat:var(--pad);
+ --head:56px;--pad:clamp(20px,6vw,28px);--gutter:2.75rem;--shift:10px;--cat:var(--pad);
+ --title-x:calc(var(--cat) + var(--gutter) - var(--shift));--row-pad:max(0px,calc(var(--cat) - var(--shift)));
  --sans:"Jaye Sans",Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
  width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:none;font-family:var(--sans)}
 #entryViewer.music-view[open]{display:flex;flex-direction:column}
@@ -31,8 +32,7 @@
 .vinyl-stage-fallback img,.vinyl-stage-noart{position:relative;z-index:2;width:min(46%,58vh);aspect-ratio:1;margin-right:16%;object-fit:cover;background:#b9b3a7;box-shadow:0 14px 22px -10px rgba(70,60,40,.45)}
 .vinyl-stage-fallback::after{content:"";position:absolute;z-index:1;width:min(44%,54vh);aspect-ratio:1;left:calc(50% - 6%);border-radius:50%;background:radial-gradient(circle,#e6e0d4 0 17%,#0d0d0c 18%)}
 
-.heading{display:grid;grid-template-columns:var(--gutter) minmax(0,1fr);align-items:baseline;padding:10px var(--pad) 0 var(--pad)}
-.heading-no{font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--soft)}
+.heading{padding:10px var(--pad) 0 calc(var(--pad) + var(--gutter) - var(--shift))}
 #entryViewer.music-view .viewer-title{margin:0;color:var(--ink);font:700 clamp(25px,6.6vw,32px)/1.12 var(--sans);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
 #entryViewer.music-view .viewer-music-artist{margin:6px 0 0;color:var(--soft);font:400 17px/1.3 var(--sans);letter-spacing:-.01em;overflow-wrap:anywhere}
 
@@ -49,7 +49,7 @@
 #entryViewer.music-view .viewer-progress:disabled{cursor:default;opacity:.5}
 #entryViewer.music-view .viewer-progress:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 
-/* Keys: blank raised caps with the legend printed under each one. Play and repeat sit left, previous and next right. */
+/* Keys: blank raised caps with the legend printed under each one. Play sits left, previous and next right. */
 .controls{display:flex;justify-content:space-between;gap:12px;padding:12px calc(var(--pad) - 6px) 22px}
 .keys{display:flex;gap:2px}
 .controls button{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:calc(var(--cap-w) + 12px);margin:0;padding:8px 6px 4px;border:0;border-radius:14px;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -57,8 +57,7 @@
 .cap{display:block;width:var(--cap-w);height:26px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:linear-gradient(var(--cap),#efebe5);box-shadow:inset 0 2px 2px rgba(255,255,255,.9),inset 0 -3px 4px rgba(120,110,95,.1),0 0 0 3px var(--socket),0 8px 11px -5px rgba(80,70,50,.42);transition:box-shadow .08s,transform .08s,background-color .08s}
 .legend{display:grid;place-items:center;height:18px;font:500 12px/18px var(--sans);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
 .legend svg{width:18px;height:18px;fill:currentColor;stroke:none}
-.viewer-repeat .legend svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* Down: pressed now, or latched (playing, repeat on). */
+/* Down: pressed now, or latched while playing. */
 .controls button:active .cap,.controls button[aria-pressed=true] .cap{background:linear-gradient(#e6e2da,#efebe5);box-shadow:inset 0 3px 5px rgba(80,70,50,.34),0 0 0 3px var(--socket);transform:translateY(1px)}
 .controls .viewer-play .lbl-pause,.controls .viewer-play[data-state=playing] .lbl-play{display:none}
 .controls .viewer-play[data-state=playing] .lbl-pause{display:inline}
@@ -68,23 +67,23 @@
 
 /* Catalogue: the credits and the tracks share the title's left edge, and the numbers hang in the gutter. */
 .catalogue{flex:1 1 auto;padding:18px 0 max(28px,env(safe-area-inset-bottom))}
-.meta{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px 0;margin:0;padding:0 var(--pad) 22px calc(var(--cat) + var(--gutter));font:400 14px/1.4 var(--sans)}
+.meta{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px 0;margin:0;padding:0 var(--pad) 22px var(--title-x);font:400 14px/1.4 var(--sans)}
 .meta:empty{display:none}
 .meta dt,.meta dd{margin:0}
 .meta dt{color:var(--soft)}
 .meta dd{overflow-wrap:anywhere}
-.vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;padding:8px var(--pad) 6px calc(var(--cat) + var(--gutter));font:700 17px/1 var(--sans);letter-spacing:-.02em}
+.vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;padding:8px var(--pad) 6px var(--title-x);font:700 17px/1 var(--sans);letter-spacing:-.02em}
 .vinyl-queue-head span+span{color:var(--soft);font-weight:500;font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
-.vinyl-queue-item{display:grid;grid-template-columns:var(--gutter) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--cat);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
+.vinyl-queue-item{display:grid;grid-template-columns:calc(var(--title-x) - var(--row-pad)) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--row-pad);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
 .vinyl-queue-item:active{opacity:.55}
 .vinyl-queue-index{color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums}
 .vinyl-queue-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .vinyl-queue-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 17px/1.25 var(--sans);letter-spacing:-.015em}
 .vinyl-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font:400 14px/1.3 var(--sans)}
 @media(hover:hover){.vinyl-queue-item:hover .vinyl-queue-index{color:var(--ink)}}
-/* The open track is the one set bold and dark; while it plays, its number turns into a play mark. */
-.vinyl-queue-item[aria-current=true] .vinyl-queue-index{color:var(--ink);font-weight:700}
-.vinyl-queue-item[aria-current=true] strong{font-weight:700}
+/* The open track is only a touch heavier and smaller than the rest; while it plays, its number turns into a play mark. */
+.vinyl-queue-item[aria-current=true] .vinyl-queue-index{color:var(--ink);font-weight:600}
+.vinyl-queue-item[aria-current=true] strong{font-size:16px;font-weight:600}
 #entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-index{font-size:0}
 #entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-index::before{content:"";display:block;width:9px;height:11px;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
 .vinyl-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
