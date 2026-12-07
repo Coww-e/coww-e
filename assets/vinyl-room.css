@@ -143,3 +143,9 @@
 }
 .vinyl-queue-item{position:relative}
 @keyframes queue-current-in{from{transform:scaleY(.15);opacity:0}to{transform:scaleY(1);opacity:1}}
+
+
+/* Crossfaded directional track hand-off; the outgoing sheet remains visible while the new one settles. */
+#entryViewer.music-view #viewerContent{position:relative;isolation:isolate}
+#entryViewer.music-view .track-transition-old{position:absolute;left:0;right:0;z-index:4;pointer-events:none;overflow:hidden;background:var(--bg);will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){#entryViewer.music-view .track-transition-old{display:none}}
