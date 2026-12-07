@@ -50,7 +50,7 @@
 #entryViewer.music-view .viewer-progress:disabled{cursor:default;opacity:.5}
 #entryViewer.music-view .viewer-progress:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 
-.controls{order:3;display:flex;align-items:center;justify-content:center;gap:clamp(24px,9vw,52px);padding:8px var(--pad) 0}
+.controls{order:3;display:grid;grid-template-columns:44px 76px 44px;align-items:center;justify-content:center;column-gap:clamp(32px,11vw,68px);padding:8px var(--pad) 0}
 .controls .keys{display:contents}
 .controls .viewer-prev{order:1}
 .controls .viewer-play{order:2}
@@ -68,7 +68,7 @@
 .controls button:focus-visible,#entryViewer.music-view .vinyl-queue-item:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){.controls button:not(:disabled):hover .cap{transform:translateY(-1px)}}
 /* Catalogue: the credits and the tracks share the title's left edge, and the numbers hang in the gutter. */
-.catalogue{flex:1 1 auto;padding:18px 0 max(28px,env(safe-area-inset-bottom))}
+.catalogue{flex:1 1 auto;width:105%;transform:translate(-5%,0);padding:26px 0 max(28px,env(safe-area-inset-bottom))}
 .meta{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px 0;margin:0;padding:0 var(--pad) 22px var(--title-x);font:400 14px/1.4 var(--sans)}
 .meta:empty{display:none}
 .meta dt,.meta dd{margin:0}
@@ -122,6 +122,6 @@
 }
 @media(max-width:360px){
  #entryViewer.music-view{--pad:20px;--gutter:2.4rem}
- .controls{gap:6px}
+ .controls{column-gap:clamp(26px,8vw,38px)}
 }
 @media(prefers-reduced-motion:reduce){.cap{transition:none}}
