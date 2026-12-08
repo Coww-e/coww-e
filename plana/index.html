@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cfcfcf">
+<meta name="robots" content="noindex">
+<title>Plana</title>
+<link rel="icon" type="image/png" href="../assets/icon-192.png">
+<!-- Everything for this page lives in /plana: delete the folder and it is gone. Nothing else on the site references it. -->
+<link rel="preload" href="model/Plana_mobile.glb" as="fetch" crossorigin>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="plana.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="plana-canvas" role="img" aria-label="Plana, an interactive 3D model. Drag to turn, pinch to zoom."></canvas>
+
+<a class="plana-back" href="../" aria-label="Back to the archive">&lsaquo; Archive</a>
+
+<div class="plana-load" id="plana-load" role="status" aria-live="polite">
+  <div class="plana-load-bar"><i id="plana-load-fill"></i></div>
+  <p id="plana-load-text">Loading Plana</p>
+  <button type="button" id="plana-retry" hidden>Try again</button>
+</div>
+
+<div class="plana-dock" id="plana-dock" hidden>
+  <div class="plana-views" role="group" aria-label="Camera view">
+    <button type="button" data-view="full" aria-pressed="true">Full</button>
+    <button type="button" data-view="bust" aria-pressed="false">Bust</button>
+    <button type="button" data-view="face" aria-pressed="false">Face</button>
+  </div>
+  <button type="button" id="plana-open" class="plana-open" aria-expanded="false" aria-controls="plana-sheet">Expressions</button>
+</div>
+
+<section class="plana-sheet" id="plana-sheet" aria-label="Expressions and display" hidden>
+  <div class="plana-sheet-head">
+    <h1>Plana</h1>
+    <button type="button" id="plana-close" aria-label="Close expressions">Done</button>
+  </div>
+  <div class="plana-sheet-body">
+    <div class="plana-chips" id="plana-presets" role="group" aria-label="Expression presets"></div>
+    <div class="plana-toggles" role="group" aria-label="Display">
+      <label><input type="checkbox" id="plana-toon" checked> Toon shading</label>
+      <label><input type="checkbox" id="plana-outline" checked> Outlines</label>
+    </div>
+    <details class="plana-shapes">
+      <summary>All face shapes</summary>
+      <div id="plana-sliders"></div>
+    </details>
+  </div>
+</section>
+
+<div class="plana-debug" id="plana-debug" hidden></div>
+<noscript><p class="plana-nojs">Plana needs JavaScript and WebGL.</p></noscript>
+<script type="module" src="plana.js"></script>
+</body>
+</html>
