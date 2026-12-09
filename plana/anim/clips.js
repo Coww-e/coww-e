@@ -143,14 +143,15 @@ export const DEFS = {
   idle: {
     duration: 4, loop: true,
     sample(p, t, ph, c) {
-      const w = Math.sin(TAU * ph), b = Math.sin(TAU * ph + 0.6), hd = TAU * ph;
+      // with the life layer on (c.params.life) breathing and head wandering come from there, so they do not repeat every 4 s
+      const w = Math.sin(TAU * ph), k = c.params.life ? 0 : 1, b = k * Math.sin(TAU * ph + 0.6), hd = TAU * ph;
       p.root(0.008 * w, -0.012 - 0.0015 * b, 0);
       p.rel('hips', 0, 1.0 * w, 1.6 * w);
       p.rel('spine', 0.6 + 0.4 * b, -0.6 * w, -1.0 * w);
       p.rel('chest', 0.3 + 0.7 * b, 0, -0.4 * w);
       p.rel('upperChest', 0.5 + 0.9 * b, 0.8 * Math.sin(hd + 1), 0);
-      p.rel('neck', 1.0, 2.0 * Math.sin(hd + 1.4), 0.8 * Math.sin(hd + 0.3));
-      p.rel('head', 1.5 + 0.8 * Math.sin(2 * hd + 0.5), 2.5 * Math.sin(hd + 2.0), 1.0 * Math.sin(hd + 0.9));
+      p.rel('neck', 1.0, k * 2.0 * Math.sin(hd + 1.4), k * 0.8 * Math.sin(hd + 0.3));
+      p.rel('head', 1.5 + k * 0.8 * Math.sin(2 * hd + 0.5), k * 2.5 * Math.sin(hd + 2.0), k * 1.0 * Math.sin(hd + 0.9));
       p.rel('shoulderL', 0, 0, -3 + 0.5 * b); p.rel('shoulderR', 0, 0, 3 - 0.5 * b);
       for (const s of ['L', 'R']) {
         const sg = SIDE[s], upper = V(0.17, -0.98, 0.05 + 0.02 * Math.sin(hd + sg));
@@ -187,7 +188,7 @@ function sitPose(p, c, ky, kz, lean, ph, calm = 1) {
   }
 }
 Object.assign(DEFS, {
-  sit: { duration: 5, loop: true, sample: (p, t, ph, c) => sitPose(p, c, 1, 1, 0, ph), meta: { seatHeight: 0.43, note: 'hips are 0.345 m lower and 0.31 m further back than standing: place her root so the hips land on the seat' } },
+  sit: { duration: 5, loop: true, sample: (p, t, ph, c) => sitPose(p, c, 1, 1, 0, ph, c.params.life ? 0 : 1), meta: { seatHeight: 0.43, note: 'hips are 0.345 m lower and 0.31 m further back than standing: place her root so the hips land on the seat' } },
   sit_down: { duration: 1.7, loop: false, sample(p, t, ph, c) {
     const ky = seg(t, 0.2, 1.5), kz = seg(t, 0.1, 1.35);
     sitPose(p, c, ky, kz, 24 * Math.sin(Math.PI * seg(t, 0, 1.5)) * (1 - 0.25 * ky), 0, 0);

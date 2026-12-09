@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Rig, GROUPS } from './rig.js';
 import { DEFS, bakeClip } from './clips.js';
+import { PlanaLife } from './life.js';
 
 const BASE = ['idle', 'walk', 'run', 'sit', 'dance'];
 const LOCOMOTION = new Set(['walk', 'run']);
@@ -11,6 +12,14 @@ const LOCOMOTION = new Set(['walk', 'run']);
 const GESTURE_OVER = { wave: ['idle', 'walk', 'sit'], point: ['idle', 'sit', 'walk'], fistbump: ['idle', 'sit'], lookAround: ['idle', 'sit'] };
 export const GESTURES = Object.keys(GESTURE_OVER);
 const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+// How far a hand or foot may travel during a crossfade (m/s, peak). A fade between two very different poses is stretched until it stays below this.
+const MAX_REACH_SPEED = 1.9, MAX_FADE = 0.75, MAX_FADE_LEGS = 0.45;
+// The bones whose rotation difference moves each part of the body, with the tip they carry
+const CHAINS = {
+  armL: { bones: ['shoulderL', 'armL', 'elbowL'], tip: 'wristL' }, armR: { bones: ['shoulderR', 'armR', 'elbowR'], tip: 'wristR' },
+  lower: { bones: ['thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'], tip: null },   // each leg to its own toe
+  torso: { bones: ['spine', 'chest', 'upperChest'], tip: 'head' }
+};
 
 export class PlanaAnimator {
   // options: { reducedMotion, onEvent(type, detail) }
@@ -20,7 +29,10 @@ export class PlanaAnimator {
     this.rig = new Rig(root);              // must be built while the model is still in its rest (T) pose
     if (this.rig.missing.length) console.warn('Plana rig: unexpected skeleton', this.rig.missing);
     this.mixer = new THREE.AnimationMixer(root);
+    // the life layer (blinking, gaze, breathing, idle events, hair and skirt) sits on top of the clips; options.life === false builds the plain animator
+    this.life = options.life === false ? null : new PlanaLife(this, options);
     this.sets = new Map();                 // baked clips by name (baked on first use, a few milliseconds each)
+    this.lastFade = {};                    // fade length (s) chosen for each channel at the last transition, for tests
     this.channels = Object.fromEntries(GROUPS.map(g => [g, { cur: null, s0: 0, outs: [], fade: 1, fadeLen: 0.3, gesture: null, g: 0, gTarget: 0 }]));
     this.current = null;                   // base clip name now playing (may be a transition such as sit_down)
     this.target = 'idle';                  // where the state machine is heading
@@ -34,6 +46,15 @@ export class PlanaAnimator {
     this.fpsCap = 60;                      // the quality guard in the viewer lowers this on slow devices
     this.frozen = !!options.reducedMotion; // reduced motion: no autonomous idle loop
     this.emit = (type, detail) => { if (options.onEvent) options.onEvent(type, detail); };
+  }
+
+  // while the life layer is on, the idle and sit clips leave breathing and head wandering to it
+  get baseParams() { return this.life && this.life.want ? { life: true } : undefined; }
+  // switch the natural-behaviour layer; a calm idle or sit swaps to the matching clip variant with a slow blend
+  setLife(on) {
+    if (!this.life || this.life.want === !!on) return;
+    this.life.setEnabled(on);
+    if ((this.current === 'idle' || this.current === 'sit') && !this.queue.length && !this.frozen) this._begin(this.current, 0.5);
   }
 
   ensure(name, params) {
@@ -87,7 +108,7 @@ export class PlanaAnimator {
     return !c || c.time >= c.getClip().duration - 1 / 30 - 1e-3;
   }
   _begin(name, fade) {
-    const set = this.ensure(name);
+    const set = this.ensure(name, this.baseParams);
     const def = DEFS[name];
     const phase = this.channels.lower.cur && LOCOMOTION.has(name) && LOCOMOTION.has(this.current) ? this.channels.lower.cur.time / this.channels.lower.cur.getClip().duration : 0;
     for (const g of GROUPS) {
@@ -116,10 +137,38 @@ export class PlanaAnimator {
       }
       action.timeScale = this._scale(name);
       ch.cur = action; ch.s0 = s0; ch.outs = outs;
-      ch.fade = fade > 0 ? 0 : 1; ch.fadeLen = fade || 1;
+      ch.fade = fade > 0 ? 0 : 1;
+      ch.fadeLen = fade > 0 ? Math.max(fade, this._fadeFor(g, clip, phase * clip.duration, fade, !!def.loop)) : 1;
+      this.lastFade[g] = ch.fade < 1 ? ch.fadeLen : 0;
     }
     this.current = name;
     this.stepStart = this.time;
+  }
+  // Fade length that keeps the hands and feet from darting: the farther the new pose is from the one on screen, the longer the blend.
+  // The distance is the sum over the chain of (rotation difference x length to the tip), which is never less than how far the tip really has to travel.
+  _fadeFor(group, clip, time, base, loop) {
+    const chain = CHAINS[group], rig = this.rig;
+    if (!chain || !this.channels[group].cur) return 0;
+    // the new clip keeps moving while it fades in, so look at where it is at the start, halfway and at the end of the normal fade
+    const times = [0, 0.5, 1].map(k => { const t = time + k * base; return loop ? t % clip.duration : Math.min(t, clip.duration); });
+    let worst = 0;
+    const legs = group === 'lower';
+    for (const side of legs ? ['L', 'R'] : [null]) {
+      const bones = legs ? chain.bones.filter(k => k.endsWith(side)) : chain.bones;
+      const tipPos = rig.bones[legs ? 'toe' + side : chain.tip].restPos;
+      for (const at of times) {
+        let sum = 0;
+        for (const key of bones) {
+          const b = rig.bones[key], track = clip.tracks.find(t => t.name === b.node.uuid + '.quaternion');
+          if (!track) continue;
+          const v = track.createInterpolant().evaluate(at), q = b.node.quaternion;
+          const dot = Math.abs(q.x * v[0] + q.y * v[1] + q.z * v[2] + q.w * v[3]);
+          sum += 2 * Math.acos(Math.min(1, dot)) * b.restPos.distanceTo(tipPos);
+        }
+        worst = Math.max(worst, sum);
+      }
+    }
+    return Math.min(legs ? MAX_FADE_LEGS : MAX_FADE, 1.5 * worst / MAX_REACH_SPEED);
   }
   _scale(name) {
     if (!LOCOMOTION.has(name) || !this.speed) return this.timeScale;
@@ -201,7 +250,9 @@ export class PlanaAnimator {
     }
     if (gs && !gestureAlive) { this.gesture = null; this.emit('gesture', { name: gs.name, phase: 'end' }); }
     this.mixer.update(dt);
+    if (this.life) this.life.pose(dt);      // small additive layers on top of the clips (breath, head, eyes)
     this.rig.copyConstraints();            // DEF-Hips ... DEF-Head follow the FK chain, as Blender's constraints did
+    if (this.life) this.life.afterPose(dt); // hair and skirt follow the final pose
   }
   // Pose the character right now without advancing time (used for the first frame and for measuring).
   apply(dt = 0) { this.update(dt); }

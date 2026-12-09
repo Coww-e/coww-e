@@ -63,6 +63,7 @@ let animator = null, animAcc = 0;
 const wake = () => { dirty = true; if (!running && !document.hidden && renderer) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
 function frame(now) {
+  if (document.hidden) { running = false; return; }   // nothing is drawn or simulated while the page is hidden; the visibilitychange handler restarts the loop
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now; // `running` stays true for the whole frame so a change event inside it cannot start a second loop
   let again = pointerDown || (BENCH && ready);
@@ -72,7 +73,11 @@ function frame(now) {
   if (BENCH && ready && !pointerDown) { controls.autoRotate = true; controls.autoRotateSpeed = 3; }
   if (animator && animator.active) {
     again = true; animAcc += dt;
-    if (animAcc >= 1 / animator.renderFps - 0.004) { animator.update(animAcc); animAcc = 0; followHead(); dirty = true; }
+    if (animAcc >= 1 / animator.renderFps - 0.004) {
+      feedLife();
+      animator.update(animAcc); animAcc = 0; followHead(); dirty = true;
+      applyBlink();
+    }
     if (ADAPT && ready) guardQuality(dt);
   }
   if (controls.update(dt)) { again = true; dirty = true; }
@@ -184,7 +189,50 @@ function collectTextureStats(gltf) {
 }
 
 // ---------- expressions: eased toward their targets ----------
-function applyMorph(name, value) { const list = morphs.get(name); if (list) for (const [array, index] of list) array[index] = value; }
+const BLINK_MORPH = 'KK Eyes_default_cl';   // the eyes-closed shape; a blink is mixed in on top of whatever the expression or slider asks for
+const CLOSING = ['KK Eyes_smile_cl', 'KK Eyes_default_cl', 'KK Eyes_squeeze_cl', 'KK Eyes_squeeze_2_cl'];
+let lastBlink = 0;
+function applyMorph(name, value) {
+  if (name === BLINK_MORPH && animator && animator.life) value = Math.max(value, animator.life.blink);
+  const list = morphs.get(name); if (list) for (const [array, index] of list) array[index] = value;
+}
+function applyBlink() {
+  const life = animator && animator.life;
+  if (!life || life.blink === lastBlink) return;
+  lastBlink = life.blink; applyMorph(BLINK_MORPH, current[BLINK_MORPH] || 0);
+}
+// what the life layer needs to know each frame: where the visitor is, and whether the face already has the eyes closed
+function feedLife() {
+  const life = animator.life; if (!life) return;
+  life.setCamera(camera.position);
+  let closed = 0; for (const name of CLOSING) closed = Math.max(closed, current[name] || 0);
+  life.expressionClosure = closed;
+}
+// she looks where the visitor points or taps: a point on the line from the camera through the screen position, most of the way towards her
+// (at her own depth the point would be beside her head and she would look sideways at nothing; this way the turn matches where the pointer is on screen)
+const _gp = new THREE.Vector3(), _gr = new THREE.Vector3();
+function glanceAt(clientX, clientY, seconds) {
+  const life = animator && animator.life;
+  if (!life || !life.want) return;
+  const rect = canvas.getBoundingClientRect();
+  _gr.set(((clientX - rect.left) / rect.width) * 2 - 1, -(((clientY - rect.top) / rect.height) * 2 - 1), 0.5).unproject(camera).sub(camera.position).normalize();
+  const head = animator.rig.bones.head.node.matrixWorld;
+  _gp.setFromMatrixPosition(head);
+  const distance = camera.position.distanceTo(_gp);
+  life.lookAt(_gp.copy(camera.position).addScaledVector(_gr, distance * 0.8), seconds);
+  wake();
+}
+function glanceAtElement(element, seconds = 1.3) {
+  const r = element.getBoundingClientRect();
+  glanceAt(r.left + r.width / 2, r.top + r.height / 2, seconds);
+}
+let lastPointerGlance = 0;
+canvas.addEventListener('pointermove', event => {
+  if (event.pointerType === 'touch' && !pointerDown) return;
+  const now = performance.now();
+  if (now - lastPointerGlance < 90) return;
+  lastPointerGlance = now; glanceAt(event.clientX, event.clientY, 1.6);
+});
 function setTargets(map) {
   for (const name of morphs.keys()) target[name] = map[name] || 0;
   if (REDUCED) { for (const name of morphs.keys()) { current[name] = target[name]; applyMorph(name, current[name]); } syncSliders(); wake(); return; }
@@ -303,6 +351,7 @@ function buildUI(gltf) {
   });
   for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => { userMovedCamera = false; flyTo(button.dataset.view); });
   buildMotionUI();
+  buildLifeToggles();
   $('plana-toon').addEventListener('change', event => { for (const [mesh, plain, toon] of toonSwaps) mesh.material = event.target.checked ? toon : plain; wake(); });
   $('plana-outline').addEventListener('change', event => { for (const outline of outlines) outline.visible = event.target.checked; wake(); });
   const sheet = $('plana-sheet'), open = $('plana-open'), dock = $('plana-dock');
@@ -317,6 +366,20 @@ function buildUI(gltf) {
   open.addEventListener('click', () => setSheet(true));
   $('plana-close').addEventListener('click', () => setSheet(false));
   addEventListener('keydown', event => { if (event.key === 'Escape' && !sheet.hidden) setSheet(false); });
+}
+function buildLifeToggles() {
+  const life = animator && animator.life, natural = $('plana-life'), hair = $('plana-secondary');
+  if (!life) { natural.parentElement.hidden = hair.parentElement.hidden = true; return; }
+  natural.checked = life.want; hair.checked = life.secondary.quality > 0;
+  if (REDUCED) { natural.disabled = hair.disabled = true; natural.title = hair.title = 'Off because reduced motion is on'; }
+  natural.addEventListener('change', () => { animator.setLife(natural.checked); applyBlink(); wake(); });
+  hair.addEventListener('change', () => { life.setQuality(hair.checked ? 2 : 0); wake(); });
+  // she glances at what the visitor taps on the controls, then goes back to the visitor
+  for (const host of [$('plana-sheet'), document.querySelector('.plana-dock')]) {
+    if (!host) continue;
+    host.addEventListener('pointerdown', event => { const el = event.target.closest('button, input, summary, label'); if (el) glanceAtElement(el); });
+    host.addEventListener('focusin', event => { if (event.target.matches('button, input, summary') && event.target.matches(':focus-visible')) glanceAtElement(event.target); });
+  }
 }
 const STATES = [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['sit', 'Sit'], ['dance', 'Dance']];
 const GESTURES = [['wave', 'Wave'], ['fistbump', 'Fist bump'], ['point', 'Point'], ['lookAround', 'Look around']];
@@ -371,7 +434,7 @@ function updateDebug(active) {
   box.textContent = [
     'fps ' + fps + (active ? '' : ' (idle)'), 'draw calls ' + info.render.calls, 'triangles ' + info.render.triangles.toLocaleString(),
     'geometries ' + info.memory.geometries + '  textures ' + info.memory.textures, 'texture est ' + stats.textureMB.toFixed(0) + ' MB (' + (stats.textureCount || 0) + ')',
-    'load ' + stats.fetchParse.toFixed(0) + ' ms  first frame ' + stats.firstFrame.toFixed(0) + ' ms', 'pixel ratio ' + renderer.getPixelRatio().toFixed(2) + '  heap ' + heap + (animator ? '\nmotion ' + animator.current + (animator.gesture ? ' + ' + animator.gesture.name : '') + '  guard ' + guard.level + '  setup ' + (stats.animSetup || 0).toFixed(0) + ' ms' : ''), 'render call ' + (stats.cpuMs || 0).toFixed(1) + ' ms (CPU side)', String(stats.gpu).replace(/^ANGLE \(/, '').slice(0, 34)
+    'load ' + stats.fetchParse.toFixed(0) + ' ms  first frame ' + stats.firstFrame.toFixed(0) + ' ms', 'pixel ratio ' + renderer.getPixelRatio().toFixed(2) + '  heap ' + heap + (animator ? '\nmotion ' + animator.current + (animator.gesture ? ' + ' + animator.gesture.name : '') + (animator.life ? '  blink ' + animator.life.blink.toFixed(2) + '  hair swing ' + animator.life.secondary.maxSwing.toFixed(1) + '°' : '') + '  guard ' + guard.level + '  setup ' + (stats.animSetup || 0).toFixed(0) + ' ms' : ''), 'render call ' + (stats.cpuMs || 0).toFixed(1) + ' ms (CPU side)', String(stats.gpu).replace(/^ANGLE \(/, '').slice(0, 34)
   ].join('\n');
 }
 
@@ -380,7 +443,7 @@ async function startAnimator() {
   try {
     const { PlanaAnimator } = await import('./anim/controller.js');
     const t0 = performance.now();
-    animator = new PlanaAnimator(root, { reducedMotion: REDUCED, onEvent: () => { syncMotionUI(); wake(); } });
+    animator = new PlanaAnimator(root, { reducedMotion: REDUCED, seed: params.has('seed') ? +params.get('seed') : undefined, onEvent: () => { syncMotionUI(); wake(); } });
     animator.start('idle');
     stats.animSetup = performance.now() - t0;
     // she now stands in the idle pose instead of the T pose: fit the Full view to that
@@ -403,8 +466,8 @@ function guardQuality(dt) {
   const average = guard.sum / guard.n; guard.sum = 0; guard.n = 0;
   if (average < 0.024 || guard.level >= 3) return;
   guard.level++; guard.wait = 3;
-  if (guard.level === 1) guard.pr = Math.max(1, pixelRatio() - 0.5);
-  else if (guard.level === 2) guard.pr = 1;
+  if (guard.level === 1) { guard.pr = Math.max(1, pixelRatio() - 0.5); animator.life && animator.life.secondary.setQuality(1); }
+  else if (guard.level === 2) { guard.pr = 1; animator.life && animator.life.secondary.setQuality(0); }
   else animator.fpsCap = 30;
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(Math.max(1, innerWidth), Math.max(1, innerHeight), false);
@@ -454,7 +517,7 @@ async function start() {
   new ResizeObserver(resize).observe(document.body);
   addEventListener('orientationchange', () => setTimeout(resize, 120));
   wake();
-  if (DEBUG) window.plana = { THREE, renderer, scene, camera, controls, root, morphs, stats, animator, rig: animator && animator.rig, guard, setTargets, flyTo, outlines, toonSwaps, sliders, applyMorph, current, target, framing: () => framing };
+  if (DEBUG) window.plana = { THREE, renderer, scene, camera, controls, root, morphs, stats, animator, rig: animator && animator.rig, life: animator && animator.life, guard, glanceAt, setTargets, flyTo, outlines, toonSwaps, sliders, applyMorph, current, target, framing: () => framing };
   document.documentElement.dataset.plana = 'ready';
 }
 start();
