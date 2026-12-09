@@ -30,16 +30,22 @@
     <button type="button" data-view="bust" aria-pressed="false">Bust</button>
     <button type="button" data-view="face" aria-pressed="false">Face</button>
   </div>
-  <button type="button" id="plana-open" class="plana-open" aria-expanded="false" aria-controls="plana-sheet">Expressions</button>
+  <button type="button" id="plana-open" class="plana-open" aria-expanded="false" aria-controls="plana-sheet">Controls</button>
 </div>
 
-<section class="plana-sheet" id="plana-sheet" aria-label="Expressions and display" hidden>
+<section class="plana-sheet" id="plana-sheet" aria-label="Expression, motion and display" hidden>
   <div class="plana-sheet-head">
     <h1>Plana</h1>
-    <button type="button" id="plana-close" aria-label="Close expressions">Done</button>
+    <button type="button" id="plana-close" aria-label="Close controls">Done</button>
   </div>
   <div class="plana-sheet-body">
+    <h2 class="plana-sub">Expression</h2>
     <div class="plana-chips" id="plana-presets" role="group" aria-label="Expression presets"></div>
+    <div id="plana-motion" hidden>
+      <h2 class="plana-sub">Motion</h2>
+      <div class="plana-chips" id="plana-states" role="group" aria-label="Base motion"></div>
+      <div class="plana-chips plana-gestures" id="plana-gestures" role="group" aria-label="Gestures"></div>
+    </div>
     <div class="plana-toggles" role="group" aria-label="Display">
       <label><input type="checkbox" id="plana-toon" checked> Toon shading</label>
       <label><input type="checkbox" id="plana-outline" checked> Outlines</label>

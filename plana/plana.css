@@ -35,6 +35,10 @@ button{margin:0;border:0;background:none;cursor:pointer}
 .plana-chips{display:flex;flex-wrap:wrap;gap:8px}
 .plana-chips button{min-height:40px;padding:0 15px;border-radius:20px;background:#e6e6e2;font-size:14px;font-weight:500}
 .plana-chips button[aria-pressed=true]{background:var(--on);color:var(--on-ink)}
+.plana-sub{margin:14px 0 6px;font-size:12px;font-weight:600;letter-spacing:.02em;opacity:.7}
+.plana-sheet-body>.plana-sub:first-child{margin-top:0}
+.plana-gestures{margin-top:8px}
+.plana-chips button:disabled{opacity:.4;cursor:default}
 .plana-toggles{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 4px}
 .plana-toggles label{display:inline-flex;align-items:center;gap:9px;min-height:40px;font-size:14px}
 .plana-toggles input,#plana-sliders input{accent-color:var(--on)}

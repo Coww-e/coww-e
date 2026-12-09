@@ -1,5 +1,6 @@
 // Plana viewer. An isolated page: it loads one GLB, keeps the creator's toon shading, outlines and 113 face shapes,
-// and renders only while something changes (orbit, camera move, expression), because the model has no animation clips.
+// and renders only while something changes (orbit, camera move, expression, or a motion playing). The GLB has no animation clips,
+// so motion comes from ./anim (a rig layer, authored clips and one controller); if that fails to load she simply stays in her rest pose.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -9,6 +10,7 @@ const MODEL = /^[\w.-]+\.glb$/.test(params.get('glb') || '') ? params.get('glb')
 const DEBUG = params.has('debug');
 const BENCH = params.has('bench'); // keeps rendering and slowly turns the model, to read a steady frame rate
 const PIXEL_RATIO_CAP = Math.min(3, Math.max(0.5, parseFloat(params.get('pr')) || 2));
+const ADAPT = params.get('adapt') !== '0'; // ?adapt=0 switches the automatic quality guard off (for measuring)
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOV = 24;
 const BG = 0xcfcfcf;
@@ -57,6 +59,7 @@ if (renderer) {
 let running = false, dirty = true, last = 0, pointerDown = false, ready = false; // nothing is drawn until the first frame is ready, so the loading screen never competes with shader compiles
 let tween = null;
 let exprMoving = false;
+let animator = null, animAcc = 0;
 const wake = () => { dirty = true; if (!running && !document.hidden && renderer) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
 function frame(now) {
@@ -67,6 +70,11 @@ function frame(now) {
   if (exprMoving) { again = true; dirty = true; stepExpression(dt); }
   if (shift.x !== shift.tx || shift.y !== shift.ty) { again = true; dirty = true; stepShift(dt); }
   if (BENCH && ready && !pointerDown) { controls.autoRotate = true; controls.autoRotateSpeed = 3; }
+  if (animator && animator.active) {
+    again = true; animAcc += dt;
+    if (animAcc >= 1 / animator.renderFps - 0.004) { animator.update(animAcc); animAcc = 0; followHead(); dirty = true; }
+    if (ADAPT && ready) guardQuality(dt);
+  }
   if (controls.update(dt)) { again = true; dirty = true; }
   if (dirty && ready) {
     dirty = false;
@@ -206,16 +214,36 @@ function frameFor(which) {
     face: { y: faceY, h: 0.36, w: 0.34 }
   }[which];
   // The dock sits over the bottom of the screen, so frame the model in the part above it.
-  const free = Math.max(0.5, 1 - DOCK_PX / Math.max(1, innerHeight));
+  // On a phone the open sheet covers the lower part instead (the dock steps aside): she is fitted into what is left, and the view offset below slides her into place.
+  const sheet = $('plana-sheet'), sheetOpen = !sheet.hidden && innerWidth < 760;
+  const free = sheetOpen ? Math.max(0.3, 1 - sheet.offsetHeight / Math.max(1, innerHeight)) : Math.max(0.5, 1 - DOCK_PX / Math.max(1, innerHeight));
   const distance = Math.max(spec.h / 2 / tanV / free, spec.w / 2 / tanH) + 0.1;
-  return { y: spec.y - (1 - free) * distance * tanV, distance };
+  return { y: spec.y - (sheetOpen ? 0 : 1 - free) * distance * tanV, distance };
+}
+// Bust and Face follow the head when she sits down or leans; Full stays put.
+const _head = new THREE.Vector3(), followed = { y: 0, z: 0 };
+function followWanted() {
+  if (!animator || view === 'full') return { y: 0, z: 0 };
+  const head = animator.rig.bones.head;
+  head.node.updateWorldMatrix(true, false);
+  _head.setFromMatrixPosition(head.node.matrixWorld);
+  return { y: _head.y - head.restPos.y, z: _head.z - head.restPos.z };
+}
+function followHead() {
+  if (tween || !controls) return;
+  const w = followWanted(), dy = w.y - followed.y, dz = w.z - followed.z;
+  if (Math.abs(dy) < 1e-5 && Math.abs(dz) < 1e-5) return;
+  controls.target.y += dy; controls.target.z += dz; camera.position.y += dy; camera.position.z += dz;
+  followed.y = w.y; followed.z = w.z;
 }
 function flyTo(which, instant) {
   const to = frameFor(which);
   view = which;
+  const off = followWanted();
+  followed.y = off.y; followed.z = off.z;
   const offset = camera.position.clone().sub(controls.target);
   const from = new THREE.Spherical().setFromVector3(offset);
-  tween = { start: performance.now(), duration: instant || REDUCED ? 0 : 650, fromTarget: controls.target.clone(), toTarget: new THREE.Vector3(0, to.y, 0), from, to: { radius: to.distance, phi: Math.PI / 2 - 0.04, theta: 0 } };
+  tween = { start: performance.now(), duration: instant || REDUCED ? 0 : 650, fromTarget: controls.target.clone(), toTarget: new THREE.Vector3(0, to.y + off.y, off.z), from, to: { radius: to.distance, phi: Math.PI / 2 - 0.04, theta: 0 } };
   if (tween.duration === 0) stepTween(tween.start);
   wake();
   for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === which));
@@ -253,7 +281,7 @@ function stepShift(dt) {
 
 function resize() {
   const width = Math.max(1, innerWidth), height = Math.max(1, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, PIXEL_RATIO_CAP));
+  renderer.setPixelRatio(pixelRatio());
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
@@ -274,6 +302,7 @@ function buildUI(gltf) {
     presets.appendChild(button);
   });
   for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => { userMovedCamera = false; flyTo(button.dataset.view); });
+  buildMotionUI();
   $('plana-toon').addEventListener('change', event => { for (const [mesh, plain, toon] of toonSwaps) mesh.material = event.target.checked ? toon : plain; wake(); });
   $('plana-outline').addEventListener('change', event => { for (const outline of outlines) outline.visible = event.target.checked; wake(); });
   const sheet = $('plana-sheet'), open = $('plana-open'), dock = $('plana-dock');
@@ -281,12 +310,34 @@ function buildUI(gltf) {
   const setSheet = isOpen => {
     sheet.hidden = !isOpen; open.setAttribute('aria-expanded', String(isOpen)); syncDock();
     aimShift();
+    if (!userMovedCamera) flyTo(view);   // refit to the space the sheet leaves
     if (isOpen && !slidersBuilt) { slidersBuilt = true; buildSliders(gltf); }
     (isOpen ? $('plana-close') : open).focus({ preventScroll: true });
   };
   open.addEventListener('click', () => setSheet(true));
   $('plana-close').addEventListener('click', () => setSheet(false));
   addEventListener('keydown', event => { if (event.key === 'Escape' && !sheet.hidden) setSheet(false); });
+}
+const STATES = [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['sit', 'Sit'], ['dance', 'Dance']];
+const GESTURES = [['wave', 'Wave'], ['fistbump', 'Fist bump'], ['point', 'Point'], ['lookAround', 'Look around']];
+function buildMotionUI() {
+  if (!animator) return;
+  $('plana-motion').hidden = false;
+  const add = (host, list, key, run) => {
+    for (const [name, label] of list) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset[key] = name;
+      b.addEventListener('click', () => { run(name); syncMotionUI(); wake(); });
+      host.appendChild(b);
+    }
+  };
+  add($('plana-states'), STATES, 'state', name => animator.go(name));
+  add($('plana-gestures'), GESTURES, 'gesture', name => animator.play(name));
+  syncMotionUI();
+}
+function syncMotionUI() {
+  if (!animator || $('plana-motion').hidden) return;
+  for (const b of $('plana-states').children) b.setAttribute('aria-pressed', String(b.dataset.state === animator.target));
+  for (const b of $('plana-gestures').children) b.disabled = !animator.canPlay(b.dataset.gesture);
 }
 // On a phone (or a short landscape screen) the sheet would cover the dock, so the dock steps aside; on a big screen it stays.
 function syncDock() { $('plana-dock').style.visibility = !$('plana-sheet').hidden && (innerWidth < 760 || innerHeight < 600) ? 'hidden' : ''; }
@@ -320,8 +371,43 @@ function updateDebug(active) {
   box.textContent = [
     'fps ' + fps + (active ? '' : ' (idle)'), 'draw calls ' + info.render.calls, 'triangles ' + info.render.triangles.toLocaleString(),
     'geometries ' + info.memory.geometries + '  textures ' + info.memory.textures, 'texture est ' + stats.textureMB.toFixed(0) + ' MB (' + (stats.textureCount || 0) + ')',
-    'load ' + stats.fetchParse.toFixed(0) + ' ms  first frame ' + stats.firstFrame.toFixed(0) + ' ms', 'pixel ratio ' + renderer.getPixelRatio().toFixed(2) + '  heap ' + heap, 'render call ' + (stats.cpuMs || 0).toFixed(1) + ' ms (CPU side)', String(stats.gpu).replace(/^ANGLE \(/, '').slice(0, 34)
+    'load ' + stats.fetchParse.toFixed(0) + ' ms  first frame ' + stats.firstFrame.toFixed(0) + ' ms', 'pixel ratio ' + renderer.getPixelRatio().toFixed(2) + '  heap ' + heap + (animator ? '\nmotion ' + animator.current + (animator.gesture ? ' + ' + animator.gesture.name : '') + '  guard ' + guard.level + '  setup ' + (stats.animSetup || 0).toFixed(0) + ' ms' : ''), 'render call ' + (stats.cpuMs || 0).toFixed(1) + ' ms (CPU side)', String(stats.gpu).replace(/^ANGLE \(/, '').slice(0, 34)
   ].join('\n');
+}
+
+// ---------- motion (./anim) ----------
+async function startAnimator() {
+  try {
+    const { PlanaAnimator } = await import('./anim/controller.js');
+    const t0 = performance.now();
+    animator = new PlanaAnimator(root, { reducedMotion: REDUCED, onEvent: () => { syncMotionUI(); wake(); } });
+    animator.start('idle');
+    stats.animSetup = performance.now() - t0;
+    // she now stands in the idle pose instead of the T pose: fit the Full view to that
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const key of animator.rig.order) box.expandByPoint(animator.rig.bones[key].node.getWorldPosition(v));
+    framing.width = Math.max(0.8, box.max.x - box.min.x + 0.3);
+  } catch (error) {
+    console.warn('Animation could not start, the model stays in its rest pose.', error);
+    animator = null;
+  }
+}
+// Automatic quality guard: if frames keep arriving late while she moves, lower the pixel ratio first, then draw motion at 30 fps.
+const guard = { level: 0, sum: 0, n: 0, wait: 2, pr: 0 };
+function pixelRatio() { return guard.pr || Math.min(devicePixelRatio || 1, PIXEL_RATIO_CAP); }
+function guardQuality(dt) {
+  guard.sum += dt; guard.n++;
+  if (guard.wait > 0) { guard.wait -= dt; guard.sum = 0; guard.n = 0; return; }
+  if (guard.sum < 1.5 || guard.n < 12) return;   // judge on about 1.5 s of frames
+  const average = guard.sum / guard.n; guard.sum = 0; guard.n = 0;
+  if (average < 0.024 || guard.level >= 3) return;
+  guard.level++; guard.wait = 3;
+  if (guard.level === 1) guard.pr = Math.max(1, pixelRatio() - 0.5);
+  else if (guard.level === 2) guard.pr = 1;
+  else animator.fpsCap = 30;
+  renderer.setPixelRatio(pixelRatio());
+  renderer.setSize(Math.max(1, innerWidth), Math.max(1, innerHeight), false);
 }
 
 // ---------- start ----------
@@ -350,6 +436,7 @@ async function start() {
   }
   stats.fetchParse = performance.now() - begin;
   prepare(gltf);
+  await startAnimator();
   buildUI(gltf);
   controls.target.set(0, framing.bottom + framing.height / 2, 0);
   camera.position.set(0, framing.bottom + framing.height / 2, 6);
@@ -367,7 +454,7 @@ async function start() {
   new ResizeObserver(resize).observe(document.body);
   addEventListener('orientationchange', () => setTimeout(resize, 120));
   wake();
-  if (DEBUG) window.plana = { THREE, renderer, scene, camera, controls, root, morphs, stats, setTargets, flyTo, outlines, toonSwaps, sliders, applyMorph, current, target, framing: () => framing };
+  if (DEBUG) window.plana = { THREE, renderer, scene, camera, controls, root, morphs, stats, animator, rig: animator && animator.rig, guard, setTargets, flyTo, outlines, toonSwaps, sliders, applyMorph, current, target, framing: () => framing };
   document.documentElement.dataset.plana = 'ready';
 }
 start();
