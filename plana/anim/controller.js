@@ -6,10 +6,11 @@ import { Rig, GROUPS } from './rig.js';
 import { DEFS, bakeClip } from './clips.js';
 import { PlanaLife } from './life.js';
 
-const BASE = ['idle', 'walk', 'run', 'sit', 'dance'];
+const BASE = ['idle', 'walk', 'run', 'sit', 'perch', 'dance'];
+const seated = name => name === 'sit' || name === 'perch';   // perch = sitting on a ledge with the legs hanging
 const LOCOMOTION = new Set(['walk', 'run']);
 // which base states a gesture may play over
-const GESTURE_OVER = { wave: ['idle', 'walk', 'sit'], point: ['idle', 'sit', 'walk'], fistbump: ['idle', 'sit'], lookAround: ['idle', 'sit'] };
+const GESTURE_OVER = { wave: ['idle', 'walk', 'sit', 'perch'], point: ['idle', 'sit', 'walk', 'perch'], fistbump: ['idle', 'sit'], lookAround: ['idle', 'sit', 'perch'] };
 export const GESTURES = Object.keys(GESTURE_OVER);
 const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 // How far a hand or foot may travel during a crossfade (m/s, peak). A fade between two very different poses is stretched until it stays below this.
@@ -54,7 +55,7 @@ export class PlanaAnimator {
   setLife(on) {
     if (!this.life || this.life.want === !!on) return;
     this.life.setEnabled(on);
-    if ((this.current === 'idle' || this.current === 'sit') && !this.queue.length && !this.frozen) this._begin(this.current, 0.5);
+    if ((this.current === 'idle' || seated(this.current)) && !this.queue.length && !this.frozen) this._begin(this.current, 0.5);
   }
 
   ensure(name, params) {
@@ -84,10 +85,10 @@ export class PlanaAnimator {
     // Route from the pose she will really be in: a sit_down or stand_up that is still playing ends in sit or idle.
     const end = this.current === 'sit_down' ? 'sit' : this.current === 'stand_up' ? 'idle' : this.current;
     const path = [];
-    if (name === 'sit') {
-      if (end === 'sit') path.push(['sit', 0.2, 0]);
-      else { if (end !== 'idle') path.push(['idle', 0.3, 0.35]); path.push(['sit_down', 0.25, 0], ['sit', 0.2, 0]); }
-    } else if (end === 'sit') path.push(['stand_up', 0.25, 0], [name, name === 'idle' ? 0.2 : 0.3, 0]);
+    if (seated(name)) {
+      if (seated(end)) path.push([name, 0.5, 0]);   // sit <-> perch: the feet lift off or touch down
+      else { if (end !== 'idle') path.push(['idle', 0.3, 0.35]); path.push(['sit_down', 0.25, 0], [name, name === 'perch' ? 0.45 : 0.2, 0]); }
+    } else if (seated(end)) path.push(['stand_up', end === 'perch' ? 0.45 : 0.25, 0], [name, name === 'idle' ? 0.2 : 0.3, 0]);
     else path.push([name, fade, 0]);
     this.queue = path;
     this._next();

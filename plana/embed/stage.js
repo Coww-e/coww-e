@@ -1,0 +1,299 @@
+// The stage: one small transparent canvas that holds Plana, moved over the page with a CSS transform (no layout work), one renderer, one animator.
+// Everything here is about her body and the screen: loading, drawing, walking to a point, sitting on a ledge, being picked up and put down.
+// Where she goes and why is the director's business (director.js); what is on the page is the world's (world.js).
+// Positions are viewport pixels with the origin at her feet. Nothing is drawn or simulated while she is hidden or the page is in the background.
+import * as THREE from 'three';
+import { updateSun, loadModel, prepareModel, Face } from '../core.js';
+import { PlanaAnimator } from '../anim/controller.js';
+import { perchGeometry } from '../anim/clips.js';
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const D2R = Math.PI / 180;
+const turn = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
+const LOCO = new Set(['walk', 'run']);
+const HALF_W = 0.78, TOP_PAD = 0.14, LOW_PAD = 0.14;   // what the canvas shows around her, in metres of the scene
+
+export class Stage {
+  // els: { body, canvas, hit }  options: { url, reduced, insets: () => {t,r,b,l} }
+  constructor(els, options) {
+    this.els = els; this.options = options;
+    this.reduced = !!options.reduced;
+    this.visible = false; this.running = false; this.ready = false;
+    this.x = 0; this.y = 0; this.goal = null; this.speed = 0; this.moveT = 0;
+    this.yaw = 0; this.yawGoal = 0; this.side = 1;
+    this.anchor = null; this.scrollDirty = false;
+    this.drag = null; this.dragged = false;
+    this.last = 0; this.acc = 0; this.dirty = true;
+    this.counts = { frames: 0, updates: 0, renders: 0, loops: 0 };   // for tests
+    this.onTick = null; this.onTap = null; this.onDrop = null; this.onGrab = null;
+    this.guard = { level: 0, sum: 0, n: 0, wait: 2, pr: 0 };
+    this.eye = new THREE.Vector3(0, 1.3, 2.6);
+    this._v = new THREE.Vector3();
+    this.frame = this.frame.bind(this);
+  }
+
+  // ---------- loading ----------
+  async load() {
+    const { canvas } = this.els;
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: false, depth: true, powerPreference: 'default' });
+    this.renderer.setClearColor(0x000000, 0);
+    this.scene = new THREE.Scene();
+    const gltf = await loadModel(this.options.url);
+    const model = prepareModel(gltf, this.scene);
+    this.root = model.root; this.framing = model.framing;
+    this.face = new Face(model.morphs, { reduced: this.reduced });
+    this.animator = new PlanaAnimator(this.root, { reducedMotion: this.reduced, onEvent: () => this.wake() });
+    this.animator.start('idle');
+    this.face.animator = this.animator;
+    this.perch = perchGeometry(this.animator.rig);
+    this.H = Math.max(1, this.framing.height);
+    this.camera = new THREE.OrthographicCamera(-HALF_W, HALF_W, this.H + TOP_PAD, -LOW_PAD, 0.1, 12);
+    this.camera.position.set(0, 0, 5);
+    this.canvasEl = canvas;
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; });
+    canvas.addEventListener('webglcontextrestored', () => { this.contextLost = false; this.dirty = true; this.wake(); });
+    this.bindDrag();
+    this.resize();
+    this.animator.apply(0);
+    updateSun(this.camera);
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }   // shaders and textures are ready before she appears
+    this.ready = true;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  // ---------- size and the screen ----------
+  // the character is a fraction of the screen height, so a phone and a desktop both get a figure of a sensible size
+  resize() {
+    if (!this.H) return;
+    const vh = innerHeight;
+    this.charPx = clamp(vh * 0.16, 96, 190);
+    this.charPx = Math.min(this.charPx, vh * 0.34);
+    this.s = this.charPx / this.H;                                  // pixels per metre of the scene
+    const w = Math.round(2 * HALF_W * this.s), h = Math.round((this.H + TOP_PAD + LOW_PAD) * this.s);
+    this.cw = w; this.ch = h;
+    this.feet = { x: w / 2, y: (this.H + TOP_PAD) * this.s };       // where her feet are inside the canvas
+    const { body, canvas } = this.els;
+    body.style.width = w + 'px'; body.style.height = h + 'px';
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    this.pr = this.guard.pr || Math.min(devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.pr);
+    this.renderer.setSize(w, h, false);
+    this.footprint = { w: Math.round(0.46 * this.s), h: Math.round(this.H * this.s * 0.97) };
+    this.layoutHit();
+    this.clampInside();
+    this.dirty = true; this.place(this.x, this.y);
+    this.wake();
+  }
+  layoutHit() {
+    const { hit } = this.els, s = this.s, sit = this.anchor || (this.animator && (this.animator.current === 'perch' || this.animator.target === 'perch'));
+    const w = 0.44 * s, h = (sit ? 0.78 : 1.0) * this.H * s;
+    const cx = this.feet.x + (sit ? -this.side * 0.16 * s : 0);
+    hit.style.width = w + 'px'; hit.style.height = h + 'px';
+    hit.style.left = (cx - w / 2) + 'px'; hit.style.top = (this.feet.y - h) + 'px';
+  }
+  bounds() {
+    const i = this.options.insets ? this.options.insets() : { t: 0, r: 0, b: 0, l: 0 }, fp = this.footprint, m = 6;
+    return { minX: i.l + m + fp.w / 2, maxX: innerWidth - i.r - m - fp.w / 2, minY: i.t + m + fp.h, maxY: innerHeight - i.b - m };
+  }
+  clampInside() { const b = this.bounds(); this.x = clamp(this.x, b.minX, Math.max(b.minX, b.maxX)); this.y = clamp(this.y, b.minY, Math.max(b.minY, b.maxY)); }
+  write() {
+    // one transform for the canvas and the grab area; rounded so a still figure never shimmers
+    const x = Math.round((this.x - this.feet.x) * 4) / 4, y = Math.round((this.y - this.feet.y) * 4) / 4;
+    this.els.body.style.transform = `translate3d(${x}px,${y}px,0)`;
+  }
+  place(x, y) { this.x = x; this.y = y; this.goal = null; this.speed = 0; this.write(); }
+
+  // ---------- showing and hiding ----------
+  show() {
+    if (this.visible || !this.ready) return;
+    this.visible = true; this.animator.setPaused(false); this.dirty = true;
+    this.els.body.classList.add('is-on');
+    this.wake();
+  }
+  hide() {
+    this.visible = false; this.running = false; this.animator.setPaused(true);   // no more frames, no more animation updates
+    this.cancelDrag();
+    this.els.body.classList.remove('is-on');
+  }
+  wake() {
+    if (this.running || !this.visible || !this.ready || document.hidden) return;
+    this.running = true; this.last = 0; this.counts.loops++;     // the first frame measures from its own timestamp, never from a stale clock
+    requestAnimationFrame(this.frame);
+  }
+
+  // ---------- what she does ----------
+  // Walk (or run) to a point on the screen. The ground speed follows the clip so the feet do not slide.
+  walkTo(x, y, { run = false, onArrive = null } = {}) {
+    const b = this.bounds();
+    x = clamp(x, b.minX, Math.max(b.minX, b.maxX)); y = clamp(y, b.minY, Math.max(b.minY, b.maxY));
+    if (this.reduced) { this.place(x, y); if (onArrive) onArrive(); return; }
+    this.anchor = null;
+    const mode = run ? 'run' : 'walk';
+    const k = run ? 0.85 + 0.25 * Math.random() : 0.85 + 0.3 * Math.random();
+    this.goal = { x, y, v: this.animator.clipSpeed(mode) * this.s * k, onArrive };
+    this.moveT = 0; this.mode = mode;
+    this.animator.setSpeed(this.goal.v / this.s);
+    this.animator.go(mode, 0.25);
+    this.wake();
+  }
+  stopWalk() { const g = this.goal; this.goal = null; this.speed = 0; this.animator.go('idle', 0.3); return g; }
+  // face the way she is heading while she walks; at rest she turns three quarters towards the visitor
+  headingFor(dx, dy) {
+    if (Math.abs(dx) > 1) this.side = dx > 0 ? 1 : -1;
+    return Math.atan2(dx, dy > 0 ? dy * 0.6 : dy * 0.35);
+  }
+  restYaw() { return this.side * 28 * D2R; }
+  // Sit on a ledge: she is already standing at the right place (stand point of the ledge); anchor her to the card so she moves with it when the page scrolls.
+  sitOn(ledge, rectOfEl) {
+    const r = rectOfEl;
+    this.side = ledge.side;
+    this.yawGoal = ledge.side * 75 * D2R;
+    this.anchor = { el: ledge.el, side: ledge.side, dx: this.x - (ledge.side > 0 ? r.r : r.x), dy: this.y - r.y };
+    this.animator.go('perch');
+    this.layoutHit();
+  }
+  leaveLedge() { this.anchor = null; this.yawGoal = this.restYaw(); this.animator.go('idle'); this.layoutHit(); }
+  get perched() { return !!this.anchor; }
+  // look at a place on the screen for a moment (a pointer, a tap, a panel)
+  lookAtScreen(px, py, seconds = 1.5) {
+    const life = this.animator && this.animator.life;
+    if (!life || !life.want || !this.visible) return;
+    life.lookAt(this._v.set((px - this.x) / this.s, (this.y - py) / this.s, 0.7), seconds);
+    this.wake();
+  }
+  gesture(name) { return this.animator.canPlay(name) ? this.animator.play(name) : false; }
+
+  // ---------- picking her up ----------
+  bindDrag() {
+    const { hit } = this.els;
+    hit.addEventListener('pointerdown', e => {
+      if (e.button > 0 || this.drag) return;
+      e.preventDefault();                                          // no text selection, no focus change, no click on what is underneath
+      try { hit.setPointerCapture(e.pointerId); } catch (_) { /* a pointer that is already gone */ }
+      this.drag = { id: e.pointerId, ox: this.x - e.clientX, oy: this.y - e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, tx: this.x, ty: this.y };
+      hit.classList.add('is-held');
+      if (this.onGrab) this.onGrab();
+      this.wake();
+    });
+    hit.addEventListener('pointermove', e => {
+      const d = this.drag; if (!d || d.id !== e.pointerId) return;
+      e.preventDefault();
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 6) {
+        d.moved = true;
+        this.goal = null; this.speed = 0;
+        if (this.anchor) this.leaveLedge();
+        else if (this.animator.target !== 'idle') this.animator.go('idle', 0.25);
+        this.yawGoal = this.restYaw();
+      }
+      if (d.moved) { const b = this.bounds(); d.tx = clamp(e.clientX + d.ox, b.minX, Math.max(b.minX, b.maxX)); d.ty = clamp(e.clientY + d.oy, b.minY, Math.max(b.minY, b.maxY)); this.wake(); }
+    }, { passive: false });
+    const end = e => {
+      const d = this.drag; if (!d || d.id !== e.pointerId) return;
+      this.endDrag(e.type === 'pointerup');
+    };
+    hit.addEventListener('pointerup', end); hit.addEventListener('pointercancel', end); hit.addEventListener('lostpointercapture', end);
+    hit.addEventListener('contextmenu', e => e.preventDefault());
+    hit.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });   // nothing under her ever receives the tap
+  }
+  endDrag(success) {
+    const d = this.drag; if (!d) return;
+    this.drag = null; this.els.hit.classList.remove('is-held');
+    if (d.moved) { this.x = d.tx; this.y = d.ty; this.write(); if (this.onDrop) this.onDrop(); }
+    else if (success && performance.now() - d.t < 450 && this.onTap) this.onTap();
+    this.wake();
+  }
+  cancelDrag() { if (this.drag) this.endDrag(false); }
+
+  // ---------- the loop ----------
+  frame(now) {
+    if (!this.visible || document.hidden) { this.running = false; return; }   // nothing is drawn or simulated in the background; visibilitychange restarts it
+    const dt = this.last ? clamp((now - this.last) / 1000, 0, 0.1) : 1 / 60; this.last = now;
+    this.counts.frames++;
+    let again = false;
+    if (this.onTick) this.onTick(dt);
+    if (this.move(dt)) again = true;
+    if (this.face.moving) { this.face.step(dt); again = true; this.dirty = true; }
+    const a = this.animator;
+    if (a.active) {
+      again = true; this.acc += dt;
+      if (this.acc >= 1 / a.renderFps - 0.004) {
+        this.feedEye();
+        a.update(this.acc); this.counts.updates++; this.acc = 0;
+        this.face.applyBlink(); this.dirty = true;
+      }
+      this.guardQuality(dt);
+    }
+    if (this.dirty && this.ready && !this.contextLost) {
+      this.dirty = false;
+      updateSun(this.camera);
+      this.renderer.render(this.scene, this.camera); this.counts.renders++;
+    }
+    if (again) requestAnimationFrame(this.frame); else this.running = false;
+  }
+  feedEye() {
+    const vw = innerWidth, vh = innerHeight, e = this.eye;
+    e.set(clamp((vw * 0.5 - this.x) / this.s * 0.5, -1.5, 1.5), this.H * 0.9 + clamp((vh * 0.4 - (this.y - this.charPx * 0.9)) / this.s * 0.3, -0.8, 0.8), 2.6);
+    this.face.feed(e);
+  }
+  // position, heading and the grab. Returns true while anything is still moving.
+  move(dt) {
+    let busy = false;
+    const life = this.animator.life;
+    const d = this.drag;
+    if (d && d.moved) {
+      const k = 1 - Math.exp(-dt * 22);
+      this.x += (d.tx - this.x) * k; this.y += (d.ty - this.y) * k; busy = true;
+      this.write(); this.dirty = true;
+    } else if (this.goal && (LOCO.has(this.animator.current) || this.reduced)) {
+      const g = this.goal, dx = g.x - this.x, dy = g.y - this.y, dist = Math.hypot(dx, dy);
+      this.moveT += dt;
+      if (dist < 1.5) {
+        this.x = g.x; this.y = g.y; this.goal = null; this.speed = 0; this.write();
+        this.animator.go('idle', 0.3); this.yawGoal = this.restYaw();
+        if (g.onArrive) g.onArrive();
+      } else {
+        const ramp = clamp(this.moveT / 0.4, 0.25, 1), brake = clamp(dist / (g.v * 0.4 + 6), 0.3, 1);
+        this.speed = g.v * ramp * brake;
+        if (Math.abs(this.speed / this.s - this.animator.speed) > 0.05) this.animator.setSpeed(this.speed / this.s);
+        const step = Math.min(dist, this.speed * dt);
+        this.x += dx / dist * step; this.y += dy / dist * step;
+        this.yawGoal = this.headingFor(dx, dy);
+        this.write(); this.dirty = true; busy = true;
+      }
+    } else if (this.goal) busy = true;                              // waiting for the walk to start (a stand-up or a crossfade comes first)
+    if (this.anchor && this.scrollDirty) { this.scrollDirty = false; this.followAnchor(); }
+    // she turns to her heading; she looks at the visitor less while she is on her way
+    if (this.yaw !== this.yawGoal) {
+      const delta = turn(this.yaw, this.yawGoal);
+      if (Math.abs(delta) < 0.002) this.yaw = this.yawGoal; else this.yaw += delta * (1 - Math.exp(-dt * 7));
+      this.root.rotation.y = this.yaw; this.dirty = true; busy = true;
+    }
+    if (life) life.eyeContact = this.goal ? 0.3 : 0.9;
+    return busy;
+  }
+  // a perched figure moves with its card when the page scrolls; if the card scrolls out of sight she is simply standing where she was
+  followAnchor() {
+    const an = this.anchor, el = an.el;
+    if (!el || !el.isConnected) { this.anchor = null; if (this.onLost) this.onLost('gone'); return; }
+    const r = el.getBoundingClientRect();
+    const x = (an.side > 0 ? r.right : r.left) + an.dx, y = r.top + an.dy, b = this.bounds();
+    if (r.height < 1 || y - this.footprint.h * 0.8 < b.minY - this.footprint.h * 0.2 || y > innerHeight + 4 || x < b.minX - 8 || x > b.maxX + 8) { this.anchor = null; this.animator.go('idle'); this.yawGoal = this.restYaw(); this.layoutHit(); if (this.onLost) this.onLost('away'); return; }
+    this.x = x; this.y = y; this.write();
+  }
+  scrolled() { if (this.anchor) { this.scrollDirty = true; this.wake(); } }
+
+  // If frames keep arriving late while she moves: lower the pixel ratio and the hair first, then draw motion at 30 fps.
+  guardQuality(dt) {
+    const g = this.guard;
+    g.sum += dt; g.n++;
+    if (g.wait > 0) { g.wait -= dt; g.sum = 0; g.n = 0; return; }
+    if (g.sum < 1.5 || g.n < 12) return;
+    const average = g.sum / g.n; g.sum = 0; g.n = 0;
+    if (average < 0.024 || g.level >= 3) return;
+    g.level++; g.wait = 3;
+    if (g.level === 1) { g.pr = Math.max(1, this.pr - 0.5); this.animator.life && this.animator.life.secondary.setQuality(1); }
+    else if (g.level === 2) { g.pr = 1; this.animator.life && this.animator.life.secondary.setQuality(0); }
+    else this.animator.fpsCap = 30;
+    this.pr = g.pr || this.pr; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(this.cw, this.ch, false); this.dirty = true;
+  }
+}

@@ -1,0 +1,137 @@
+// Plana in the archive: the entry point. It is small on purpose. It adds one button, and only fetches the 3D parts (three.js, the model, the animation code)
+// once the page has settled, never on a slow or data-saving connection, and not at all while she is hidden for the session.
+// It does not read or change anything the archive owns: no accounts, music, notes, photos or navigation. Add ?plana=0 to the address to leave her out entirely.
+const params = new URLSearchParams(location.search);
+if (params.get('plana') !== '0') start();
+
+function start() {
+  const KEY = 'plana.layer';                       // session only: hiding her is not an account setting and is forgotten with the tab
+  const read = () => { try { return sessionStorage.getItem(KEY); } catch (_) { return null; } };
+  const write = value => { try { sessionStorage.setItem(KEY, value); } catch (_) { /* private mode: it just lasts until reload */ } };
+  const base = new URL('./', import.meta.url);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let userHidden = read() === 'hidden';            // the visitor turned her off
+  let autoHidden = false;                          // no safe place on the page right now (a full-screen page covers everything)
+  let stage = null, world = null, director = null, loading = null, failed = false, worldOn = false;
+
+  // ---------- the button: plain HTML, always there ----------
+  const link = document.createElement('link');
+  link.rel = 'stylesheet'; link.href = new URL('layer.css', base).href;
+  document.head.append(link);
+  const button = document.createElement('button');
+  button.id = 'planaToggle'; button.className = 'plana-toggle'; button.type = 'button';
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.6 20c.6-4 3.5-6 7.4-6s6.8 2 7.4 6"/><path class="plana-slash" d="M4 4l16 16"/></svg>';
+  const label = () => {
+    const showing = !userHidden;
+    button.setAttribute('aria-pressed', String(showing));
+    button.setAttribute('aria-label', showing ? 'Hide Plana' : 'Show Plana');
+    button.title = showing ? 'Hide Plana' : 'Show Plana';
+  };
+  label();
+  document.body.append(button);
+
+  // lift the button above the music player when the player would cover it
+  const lift = () => {
+    const player = document.querySelector('.persistent-player');
+    let up = 0;
+    if (player && !player.hidden) { const r = player.getBoundingClientRect(), b = button.getBoundingClientRect(); if (r.height && r.left < b.right + 8) up = Math.max(0, innerHeight - r.top - 12 + 10); }
+    button.style.setProperty('--plana-lift', Math.round(up) + 'px');
+  };
+
+  // ---------- building the stage (first use only) ----------
+  const els = {};
+  let probe = null, insets = { t: 0, r: 0, b: 0, l: 0 };
+  const readInsets = () => { const c = getComputedStyle(probe); insets = { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 }; };
+  const promote = () => {                          // the top layer is ordered by when things were added: a dialog that just opened sits above her until she is shown again
+    if (!els.layer || !els.layer.showPopover || !stage || !stage.visible) return;
+    try { els.layer.hidePopover(); els.layer.showPopover(); } catch (_) { /* not showing */ }
+  };
+  async function ensure() {
+    if (stage) return stage;
+    if (failed) return null;
+    if (loading) return loading;
+    button.setAttribute('aria-busy', 'true');
+    loading = (async () => {
+      try {
+        const [{ Stage }, { World }, { Director }] = await Promise.all([import('./stage.js'), import('./world.js'), import('./director.js')]);
+        const layer = document.createElement('div');
+        layer.className = 'plana-layer'; layer.setAttribute('aria-hidden', 'true');
+        if ('popover' in layer) layer.setAttribute('popover', 'manual');
+        layer.innerHTML = '<div class="plana-body"><canvas class="plana-canvas"></canvas><div class="plana-hit"></div></div><div class="plana-probe"></div>';
+        document.body.append(layer);
+        Object.assign(els, { layer, body: layer.querySelector('.plana-body'), canvas: layer.querySelector('canvas'), hit: layer.querySelector('.plana-hit') });
+        probe = layer.querySelector('.plana-probe'); readInsets();
+        const s = new Stage(els, { url: new URL('../model/Plana_mobile.glb', import.meta.url).href, reduced, insets: () => insets });
+        await s.load();
+        world = new World();
+        director = new Director(s, world, { reduced, suppress: on => { autoHidden = on; apply(); } });
+        world.raw = promote;
+        world.on((reason, nav) => { readInsets(); lift(); if (stage) { director.onWorld(reason, nav); } });
+        addEventListener('scroll', () => { if (s.visible) s.scrolled(); }, { passive: true });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) s.wake(); });
+        // she glances at where the visitor points or taps (never at the page content, only at the screen position)
+        let lastGlance = 0;
+        addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !s.visible || s.drag) return; const t = performance.now(); if (t - lastGlance < 140) return; lastGlance = t; s.lookAtScreen(e.clientX, e.clientY, 1.4); }, { passive: true });
+        addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !s.visible || s.drag) return; s.lookAtScreen(e.clientX, e.clientY, 1.2); }, { passive: true });
+        stage = s;
+        world.start(); worldOn = true; director.start();
+        if (params.has('planaDebug')) window.planaLayer = { stage, world, director };
+        return s;
+      } catch (error) {
+        failed = true;
+        console.warn('Plana could not start; the archive is unaffected.', error);
+        button.remove(); if (els.layer) els.layer.remove();
+        return null;
+      } finally {
+        button.removeAttribute('aria-busy'); loading = null;
+      }
+    })();
+    return loading;
+  }
+
+  // ---------- show and hide ----------
+  // visible = the visitor wants her and the page has room for her; anything else stops the drawing and the animation updates completely
+  function apply() {
+    if (!stage) return;
+    // while she is hidden by the visitor the page is not watched at all; while only a full-screen page covers her, it is (to know when there is room again)
+    if (userHidden && worldOn) { world.stop(); worldOn = false; }
+    else if (!userHidden && !worldOn) { world.start(); worldOn = true; }
+    const want = !userHidden && !autoHidden;
+    if (want && !stage.visible) {
+      if (els.layer.showPopover && !els.layer.matches(':popover-open')) { try { els.layer.showPopover(); } catch (_) { /* already open */ } }
+      stage.resize(); director.dirty = true;
+      if (['held', 'rising', 'perched', 'approach', 'walking'].includes(director.state)) { stage.goal = null; stage.anchor = null; stage.animator.go('idle', 0.1); director.rest(1); }
+      stage.show();
+      director.onWorld('restore', world.nav());    // is there room for her now that she is back
+      director.rest(2.5 + Math.random() * 2);      // she stays where she was for a moment before her own behaviour resumes
+    } else if (!want && stage.visible) {
+      stage.hide();
+    }
+  }
+  async function toggle() {
+    if (!userHidden) {
+      userHidden = true; write('hidden'); label(); apply();
+      return;
+    }
+    userHidden = false; write('shown'); label();
+    if (!stage) await ensure();
+    if (!stage) return;
+    apply();
+  }
+  button.addEventListener('click', toggle);
+
+  // ---------- when to load ----------
+  const connection = navigator.connection || {};
+  const saving = connection.saveData || /(^|-)2g$/.test(connection.effectiveType || '');
+  const go = async () => {
+    if (userHidden || saving || stage || failed) return;
+    if (document.hidden) { document.addEventListener('visibilitychange', function once() { if (!document.hidden) { document.removeEventListener('visibilitychange', once); go(); } }); return; }
+    if (await ensure()) apply();
+  };
+  const later = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 2500));
+  if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+  if (saving && !userHidden) { userHidden = true; label(); }    // on a data-saving connection she waits for a tap on the button (not remembered)
+  lift();
+  addEventListener('resize', lift, { passive: true });
+}

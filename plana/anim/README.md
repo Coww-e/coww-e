@@ -32,3 +32,10 @@ The life layer never replaces a clip and never writes a morph target. Reduced mo
 Rules it keeps: only bone rotations (plus the torso position) are written, never morph targets, so the expression system is untouched; weights per body-part channel always sum to 1, so nothing blends toward the T pose; no shadows are involved anywhere.
 
 Known limits: locomotion is in place (`meta.speed` tells the caller how fast to move the root); sitting assumes an invisible seat 0.43 m high. Hair and skirt are an approximation: independent angular springs with hard angle limits (5 degrees for hair, 3.2 for the skirt, 13 for the ribbons), no collision, so a long swing can in principle pass through the body. The eyes can turn about 6 degrees sideways and 4 degrees up or down before the iris reaches the edge of the eye, the head carries the rest of a turn. The wrist still covers up to about 50 mm per frame at 60 Hz when a fast clip is faded in (the run and dance clips move that fast on their own).
+
+## Perch (sitting on an edge)
+
+`perch` is a seated loop for the edge of a card: she sits with the legs hanging down and swinging a little, hands beside the hips. `sit` is a chair pose (legs forward) and needs an invisible seat; `perch` needs none. `go('perch')` plays `sit_down` first and leaves through `stand_up`, like `sit`. `perchGeometry(rig)` in `clips.js` returns the joint positions of the pose in metres (standing origin at the feet), which is how the website layer places the card edge: the underside of the thighs rests on the edge, the knees are just past it, the shins hang in the gutter or margin. Facing is set from outside the clip (a yaw of about 75 degrees on the root, towards the side the legs hang over).
+
+Limit: it is one pose. The legs hang straight down (the swing is small, about 4 cm at the ankle), so it reads well from the side and three quarters, and looks flat from the front.
+

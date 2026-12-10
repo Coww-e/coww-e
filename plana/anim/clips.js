@@ -199,6 +199,39 @@ Object.assign(DEFS, {
   } }
 });
 
+// ---------- perching: sitting on a ledge such as the top corner of a card (the legs hang over the edge, they do not reach a floor) ----------
+// The same body as sit (hips 0.345 m lower and 0.31 m back), but the shins hang straight down from the knees and swing a little, the feet relax,
+// and the hands rest on the ledge beside her. Placing her: the hips land on the ledge, see perchGeometry().
+const PERCH = { upper: V(0.16, -0.96, 0.02), fore: V(0.10, -0.74, 0.30) };
+function perchPose(p, c, ph, calm = 1) {
+  sitPose(p, c, 1, 1, 5, ph, calm);
+  const hd = TAU * ph;
+  for (const s of ['L', 'R']) {
+    const sg = SIDE[s], th = p.rig.bones['thigh' + s], kn = p.rig.bones['shin' + s], an = p.rig.bones['foot' + s];
+    const L1 = th.restPos.distanceTo(kn.restPos), L2 = kn.restPos.distanceTo(an.restPos);
+    const hip = p.pos('thigh' + s).clone();
+    const swing = 0.045 * Math.sin(hd + (s === 'L' ? 0 : 2.4)) + 0.012 * Math.sin(2 * hd + 1);           // the shins sway like a pendulum, out of step
+    const knee = hip.clone().add(V(0.012 * sg, -0.05, L1 * 0.99));
+    const dz = -0.035 + swing;
+    const ankle = knee.clone().add(V(0.008 * sg, -Math.sqrt(Math.max(0.01, L2 * L2 - dz * dz)) * 0.985, dz));
+    legIK(p, s, ankle, V(0.1 * sg, 0.3, 1), 0);
+    p.abs('foot' + s, 24 + 6 * Math.sin(hd + (s === 'L' ? 0.8 : 3.2)), 5 * sg, 0);                      // toes relaxed, pointing down
+    const k = 1;
+    arm(p, s, lerpDir(V(0.17, -0.98, 0.05), PERCH.upper, k), lerpDir(armFlex(V(0.17, -0.98, 0.05), 13, V(0, 0.2, 1)), PERCH.fore, k));
+    hand(p, s, 'relaxed');
+  }
+  p.rel('head', 3, 0, 0); p.rel('neck', 2, 0, 0);
+}
+DEFS.perch = { duration: 5, loop: true, sample: (p, t, ph, c) => perchPose(p, c, ph, c.params.life ? 0 : 1), meta: { note: 'sitting on a ledge with the legs hanging; see perchGeometry() for where the hips and feet end up' } };
+// Where the body ends up in the perch pose, in model space with her standing origin at (0,0,0): lets the page put the ledge under her.
+export function perchGeometry(rig) {
+  const p = new Pose(rig), c = makeContext(rig, { life: true });
+  DEFS.perch.sample(p, 0, 0, c); p.resolve();
+  const at = k => p.pos(k).clone();
+  const lowest = ['L', 'R'].map(s => at('toe' + s).y).reduce((a, b) => Math.min(a, b));
+  return { hips: at('hips'), knee: at('shinL'), ankle: at('footL'), toe: at('toeL'), head: at('head'), lowest };
+}
+
 // ---------- dance: 2 s loop, 4 beats (120 bpm) ----------
 const DANCE_ARM = [   // [time, upper xyz, fore xyz] for the left arm; the right arm runs half a cycle later
   [0.00, 0.50, -0.75, 0.40, 0.35, -0.10, 0.93], [0.25, 0.62, 0.55, 0.30, 0.30, 0.92, 0.20], [0.50, 0.50, -0.75, 0.40, 0.35, -0.10, 0.93],

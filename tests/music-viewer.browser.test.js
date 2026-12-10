@@ -121,7 +121,7 @@ async function boot(options = {}) {
     const create = document.createElement;
     document.createElement = function (tag, ...a) { if (String(tag).toLowerCase() === 'audio') window.__audioElements++; return create.call(this, tag, ...a); };
   }, { noWebGL });
-  await page.goto('https://site.test/');
+  await page.goto('https://site.test/?plana=0');   // these tests are about the record viewer alone: the Plana layer (own canvas, own loop) is left out, see tests/plana-layer in plana/embed
   await page.waitForSelector('.tab');
   return { page, context, errors };
 }

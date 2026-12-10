@@ -21,6 +21,7 @@ const _a = new THREE.Quaternion(), _c = new THREE.Quaternion(), _v = new THREE.V
 const PROFILE = {
   idle: { breath: 1, head: 1, eyes: 1, events: true },
   sit: { breath: 1, head: 1, eyes: 1, events: true },
+  perch: { breath: 1, head: 1, eyes: 1, events: true },
   sit_down: { breath: 0.4, head: 0.3, eyes: 1 },
   stand_up: { breath: 0.4, head: 0.3, eyes: 1 },
   walk: { breath: 0.55, head: 0.55, eyes: 1 },

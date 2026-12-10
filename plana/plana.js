@@ -2,8 +2,8 @@
 // and renders only while something changes (orbit, camera move, expression, or a motion playing). The GLB has no animation clips,
 // so motion comes from ./anim (a rig layer, authored clips and one controller); if that fails to load she simply stays in her rest pose.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { updateSun, loadModel, prepareModel, Face } from './core.js';
 
 const params = new URLSearchParams(location.search);
 const MODEL = /^[\w.-]+\.glb$/.test(params.get('glb') || '') ? params.get('glb') : 'Plana_mobile.glb';
@@ -84,7 +84,7 @@ function frame(now) {
   if (dirty && ready) {
     dirty = false;
     camera.updateMatrixWorld();
-    sunView.value.copy(SUN_WORLD).transformDirection(camera.matrixWorldInverse);
+    updateSun(camera);
     const t0 = performance.now();
     renderer.render(scene, camera);
     if (DEBUG) { stats.frames.push(now); if (stats.frames.length > 90) stats.frames.shift(); stats.cpuMs = performance.now() - t0; }
@@ -100,46 +100,7 @@ if (controls) controls.addEventListener('change', wake);
 canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); $('plana-load-text').textContent = 'The graphics context was lost. Reload if it does not come back.'; $('plana-load').classList.remove('done'); });
 canvas.addEventListener('webglcontextrestored', () => { $('plana-load').classList.add('done'); wake(); });
 
-// ---------- toon shading (from the creator's data in material.extras.plana) ----------
-const SUN_WORLD = new THREE.Vector3(0, 1, 0); // direction TO the light; the project's Sun is straight down
-const sunView = { value: new THREE.Vector3() };
-const HSV_GLSL = `vec3 hsvAdjust(vec3 c,float h,float s,float v,float fac){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),d=mx-mn;float hh=0.;
- if(d>1e-9){ if(mx==c.r)hh=mod((c.g-c.b)/d,6.); else if(mx==c.g)hh=(c.b-c.r)/d+2.; else hh=(c.r-c.g)/d+4.; } hh=mod(hh/6.+h-0.5,1.);
- float ss=clamp((mx>1e-9?d/mx:0.)*s,0.,1.),vv=mx*v; vec3 k=clamp(abs(mod(hh*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); return mix(c, vv*mix(vec3(1.),k,ss), fac);}`;
-
-function toonMaterial(src, data) {
-  const material = new THREE.MeshLambertMaterial({ map: src.map, transparent: src.transparent, alphaTest: src.alphaTest, side: src.side, depthWrite: src.depthWrite, name: src.name });
-  const shadow = data.shadow || {}, hsv = shadow.hsv, flat = shadow.const_linear_rgb || [0, 0, 0];
-  material.onBeforeCompile = shader => {
-    shader.uniforms.uSun = sunView;
-    shader.uniforms.uThr = { value: data.threshold };
-    shader.uniforms.uShadow = { value: new THREE.Vector3(...flat) };
-    shader.uniforms.uUseHSV = { value: hsv ? 1 : 0 };
-    shader.uniforms.uHSV = { value: hsv ? new THREE.Vector4(hsv.hue, hsv.sat, hsv.val, hsv.fac) : new THREE.Vector4(0.5, 1, 1, 0) };
-    shader.fragmentShader = 'uniform vec3 uSun,uShadow;uniform float uThr,uUseHSV;uniform vec4 uHSV;\n' + HSV_GLSL + '\n' + shader.fragmentShader.replace('#include <opaque_fragment>',
-      `vec3 tex = diffuseColor.rgb; float irr = 5.0*max(0.0, dot(normalize(normal), uSun));
-       bool lit = dot(tex*irr, vec3(0.2126,0.7152,0.0722)) >= uThr;
-       vec3 shc = uUseHSV>0.5 ? hsvAdjust(tex,uHSV.x,uHSV.y,uHSV.z,uHSV.w) : uShadow;
-       outgoingLight = lit ? tex : shc;
-       #include <opaque_fragment>`);
-  };
-  return material;
-}
-
-function outlineMesh(source, info, colour) {
-  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(colour[0] / 255, colour[1] / 255, colour[2] / 255, THREE.SRGBColorSpace), side: THREE.BackSide });
-  material.onBeforeCompile = shader => {
-    shader.uniforms.uT = { value: info.thickness_m };
-    shader.vertexShader = 'uniform float uT;\n' + shader.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n transformed += normalize(objectNormal) * uT;');
-  };
-  const mesh = new THREE.SkinnedMesh(source.geometry, material);
-  mesh.bind(source.skeleton, source.bindMatrix);
-  mesh.morphTargetInfluences = source.morphTargetInfluences; // same array: expressions move the outline with the surface
-  mesh.morphTargetDictionary = source.morphTargetDictionary;
-  mesh.frustumCulled = false;
-  mesh.name = source.name + ' outline';
-  return mesh;
-}
+// (toon shading, outlines, model preparation and the expression easing live in ./core.js, shared with the archive layer)
 
 // ---------- model ----------
 const outlines = [], toonSwaps = [];
@@ -147,67 +108,20 @@ const morphs = new Map(); // morph target name -> [[influences array, index], ..
 let root = null, framing = null, view = 'full';
 const current = {}, target = {};
 
+let face = null;
 function prepare(gltf) {
-  root = gltf.scene;
-  scene.add(root);
-  const skinned = [];
-  root.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
-  for (const mesh of skinned) {
-    mesh.frustumCulled = false;
-    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    const data = material.userData && material.userData.plana;
-    if (data && data.kind === 'toon') { const toon = toonMaterial(material, data); toonSwaps.push([mesh, material, toon]); mesh.material = toon; }
-    let node = mesh, info = null;
-    while (node && !info) { info = node.userData && node.userData.plana && node.userData.plana.outline; node = node.parent; }
-    const colour = info && info.per_material && info.per_material[material.name] && info.per_material[material.name].color_srgb8;
-    if (info && colour) { const outline = outlineMesh(mesh, info, colour); mesh.parent.add(outline); outlines.push(outline); }
-    if (mesh.morphTargetDictionary) {
-      for (const [name, index] of Object.entries(mesh.morphTargetDictionary)) {
-        if (!morphs.has(name)) morphs.set(name, []);
-        morphs.get(name).push([mesh.morphTargetInfluences, index]);
-      }
-    }
-  }
-  root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  const faceMesh = skinned.find(m => m.name.startsWith('Body_face'));
-  const faceBox = faceMesh ? new THREE.Box3().setFromObject(faceMesh) : null;
-  const faceY = faceBox ? (faceBox.min.y + faceBox.max.y) / 2 : box.max.y - 0.2;
-  framing = { height: box.max.y - box.min.y, width: box.max.x - box.min.x, bottom: box.min.y, faceY };
-  collectTextureStats(gltf);
-}
-
-function collectTextureStats(gltf) {
-  const seen = new Set();
-  let bytes = 0;
-  gltf.scene.traverse(o => {
-    const list = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of list) if (m && m.map && !seen.has(m.map.uuid)) { seen.add(m.map.uuid); const image = m.map.image; if (image) bytes += image.width * image.height * 4 * (m.map.generateMipmaps ? 4 / 3 : 1); }
-  });
-  stats.textureMB = bytes / 1048576;
-  stats.textureCount = seen.size;
+  const model = prepareModel(gltf, scene);
+  root = model.root; framing = model.framing;
+  outlines.push(...model.outlines); toonSwaps.push(...model.toonSwaps);
+  for (const [name, list] of model.morphs) morphs.set(name, list);
+  stats.textureMB = model.textures.megabytes; stats.textureCount = model.textures.count;
+  face = new Face(morphs, { reduced: REDUCED, current, target });
 }
 
 // ---------- expressions: eased toward their targets ----------
-const BLINK_MORPH = 'KK Eyes_default_cl';   // the eyes-closed shape; a blink is mixed in on top of whatever the expression or slider asks for
-const CLOSING = ['KK Eyes_smile_cl', 'KK Eyes_default_cl', 'KK Eyes_squeeze_cl', 'KK Eyes_squeeze_2_cl'];
-let lastBlink = 0;
-function applyMorph(name, value) {
-  if (name === BLINK_MORPH && animator && animator.life) value = Math.max(value, animator.life.blink);
-  const list = morphs.get(name); if (list) for (const [array, index] of list) array[index] = value;
-}
-function applyBlink() {
-  const life = animator && animator.life;
-  if (!life || life.blink === lastBlink) return;
-  lastBlink = life.blink; applyMorph(BLINK_MORPH, current[BLINK_MORPH] || 0);
-}
-// what the life layer needs to know each frame: where the visitor is, and whether the face already has the eyes closed
-function feedLife() {
-  const life = animator.life; if (!life) return;
-  life.setCamera(camera.position);
-  let closed = 0; for (const name of CLOSING) closed = Math.max(closed, current[name] || 0);
-  life.expressionClosure = closed;
-}
+const applyMorph = (name, value) => face.apply(name, value);
+const applyBlink = () => face.applyBlink();
+const feedLife = () => face.feed(camera.position);   // what the life layer needs each frame: where the visitor is, and whether the eyes are already closed
 // she looks where the visitor points or taps: a point on the line from the camera through the screen position, most of the way towards her
 // (at her own depth the point would be beside her head and she would look sideways at nothing; this way the turn matches where the pointer is on screen)
 const _gp = new THREE.Vector3(), _gr = new THREE.Vector3();
@@ -233,23 +147,8 @@ canvas.addEventListener('pointermove', event => {
   if (now - lastPointerGlance < 90) return;
   lastPointerGlance = now; glanceAt(event.clientX, event.clientY, 1.6);
 });
-function setTargets(map) {
-  for (const name of morphs.keys()) target[name] = map[name] || 0;
-  if (REDUCED) { for (const name of morphs.keys()) { current[name] = target[name]; applyMorph(name, current[name]); } syncSliders(); wake(); return; }
-  exprMoving = true; syncSliders(); wake();
-}
-function stepExpression(dt) {
-  const k = 1 - Math.exp(-dt * 14);
-  let moving = false;
-  for (const name of morphs.keys()) {
-    const c = current[name] || 0, t = target[name] || 0;
-    if (c === t) continue;
-    const next = Math.abs(t - c) < 0.003 ? t : c + (t - c) * k;
-    current[name] = next; applyMorph(name, next);
-    if (next !== t) moving = true;
-  }
-  exprMoving = moving;
-}
+function setTargets(map) { face.setTargets(map); exprMoving = face.moving; syncSliders(); wake(); }
+function stepExpression(dt) { face.step(dt); exprMoving = face.moving; }
 
 // ---------- camera views ----------
 const DOCK_PX = 76; // dock pill 52 + bottom gap 14 + a little air
@@ -381,7 +280,7 @@ function buildLifeToggles() {
     host.addEventListener('focusin', event => { if (event.target.matches('button, input, summary') && event.target.matches(':focus-visible')) glanceAtElement(event.target); });
   }
 }
-const STATES = [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['sit', 'Sit'], ['dance', 'Dance']];
+const STATES = [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['sit', 'Sit'], ['perch', 'Perch'], ['dance', 'Dance']];
 const GESTURES = [['wave', 'Wave'], ['fistbump', 'Fist bump'], ['point', 'Point'], ['lookAround', 'Look around']];
 function buildMotionUI() {
   if (!animator) return;
@@ -445,6 +344,7 @@ async function startAnimator() {
     const t0 = performance.now();
     animator = new PlanaAnimator(root, { reducedMotion: REDUCED, seed: params.has('seed') ? +params.get('seed') : undefined, onEvent: () => { syncMotionUI(); wake(); } });
     animator.start('idle');
+    face.animator = animator;
     stats.animSetup = performance.now() - t0;
     // she now stands in the idle pose instead of the T pose: fit the Full view to that
     root.updateMatrixWorld(true);
@@ -488,10 +388,10 @@ async function start() {
   if (debugInfo) stats.gpu = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
   let gltf;
   try {
-    gltf = await new Promise((resolve, reject) => new GLTFLoader().load('model/' + MODEL, resolve, event => {
+    gltf = await loadModel('model/' + MODEL, event => {
       if (event.lengthComputable) $('plana-load-fill').parentElement.style.setProperty('--p', (event.loaded / event.total).toFixed(3));
       else $('plana-load-fill').parentElement.style.setProperty('--p', '.5');
-    }, reject));
+    });
   } catch (error) {
     console.error(error);
     fail('Plana could not be loaded. Check the connection and try again.');
@@ -506,8 +406,7 @@ async function start() {
   flyTo('full', true);
   // Compile every shader and upload every texture while the loading screen is still up, so the first view does not stall.
   try { await renderer.compileAsync(scene, camera); } catch (error) { console.warn(error); }
-  camera.updateMatrixWorld();
-  sunView.value.copy(SUN_WORLD).transformDirection(camera.matrixWorldInverse);
+  updateSun(camera);
   renderer.render(scene, camera);
   ready = true;
   stats.firstFrame = performance.now() - begin;
