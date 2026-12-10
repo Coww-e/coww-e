@@ -870,3 +870,6 @@ body.manage-mode .itemtools{display:flex!important;opacity:1!important;transform
 @media(max-width:520px){.music-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.music-artist{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}}
 /* A bigger tap area for the footer link, without moving it. */
 footer a{display:inline-block;padding:9px 8px;margin:-9px -8px}
+
+/* Reduce music-card height by 4% on mobile; preserve width and artwork dimensions. */
+@media(max-width:520px){.music-entry{height:108.5px;min-height:108.5px}}
