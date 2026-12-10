@@ -787,36 +787,42 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
 #deleteConfirm .delete-copy{font-weight:500}
 #deleteConfirm .delete-actions button{font-weight:600}
 
-/* Black Agentic Glass: same geometry and layered treatment as the original silver glass. */
+/* Black Agentic Glass: restrained archive surface; preserve existing card geometry. */
 .music-entry.black-glass{
- background:linear-gradient(128deg,#292a2b 0%,#111314 19%,#343638 38%,#17191a 58%,#292b2d 78%,#101112 100%);
- background-size:220% 220%;
- border-color:#4c4e50;color:#f1f0ec;
- box-shadow:inset 0 1px 0 #ffffff30,inset 0 -1px 0 #050606,0 5px 16px #0003;
+ background:#17191a;
+ background-image:none;
+ border-color:#303335;
+ color:#f1f0ec;
+ box-shadow:0 2px 8px #0002;
+ transition:border-color .22s ease,box-shadow .22s ease;
 }
 .music-entry.black-glass::before{
- background:linear-gradient(116deg,#17191a 0%,#353739 17%,#111314 31%,#292b2d 46%,#151718 62%,#3a3c3e 78%,#111314 100%);
- background-size:230% 230%;
+ content:none;
 }
 .music-entry.black-glass::after{
- border-top:1px solid #ffffff35;border-left:1px solid #ffffff20;
- box-shadow:inset 0 0 0 1px #ffffff12;
+ border:1px solid #ffffff08;
+ box-shadow:none;
 }
 .music-entry.black-glass:hover{
- border-color:#777a7c;
- box-shadow:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #080909,0 9px 24px #0005;
- background-position:100% 50%;
+ border-color:#45494b;
+ background:#191b1c;
+ box-shadow:0 3px 10px #0003;
 }
-.music-entry.black-glass .music-title{color:#f4f3ef}
-.music-entry.black-glass .music-artist{color:#b9b9b5}
-.music-entry.black-glass .music-card-art{border-color:#ffffff36}
-.music-entry.black-glass .music-card-play{
- border-color:#85888a;background:#ffffff12;color:#f5f4f0;
- box-shadow:inset 0 1px 0 #ffffff18,0 1px 4px #0003;
+.music-entry.black-glass .music-title{color:#f2f1ed}
+.music-entry.black-glass .music-artist{color:#a4a6a5}
+.music-entry.black-glass .music-card-art{border-color:#ffffff20}
+/* The card is an archive entry, not a playback-control surface. */
+.music-entry .music-card-play{display:none!important}
+.music-entry.black-glass .music-card-copy{
+ justify-content:flex-start;
+ align-items:center;
+ gap:12px;
 }
-.music-entry.black-glass .music-card-play:hover{background:#ffffff24;border-color:#b8babc}
-.music-card-play{transform:translateY(-9px);border-color:#aaa79e;background:#ffffff66;box-shadow:inset 0 1px 0 #ffffffc9,0 1px 4px #17171414}
-.music-card-play:hover{background:#fff;border-color:#858279;box-shadow:inset 0 1px 0 #fff,0 2px 7px #17171420}
+.music-entry.black-glass .music-copy-text{
+ justify-content:center;
+ gap:6px;
+ min-width:0;
+}
 
 /* Requested music controls and a restrained 10% editor spacing reduction */
 .music-card-play{border-top:0;border-bottom:0;border-left:1px solid #c9c6bc;border-right:1px solid #c9c6bc}
