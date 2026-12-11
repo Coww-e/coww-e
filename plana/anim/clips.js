@@ -232,6 +232,54 @@ export function perchGeometry(rig) {
   return { hips: at('hips'), knee: at('shinL'), ankle: at('footL'), toe: at('toeL'), head: at('head'), lowest };
 }
 
+// ---------- more ways to sit on a surface ----------
+// perch is the legs-hanging pose (turn her to the front and it is a front dangle, turn her to the side and it is the corner pose). These sit on the surface itself:
+// cross-legged and legs stretched out in front. They only need room above the surface, nothing below it, which is what a phone has.
+// All of them share the chair body (hips 0.345 m lower, 0.31 m back); where the surface is in each one is in seatGeometry().
+const hipJoint = (p, s) => p.pos('thigh' + s).clone();
+const REST_UP = V(0.17, -0.98, 0.05);
+function sitArms(p, fn) {
+  for (const s of ['L', 'R']) { const [upper, fore] = fn(s, SIDE[s]); arm(p, s, upper, fore); hand(p, s, 'relaxed'); }
+}
+function crossPose(p, c, ph, calm = 1) {
+  sitPose(p, c, 1, 1, 4, ph, calm);
+  const hd = TAU * ph;
+  for (const s of ['L', 'R']) {
+    const sg = SIDE[s], top = s === 'L' ? 1 : 0, H = hipJoint(p, s);
+    legIK(p, s, H.clone().add(V(-sg * 0.13, -0.02 + 0.035 * top, 0.27 - 0.08 * top)), V(sg, 0.18, 0.15), 0);   // each shin crosses under the other knee
+    p.abs('foot' + s, 4, -sg * 62, -sg * 8);
+  }
+  sitArms(p, (s, sg) => [V(0.24, -0.9, 0.3), V(0.28, -0.55, 0.78)]);                                       // hands rest on the knees
+  p.rel('head', 3 + 1.2 * Math.sin(hd + 0.7) * calm, 0, 1.5);
+}
+function stretchPose(p, c, ph, calm = 1) {
+  sitPose(p, c, 1, 1, -9, ph, calm);
+  const hd = TAU * ph;
+  for (const s of ['L', 'R']) {
+    const sg = SIDE[s], H = hipJoint(p, s), front = s === 'L' ? 0 : 0.04;
+    legIK(p, s, H.clone().add(V(-sg * 0.012, -0.036 + front, 0.65 - 0.025 * (front ? 0 : 1))), V(0, 1, 0.1), 0);   // legs out along the surface, ankles together, the knees only just bent
+    p.abs('foot' + s, -22 + 4 * Math.sin(hd + (s === 'L' ? 0 : 1.7)) * calm, sg * 14, 0);
+  }
+  sitArms(p, (s, sg) => [V(0.22, -0.88, -0.42), V(0.28, -0.92, -0.2)]);                                      // leaning back on her hands
+  p.rel('head', 2, 0, 0);
+}
+Object.assign(DEFS, {
+  cross: { duration: 5, loop: true, sample: (p, t, ph, c) => crossPose(p, c, ph, c.params.life ? 0 : 1), meta: { note: 'cross-legged on a surface, facing front' } },
+  stretch: { duration: 5, loop: true, sample: (p, t, ph, c) => stretchPose(p, c, ph, c.params.life ? 0 : 1), meta: { note: 'legs out in front, leaning back on her hands; turn her to the side to lay the legs along a surface' } }
+});
+export const SEATED = ['sit', 'perch', 'cross', 'stretch'];
+// Where a seated pose puts the body, in model space with her standing origin at (0,0,0): the middle of the hips, how far below the hip joints the surface is,
+// the head and the extreme points of the body (hands, knees, feet), so the page can put the surface under her and know how much room she takes.
+const SEAT_SINK = { perch: 0.01, cross: 0.08, stretch: 0.08 };
+export function seatGeometry(rig, name) {
+  const p = new Pose(rig), c = makeContext(rig, { life: true });
+  DEFS[name].sample(p, 0, 0, c); p.resolve();
+  const at = k => p.pos(k).clone();
+  const hip = at('thighL').add(at('thighR')).multiplyScalar(0.5);
+  const keys = ['head', 'elbowL', 'elbowR', 'wristL', 'wristR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR', 'hips', 'chest'];
+  return { hip, sink: SEAT_SINK[name] ?? 0.01, pts: keys.map(k => ({ k, ...at(k) })), head: at('head') };
+}
+
 // ---------- dance: 2 s loop, 4 beats (120 bpm) ----------
 const DANCE_ARM = [   // [time, upper xyz, fore xyz] for the left arm; the right arm runs half a cycle later
   [0.00, 0.50, -0.75, 0.40, 0.35, -0.10, 0.93], [0.25, 0.62, 0.55, 0.30, 0.30, 0.92, 0.20], [0.50, 0.50, -0.75, 0.40, 0.35, -0.10, 0.93],

@@ -31,11 +31,21 @@ The life layer never replaces a clip and never writes a morph target. Reduced mo
 
 Rules it keeps: only bone rotations (plus the torso position) are written, never morph targets, so the expression system is untouched; weights per body-part channel always sum to 1, so nothing blends toward the T pose; no shadows are involved anywhere.
 
-Known limits: locomotion is in place (`meta.speed` tells the caller how fast to move the root); sitting assumes an invisible seat 0.43 m high. Hair and skirt are an approximation: independent angular springs with hard angle limits (5 degrees for hair, 3.2 for the skirt, 13 for the ribbons), no collision, so a long swing can in principle pass through the body. The eyes can turn about 6 degrees sideways and 4 degrees up or down before the iris reaches the edge of the eye, the head carries the rest of a turn. The wrist still covers up to about 50 mm per frame at 60 Hz when a fast clip is faded in (the run and dance clips move that fast on their own).
+Known limits: locomotion is in place (`meta.speed` tells the caller how fast to move the root); `sit` assumes an invisible seat 0.43 m high. Hair and skirt are an approximation: independent angular springs with hard angle limits (5 degrees for hair, 3.2 for the skirt, 13 for the ribbons), no collision, so a long swing can in principle pass through the body. The eyes can turn about 6 degrees sideways and 4 degrees up or down before the iris reaches the edge of the eye, the head carries the rest of a turn. The wrist still covers up to about 50 mm per frame at 60 Hz when a fast clip is faded in (the run and dance clips move that fast on their own).
 
-## Perch (sitting on an edge)
+## Perch and the other seated poses (sitting on a surface)
 
 `perch` is a seated loop for the edge of a card: she sits with the legs hanging down and swinging a little, hands beside the hips. `sit` is a chair pose (legs forward) and needs an invisible seat; `perch` needs none. `go('perch')` plays `sit_down` first and leaves through `stand_up`, like `sit`. `perchGeometry(rig)` in `clips.js` returns the joint positions of the pose in metres (standing origin at the feet), which is how the website layer places the card edge: the underside of the thighs rests on the edge, the knees are just past it, the shins hang in the gutter or margin. Facing is set from outside the clip (a yaw of about 75 degrees on the root, towards the side the legs hang over).
 
-Limit: it is one pose. The legs hang straight down (the swing is small, about 4 cm at the ankle), so it reads well from the side and three quarters, and looks flat from the front.
+### Three ways to sit on a surface
+
+The clips are `perch`, `cross` and `stretch`; they are all in `SEATED` (`clips.js`), which the controller routes through `sit_down` / `stand_up` like `sit`.
+
+- `perch`: legs hanging, hands beside the hips. Turned to the visitor it is a front dangle (the shins hang in front of the surface), turned a quarter or all the way to the side it hangs the legs over a corner.
+- `cross`: cross-legged, hands on the knees. It needs room above the surface, nothing below it (the skirt falls about 0.15 m).
+- `stretch`: legs out along the surface, ankles together, leaning back on her hands. Turned to the side it lies along a card edge or the top of a popup.
+
+`seatGeometry(rig, name)` returns the middle of the hips, how far below the hip joints the surface is (`sink`: 0.01 for `perch`, 0.08 for the poses where the thighs lie on it) and the joints of the pose. The website layer works out from that, for any yaw, where her feet have to stand so the hips meet the surface and how much room the body, the legs and the hair take.
+
+Limits: the legs of `perch` hang straight down (the swing is about 4 cm at the ankle). `cross` and `stretch` have no real contact with a surface: the thighs are placed 0.08 m above the surface line by hand, which was checked by eye from the front, three quarters and the side, not simulated. Hands never actually touch the knees or the surface. Hair and skirt hang through the surface line in all three, as they do in the other clips.
 

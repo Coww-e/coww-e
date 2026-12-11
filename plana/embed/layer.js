@@ -68,7 +68,7 @@ function start() {
         director = new Director(s, world, { reduced, suppress: on => { autoHidden = on; apply(); } });
         world.raw = promote;
         world.on((reason, nav) => { readInsets(); lift(); if (stage) { director.onWorld(reason, nav); } });
-        addEventListener('scroll', () => { if (s.visible) s.scrolled(); }, { passive: true });
+        addEventListener('scroll', () => { if (s.visible) s.scrolled(); }, { passive: true, capture: true });   // capture: a popup that scrolls inside itself carries her with it
         document.addEventListener('visibilitychange', () => { if (!document.hidden) s.wake(); });
         // she glances at where the visitor points or taps (never at the page content, only at the screen position)
         let lastGlance = 0;

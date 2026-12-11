@@ -22,6 +22,8 @@ const PROFILE = {
   idle: { breath: 1, head: 1, eyes: 1, events: true },
   sit: { breath: 1, head: 1, eyes: 1, events: true },
   perch: { breath: 1, head: 1, eyes: 1, events: true },
+  cross: { breath: 1, head: 1, eyes: 1, events: true },
+  stretch: { breath: 1, head: 1, eyes: 1, events: true },
   sit_down: { breath: 0.4, head: 0.3, eyes: 1 },
   stand_up: { breath: 0.4, head: 0.3, eyes: 1 },
   walk: { breath: 0.55, head: 0.55, eyes: 1 },

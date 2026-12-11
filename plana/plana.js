@@ -280,7 +280,7 @@ function buildLifeToggles() {
     host.addEventListener('focusin', event => { if (event.target.matches('button, input, summary') && event.target.matches(':focus-visible')) glanceAtElement(event.target); });
   }
 }
-const STATES = [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['sit', 'Sit'], ['perch', 'Perch'], ['dance', 'Dance']];
+const STATES = [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['sit', 'Sit'], ['perch', 'Perch'], ['cross', 'Cross-legged'], ['stretch', 'Legs out'], ['dance', 'Dance']];
 const GESTURES = [['wave', 'Wave'], ['fistbump', 'Fist bump'], ['point', 'Point'], ['lookAround', 'Look around']];
 function buildMotionUI() {
   if (!animator) return;

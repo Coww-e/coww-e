@@ -3,14 +3,14 @@
 // It only writes bone rotations (and the torso position). Face morph targets are never touched, so the expression system keeps working.
 import * as THREE from 'three';
 import { Rig, GROUPS } from './rig.js';
-import { DEFS, bakeClip } from './clips.js';
+import { DEFS, bakeClip, SEATED } from './clips.js';
 import { PlanaLife } from './life.js';
 
-const BASE = ['idle', 'walk', 'run', 'sit', 'perch', 'dance'];
-const seated = name => name === 'sit' || name === 'perch';   // perch = sitting on a ledge with the legs hanging
+const BASE = ['idle', 'walk', 'run', ...SEATED, 'dance'];
+const seated = name => SEATED.includes(name);   // sit = on a chair; perch, cross, stretch = on a ledge or a surface
 const LOCOMOTION = new Set(['walk', 'run']);
 // which base states a gesture may play over
-const GESTURE_OVER = { wave: ['idle', 'walk', 'sit', 'perch'], point: ['idle', 'sit', 'walk', 'perch'], fistbump: ['idle', 'sit'], lookAround: ['idle', 'sit', 'perch'] };
+const GESTURE_OVER = { wave: ['idle', 'walk', ...SEATED], point: ['idle', 'sit', 'walk', 'perch', 'cross', 'stretch'], fistbump: ['idle', 'sit'], lookAround: ['idle', ...SEATED] };
 export const GESTURES = Object.keys(GESTURE_OVER);
 const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 // How far a hand or foot may travel during a crossfade (m/s, peak). A fade between two very different poses is stretched until it stays below this.
@@ -87,8 +87,8 @@ export class PlanaAnimator {
     const path = [];
     if (seated(name)) {
       if (seated(end)) path.push([name, 0.5, 0]);   // sit <-> perch: the feet lift off or touch down
-      else { if (end !== 'idle') path.push(['idle', 0.3, 0.35]); path.push(['sit_down', 0.25, 0], [name, name === 'perch' ? 0.45 : 0.2, 0]); }
-    } else if (seated(end)) path.push(['stand_up', end === 'perch' ? 0.45 : 0.25, 0], [name, name === 'idle' ? 0.2 : 0.3, 0]);
+      else { if (end !== 'idle') path.push(['idle', 0.3, 0.35]); path.push(['sit_down', 0.25, 0], [name, name === 'sit' ? 0.2 : 0.45, 0]); }
+    } else if (seated(end)) path.push(['stand_up', end === 'sit' ? 0.25 : 0.45, 0], [name, name === 'idle' ? 0.2 : 0.3, 0]);
     else path.push([name, fade, 0]);
     this.queue = path;
     this._next();

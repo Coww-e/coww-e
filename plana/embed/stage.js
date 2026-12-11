@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { updateSun, loadModel, prepareModel, Face } from '../core.js';
 import { PlanaAnimator } from '../anim/controller.js';
-import { perchGeometry } from '../anim/clips.js';
+import { seatGeometry } from '../anim/clips.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const D2R = Math.PI / 180;
@@ -41,13 +41,17 @@ export class Stage {
     const gltf = await loadModel(this.options.url);
     const model = prepareModel(gltf, this.scene);
     this.root = model.root; this.framing = model.framing;
+    // Black dots were seen along the hair on a real phone: at this small size the outline pass on the thin hair ribbons fights the hair surface in the depth buffer.
+    // The hair is drawn without that pass here (the body, clothes and face keep their outlines); the viewer at /plana/ is unchanged.
+    for (const o of model.outlines) if (/hair/i.test(o.name)) o.visible = false;
     this.face = new Face(model.morphs, { reduced: this.reduced });
     this.animator = new PlanaAnimator(this.root, { reducedMotion: this.reduced, onEvent: () => this.wake() });
     this.animator.start('idle');
     this.face.animator = this.animator;
-    this.perch = perchGeometry(this.animator.rig);
+    this.geo = {}; for (const pose of ['perch', 'cross', 'stretch']) this.geo[pose] = seatGeometry(this.animator.rig, pose);
+    this.boxes = new Map();
     this.H = Math.max(1, this.framing.height);
-    this.camera = new THREE.OrthographicCamera(-HALF_W, HALF_W, this.H + TOP_PAD, -LOW_PAD, 0.1, 12);
+    this.camera = new THREE.OrthographicCamera(-HALF_W, HALF_W, this.H + TOP_PAD, -LOW_PAD, 3.4, 6.8);   // she fits inside about 1.6 m either side of z = 0: a tight depth range keeps the depth buffer precise on phones
     this.camera.position.set(0, 0, 5);
     this.canvasEl = canvas;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; });
@@ -79,17 +83,47 @@ export class Stage {
     this.renderer.setPixelRatio(this.pr);
     this.renderer.setSize(w, h, false);
     this.footprint = { w: Math.round(0.46 * this.s), h: Math.round(this.H * this.s * 0.97) };
+    this.boxes.clear();
     this.layoutHit();
     this.clampInside();
     this.dirty = true; this.place(this.x, this.y);
     this.wake();
   }
   layoutHit() {
-    const { hit } = this.els, s = this.s, sit = this.anchor || (this.animator && (this.animator.current === 'perch' || this.animator.target === 'perch'));
-    const w = 0.44 * s, h = (sit ? 0.78 : 1.0) * this.H * s;
-    const cx = this.feet.x + (sit ? -this.side * 0.16 * s : 0);
+    const { hit } = this.els, s = this.s, sit = this.anchor && this.sit;
+    const w = 0.44 * s;
+    let cx = this.feet.x, top = 0, h = this.H * s;
+    if (sit) {                                                      // seated: the grab area is the body above the surface, and the legs only when they hang
+      const m = this.seatBox(sit.pose, sit.yaw), seat = this.feet.y - m.oy;
+      cx = this.feet.x + m.hipDx; top = seat - m.up; h = m.up + (sit.pose === 'perch' ? m.down : 0.06 * s);
+    } else top = this.feet.y - h;
     hit.style.width = w + 'px'; hit.style.height = h + 'px';
-    hit.style.left = (cx - w / 2) + 'px'; hit.style.top = (this.feet.y - h) + 'px';
+    hit.style.left = (cx - w / 2) + 'px'; hit.style.top = top + 'px';
+  }
+  // How much room a seated pose takes, in pixels around the seat point (where the hips meet the surface; x to the right, y down, so above the surface is negative):
+  // the whole figure, the body above the surface (up, bx), what is below it (down, lx: the legs when they hang, otherwise only the skirt), what rests on the surface (sup),
+  // and where her standing origin is from the seat (ox, oy) so she can walk to the right place first. Measured from the pose itself; hair is not counted.
+  seatBox(pose, yaw) {
+    const key = pose + ':' + Math.round(yaw / D2R), known = this.boxes.get(key);
+    if (known) return known;
+    const g = this.geo[pose], s = this.s, c = Math.cos(yaw), n = Math.sin(yaw), ax = Math.abs(c), an = Math.abs(n);
+    const hx = g.hip.x * c + g.hip.z * n, contact = g.hip.y - g.sink;
+    const rel = q => ({ x: q.x * c + q.z * n - hx, y: q.y - contact });             // metres from the seat point, x to the right, y up
+    const up = [], low = [];
+    for (const q of g.pts) (rel(q).y >= -0.02 ? up : low).push(rel(q));
+    const torso = 0.2 * ax + 0.12 * an;
+    let bx0 = -torso, bx1 = torso, lx0 = -0.3, lx1 = 0.3, down = 0.17;                // torso and arms; the skirt
+    for (const q of up) { bx0 = Math.min(bx0, q.x - 0.08); bx1 = Math.max(bx1, q.x + 0.08); }
+    for (const q of low) { lx0 = Math.min(lx0, q.x - 0.08); lx1 = Math.max(lx1, q.x + 0.08); down = Math.max(down, -q.y + 0.07); }
+    const SUPPORT = { perch: [-0.12, 0.3, 0.12], cross: [-0.12, 0.3, 0.32], stretch: [-0.12, 0.62, 0.1] }[pose];   // what rests on the surface: z from, z to, half width (model space around the hips)
+    let sup0 = 1e9, sup1 = -1e9;
+    for (const ox of [-SUPPORT[2], SUPPORT[2]]) for (const oz of [SUPPORT[0], SUPPORT[1]]) { const x = ox * c + oz * n; sup0 = Math.min(sup0, x); sup1 = Math.max(sup1, x); }
+    const top = 0.72, px = v => v * s;
+    const x0 = Math.min(bx0, lx0), x1 = Math.max(bx1, lx1);
+    const box = { x0: px(x0), x1: px(x1), up: px(top), down: px(down), bx0: px(bx0), bx1: px(bx1), lx0: px(lx0), lx1: px(lx1), sup0: px(sup0), sup1: px(sup1), hang: 0.05 * s, hx0: px(-0.25 * n - 0.15), hx1: px(-0.25 * n + 0.15), hdown: px(0.45),
+      ox: -px(hx), oy: px(contact), hipDx: px(hx) };
+    this.boxes.set(key, box);
+    return box;
   }
   bounds() {
     const i = this.options.insets ? this.options.insets() : { t: 0, r: 0, b: 0, l: 0 }, fp = this.footprint, m = 6;
@@ -143,13 +177,13 @@ export class Stage {
     return Math.atan2(dx, dy > 0 ? dy * 0.6 : dy * 0.35);
   }
   restYaw() { return this.side * 28 * D2R; }
-  // Sit on a ledge: she is already standing at the right place (stand point of the ledge); anchor her to the card so she moves with it when the page scrolls.
-  sitOn(ledge, rectOfEl) {
-    const r = rectOfEl;
-    this.side = ledge.side;
-    this.yawGoal = ledge.side * 75 * D2R;
-    this.anchor = { el: ledge.el, side: ledge.side, dx: this.x - (ledge.side > 0 ? r.r : r.x), dy: this.y - r.y };
-    this.animator.go('perch');
+  // Sit down on a seat (world.seats): she is already standing at its stand point. She is anchored to the surface she sits on, so she moves with it when the page scrolls.
+  sitAt(seat, r) {
+    this.side = seat.yaw >= 0 ? 1 : -1;
+    this.yawGoal = seat.yaw;
+    this.sit = { pose: seat.pose, yaw: seat.yaw };
+    this.anchor = { el: seat.el, dx: this.x - r.left, dy: this.y - r.top };
+    this.animator.go(seat.pose);
     this.layoutHit();
   }
   leaveLedge() { this.anchor = null; this.yawGoal = this.restYaw(); this.animator.go('idle'); this.layoutHit(); }
@@ -276,7 +310,7 @@ export class Stage {
     const an = this.anchor, el = an.el;
     if (!el || !el.isConnected) { this.anchor = null; if (this.onLost) this.onLost('gone'); return; }
     const r = el.getBoundingClientRect();
-    const x = (an.side > 0 ? r.right : r.left) + an.dx, y = r.top + an.dy, b = this.bounds();
+    const x = r.left + an.dx, y = r.top + an.dy, b = this.bounds();
     if (r.height < 1 || y - this.footprint.h * 0.8 < b.minY - this.footprint.h * 0.2 || y > innerHeight + 4 || x < b.minX - 8 || x > b.maxX + 8) { this.anchor = null; this.animator.go('idle'); this.yawGoal = this.restYaw(); this.layoutHit(); if (this.onLost) this.onLost('away'); return; }
     this.x = x; this.y = y; this.write();
   }

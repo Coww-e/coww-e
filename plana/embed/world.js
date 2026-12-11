@@ -8,9 +8,14 @@ const box = el => { const r = el.getBoundingClientRect(); return { x: r.left, y:
 const visible = (r, vw, vh) => r.w > 1 && r.h > 1 && r.r > 0 && r.b > 0 && r.x < vw && r.y < vh;
 const overlap = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.y, b.y));
 const rect = (x, y, w, h) => ({ x, y, w, h, r: x + w, b: y + h });
+// the box of the lines of text inside an element (not the full-width element around them), so the empty space beside a short title counts as empty
+const lineBox = el => { const r = document.createRange(); r.selectNodeContents(el); const q = r.getBoundingClientRect(); return q.width > 1 ? rect(q.left, q.top, q.width, q.height) : box(el); };
 
 // the navigation panels the archive can show, by the names the site uses
 const PAGES = [['studio', 'jayeStudio'], ['learn', 'jayeLearn'], ['support', 'jayeSupport']];
+// the ways she can sit: [pose, yaw in degrees (+ faces right), corner]. Side on at a corner the legs hang outside the card; everywhere else the figure turns towards the visitor.
+const SEATING = [['perch', 0], ['perch', 30], ['perch', -30], ['perch', 62], ['perch', -62], ['perch', 75, true], ['perch', -75, true],
+  ['cross', 0], ['cross', 24], ['cross', -24], ['stretch', 78], ['stretch', -78]];
 
 export class World {
   constructor() {
@@ -26,7 +31,7 @@ export class World {
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
 
   start() {
-    addEventListener('scroll', this.onScroll, { passive: true });
+    addEventListener('scroll', this.onScroll, { passive: true, capture: true });   // capture: a popup that scrolls inside itself moves what she sits on too
     addEventListener('resize', this.onResize, { passive: true });
     addEventListener('orientationchange', this.onResize, { passive: true });
     addEventListener('popstate', this.onPop);
@@ -34,7 +39,7 @@ export class World {
     this.watch();
   }
   stop() {
-    removeEventListener('scroll', this.onScroll); removeEventListener('resize', this.onResize); removeEventListener('orientationchange', this.onResize);
+    removeEventListener('scroll', this.onScroll, { capture: true }); removeEventListener('resize', this.onResize); removeEventListener('orientationchange', this.onResize);
     removeEventListener('popstate', this.onPop); removeEventListener('hashchange', this.onPop);
     if (this.observer) this.observer.disconnect();
     this.observer = null; this.watched.clear(); clearTimeout(this.timer); clearTimeout(this.settle);
@@ -77,56 +82,86 @@ export class World {
     return null;
   }
 
-  // Everything she should not cover, and the cards she may perch on, in viewport pixels. weight: how much it matters to leave it uncovered.
+  // Everything she should not cover, and the surfaces she may sit on, in viewport pixels. weight: how much it matters to leave it uncovered.
+  // A surface is the top edge of something real on the page (a card, the tabs, the player, a popup, a block inside the music popup): { el, x0, x1, y, kind, face }.
+  // face is how much it matters to cover what is just under that edge (her skirt, or her legs when they hang).
   snapshot(footprint, bounds) {
     const vw = innerWidth, vh = innerHeight, nav = this.nav();
-    const blockers = [], cards = [];
-    const add = (el, kind, weight) => { if (!el) return; const r = box(el); if (visible(r, vw, vh)) blockers.push({ ...r, kind, weight, el }); };
+    const blockers = [], surfaces = [];
+    const addBox = (r, kind, weight, el) => { if (visible(r, vw, vh)) blockers.push({ ...r, kind, weight, el }); };
+    const add = (el, kind, weight) => { if (el) addBox(box(el), kind, weight, el); };
+    const surface = (el, kind, face, r = el && box(el)) => { if (el && r && visible(r, vw, vh)) surfaces.push({ el, x0: r.x, x1: r.r, y: r.y, kind, face }); };
     const panelEl = this.panelEl(nav);
     const panel = panelEl ? box(panelEl) : null;
     const modal = nav.menu || nav.profile || nav.about || !!nav.viewer;   // dialogs sit in the top layer: the page behind them is dimmed and out of reach, so only the dialog counts
     if (nav.page) {                                           // a full-screen page: its bar and its reading column
       add(panelEl.querySelector('.jv-bar'), 'ui', 3); add(panelEl.querySelector('.jv-body, .jv-main, main') || panelEl.firstElementChild, 'content', 2.5);
     } else if (modal && panel) {
-      blockers.push({ ...panel, kind: 'panel', weight: 3, el: panelEl });
+      if (nav.viewer === 'music' && this.musicParts(panelEl, addBox, surface)) { /* the parts of the music popup are the blockers */ }
+      else { blockers.push({ ...panel, kind: 'panel', weight: 3, el: panelEl }); if (!nav.menu) surface(panelEl, 'popup', 1.5, panel); }
     } else {                                                  // the archive itself
       add(document.querySelector('.top'), 'ui', 3);
-      add(document.querySelector('.toolbar'), 'ui', 2);
+      const count = $('count');
+      if (count) addBox(lineBox(count), 'content', 2, count);              // the small heading above the entries
+      const bar = document.querySelector('.toolbar');
+      add(bar, 'ui', 2); surface(bar, 'bar', 1.2);
       for (const el of document.querySelectorAll('#grid .item')) {
         const r = box(el);
         if (!visible(r, vw, vh)) continue;
         const kind = el.dataset.entryKind || 'image';
         blockers.push({ ...r, kind, weight: kind === 'image' ? 1 : 2, el });
-        if (kind === 'music' || kind === 'note') cards.push({ el: el.querySelector('.music-entry, .note') || el, kind });
+        surface(el, kind, kind === 'image' ? 0.4 : kind === 'music' ? 1.2 : 2, r);
       }
     }
-    if (!modal) { add(document.querySelector('.persistent-player:not([hidden])'), 'ui', 3); add($('planaToggle'), 'ui', 3); }   // above pages, below dialogs
+    if (!modal) {                                              // above pages, below dialogs
+      const player = document.querySelector('.persistent-player:not([hidden])');
+      add(player, 'ui', 3); surface(player, 'player', 1.2);
+      add($('planaToggle'), 'ui', 3);
+    }
     const hero = document.querySelector('.archive-stage-space');
     const stage = !nav.anyModal && !nav.page && hero ? box(hero) : null;   // the picture at the top is decoration: a good place to stand
     // her whole figure stays below a sticky header: bounds are the viewport's, minY is raised to the header's bottom edge plus her height
     const b = { ...(bounds || { minX: 10, maxX: vw - 10, minY: footprint.h + 10, maxY: vh - 10 }) };
     const header = blockers.filter(k => k.kind === 'ui' && k.y <= 4).reduce((m, k) => Math.max(m, k.b), 0);
     b.minY = Math.min(b.maxY, Math.max(b.minY, header + footprint.h + 4));
-    return { vw, vh, nav, panel, blockers, cards, stage: stage && visible(stage, vw, vh) ? stage : null, footprint, bounds: b, header };
+    return { vw, vh, nav, panel, blockers, surfaces, stage: stage && visible(stage, vw, vh) ? stage : null, footprint, bounds: b, header };
+  }
+  // The music popup is mostly empty space around a few blocks (the vinyl, the title, the progress bar, the buttons, the list), so it is described block by block:
+  // the line boxes of the title and the artist (not the full-width elements they sit in), every control, the list. The vinyl is a picture she may sit in front of.
+  // Returns false when the popup is not built the way it was (then the whole popup counts as one blocker).
+  musicParts(panelEl, addBox, surface) {
+    const stage = panelEl.querySelector('#vinylStage'), heading = panelEl.querySelector('.heading'), ruler = panelEl.querySelector('.ruler'), controls = panelEl.querySelector('.controls');
+    if (!stage || !heading || !ruler || !controls) return false;
+    const seen = new Set();
+    const art = box(stage); addBox(rect(art.x, art.y, art.w, art.h * 0.78), 'art', 0.5, stage);   // the sleeve and the record fill the upper part of the stage; below them is only the soft shadow
+    for (const el of panelEl.querySelectorAll('.viewer-title, .viewer-music-artist')) { seen.add(el); addBox(lineBox(el), 'ui', 3, el); }
+    for (const el of panelEl.querySelectorAll('button, a[href], input, select, .ruler > *')) { if (!seen.has(el)) { seen.add(el); addBox(box(el), 'ui', 3, el); } }
+    const list = panelEl.querySelector('.catalogue');
+    if (list) addBox(box(list), 'content', 2.5, list);
+    surface(heading, 'block', 0); surface(ruler, 'block', 0); surface(controls, 'block', 0);
+    surface(panelEl, 'popup', 0);
+    return true;
   }
 
   // How much of a rectangle lies on things she should not cover: 0 = clear, about 1 = on top of an image, 2 and more = on text, art and controls.
-  // skip: an element whose box does not count (the card she is sitting on).
-  coverRect(snap, r, skip) {
+  // skip: an element whose box does not count (the card she is sitting on). Returns the raw sum and the area so two rectangles can be added up.
+  coverParts(snap, r, skip, face) {
     let sum = 0;
     for (const b of snap.blockers) {
-      if (skip && (b.el === skip || b.el.contains(skip) || skip.contains(b.el))) continue;
+      if (skip && (b.el === skip || b.el.contains(skip))) continue;   // the thing she sits on, and what contains it
       sum += b.weight * overlap(r, b);
     }
+    if (face && skip) sum += face * overlap(r, box(skip));   // what is under the edge she sits on, at its own weight
     if (snap.stage) sum -= 0.5 * overlap(r, snap.stage);
-    return Math.max(0, sum) / Math.max(1, r.w * r.h);
+    return { sum: Math.max(0, sum), area: Math.max(1, r.w * r.h) };
   }
+  coverRect(snap, r, skip) { const c = this.coverParts(snap, r, skip); return c.sum / c.area; }
   // standing with the feet at (x, y)
-  cover(snap, x, y) { const { w, h } = snap.footprint; return this.coverRect(snap, rect(x - w / 2, y - h, w, h)); }
+  cover(snap, x, y, skip) { const { w, h } = snap.footprint; return this.coverRect(snap, rect(x - w / 2, y - h, w, h), skip); }
   // a straight walk from a to b: the worst cover along the way
-  pathCover(snap, a, b) {
+  pathCover(snap, a, b, skip) {
     let worst = 0;
-    for (let i = 1; i <= 5; i++) { const t = i / 5; worst = Math.max(worst, this.cover(snap, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)); }
+    for (let i = 1; i <= 5; i++) { const t = i / 5; worst = Math.max(worst, this.cover(snap, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, skip)); }
     return worst;
   }
   // true when a point is on a control she must never stand on (header, player, an open panel)
@@ -160,27 +195,48 @@ export class World {
     return best;
   }
 
-  // The corners of music cards, note cards and an open note popup that she could sit on, legs hanging outside.
-  // g (px): { above: body above the seat, drop: feet below the seat, legs: width the legs need, along: hips inside the edge, bodyW }
-  // side = 1: she faces right, the legs hang off the card's right edge; side = -1: the left edge.
-  ledges(snap, g) {
-    const out = [], { vw, vh } = snap;
-    const header = snap.blockers.filter(b => b.kind === 'ui' && b.y <= 4).reduce((m, b) => Math.max(m, b.b), 0);
-    const targets = snap.cards.map(c => ({ el: c.el, kind: c.kind }));
-    if (snap.nav.viewer === 'note' || snap.nav.viewer === 'music') targets.push({ el: $('entryViewer'), kind: 'popup' });
-    for (const t of targets) {
-      const r = box(t.el);
-      if (!visible(r, vw, vh) || r.y - g.above < header + 4 || r.y + g.drop > vh - 4) continue;
-      for (const side of [1, -1]) {
-        const edge = side > 0 ? r.r : r.x;
-        const legs = rect(side > 0 ? edge : edge - g.legs, r.y, g.legs, g.drop);
-        const cx = edge - side * g.along;
-        const body = rect(cx - g.bodyW / 2, r.y - g.above, g.bodyW, g.above);
-        if (legs.x < 2 || legs.r > vw - 2 || body.x < 2 || body.r > vw - 2) continue;
-        if (snap.blockers.some(b => (b.kind === 'ui' || b.kind === 'panel') && b.el !== t.el && (overlap(body, b) > 0 || overlap(legs, b) > 0))) continue;
-        // the legs hang in the space beside the card: nothing but gutter or margin may be there
-        if (snap.blockers.some(b => (b.kind === 'image' || b.kind === 'music' || b.kind === 'note') && !b.el.contains(t.el) && overlap(legs, b) > g.legs * g.drop * 0.15)) continue;
-        out.push({ el: t.el, kind: t.kind, side, edge, top: r.y, body, cover: this.coverRect(snap, body, t.el) });
+  // What a seat covers, after the page moved by (dx, dy): the average over body, legs and hair, and each part alone.
+  seatCover(snap, l, dx = 0, dy = 0) {
+    let sum = 0, area = 0; const each = [];
+    for (const [r, k, face] of l.parts) {
+      const c = this.coverParts(snap, dx || dy ? { ...r, x: r.x + dx, y: r.y + dy, r: r.r + dx, b: r.b + dy } : r, l.el, face);
+      sum += k * c.sum; area += k * c.area; each.push(c.sum / c.area);
+    }
+    return { all: sum / area, each };
+  }
+  // Places to sit. For every surface a few positions along its top edge, each with the poses that fit there: legs hanging (facing the visitor, turned, or side on at a corner so the legs hang
+  // outside the card), cross-legged, or legs stretched out along the edge. Every candidate knows what its body and its legs would cover, so the pose follows the room that is really there:
+  // legs only hang where nothing sits under the edge, and the folded poses, which need no room below, are what a crowded phone layout gets.
+  // fit(pose, yaw) is the stage's measure of the pose in pixels around the seat point (see Stage.seatBox).
+  seats(snap, fit, rand = Math.random) {
+    const out = [], { vw, vh, bounds: b, header } = snap, hard = k => k.kind === 'ui' || k.kind === 'panel';
+    for (const f of snap.surfaces) {
+      if (f.y < header + 20 || f.y > vh - 4) continue;
+      for (const [pose, deg, corner] of SEATING) {
+        const yaw = deg * Math.PI / 180, m = fit(pose, yaw), tries = corner ? 1 : 2;
+        for (let i = 0; i < tries; i++) {
+          let sx;
+          if (corner) sx = deg > 0 ? f.x1 + m.hang - m.sup1 : f.x0 - m.hang - m.sup0;                     // the knees just past the edge, the legs hang in the gutter
+          else {
+            const lo = f.x0 - m.sup0 - 2, hi = f.x1 - m.sup1 + 2;                                              // everything she rests on stays on the surface
+            if (hi < lo) break;
+            sx = lo + (i === 0 ? 0.5 + (rand() - 0.5) * 0.3 : rand()) * (hi - lo);
+          }
+          const body = rect(sx + m.bx0, f.y - m.up, m.bx1 - m.bx0, m.up), low = rect(sx + m.lx0, f.y, m.lx1 - m.lx0, m.down);
+          if (sx + m.x0 < 2 || sx + m.x1 > vw - 2 || body.y < header + 4 || low.b > vh - 4) continue;
+          const stand = { x: sx + m.ox, y: f.y + m.oy };
+          if (stand.x < b.minX - 4 || stand.x > b.maxX + 4 || stand.y > b.maxY + 2 || stand.y < b.minY) continue;
+          const own = k => k.el === f.el || k.el.contains(f.el);
+          const tolerance = 0.05 * (body.w * body.h + low.w * low.h);
+          if (snap.blockers.some(k => hard(k) && !own(k) && overlap(body, k) + overlap(low, k) > tolerance)) continue;   // never on a control or on the text of a popup
+          if (corner && snap.blockers.some(k => (k.kind === 'image' || k.kind === 'music' || k.kind === 'note') && !own(k) && overlap(low, k) > low.w * low.h * 0.15)) continue;   // the legs need the gutter
+          const hair = rect(sx + m.hx0, f.y, m.hx1 - m.hx0, m.hdown);                                       // the hair hangs down behind her: thin strands, so it counts for less than the body
+          if (snap.blockers.some(k => hard(k) && !own(k) && overlap(hair, k) > 0.2 * k.w * k.h)) continue;   // but it must not hide a label or a time
+          const l = { el: f.el, kind: f.kind, pose, yaw, sx, sy: f.y, stand, top: f.y, left: f.x0, parts: [[body, 1, 0], [low, 1, f.face], [hair, 0.3, f.face]] };
+          const c = this.seatCover(snap, l);
+          l.cover = c.all; l.covers = c.each;
+          out.push(l);
+        }
       }
     }
     return out;
