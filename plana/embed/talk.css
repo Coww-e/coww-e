@@ -1,0 +1,96 @@
+/* Plana's small speech panels: the tap menu, the FAQ, Text Help and Support, plus the one-line hints. Plain HTML and CSS, scoped to plana-* classes, nothing 3D.
+   They are content-sized and as small as they can be, with a tiny tail that points at her. They use the archive's own paper, ink and line colours. */
+.plana-talk,.plana-tip{--pt-ink:var(--ink,#20201d);--pt-paper:var(--paper,#f7f6f2);--pt-muted:var(--muted,#77766f);--pt-line:rgba(32,32,29,.2);
+  position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:1px solid var(--pt-line);border-radius:10px;background:var(--pt-paper);color:var(--pt-ink);
+  font:12px/1.35 var(--sans,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif);text-align:left;box-sizing:border-box;
+  overflow:visible;                                                                   /* a popover clips to its box by default; the tail sticks out of it */
+  width:max-content;max-width:min(200px,calc(100vw - 16px));-webkit-text-size-adjust:100%}
+.plana-talk:not(:popover-open),.plana-tip:not(:popover-open){display:none}
+.plana-talk[data-fallback],.plana-tip[data-fallback]{z-index:60}
+.plana-talk[hidden],.plana-tip[hidden]{display:none}
+.plana-talk.is-away,.plana-tip.is-away{opacity:0;pointer-events:none}                 /* while she is being moved the panel waits, then settles beside her */
+.plana-talk *,.plana-tip *{box-sizing:border-box}
+
+/* the tail: a tiny corner that points at her (talk.js sets data-tail to the side that faces her, and --ty / --tx to where along that side) */
+.plana-talk::after,.plana-tip::after{content:'';position:absolute;width:7px;height:7px;background:var(--pt-paper);border:1px solid var(--pt-line);pointer-events:none;transform:rotate(45deg)}
+.plana-talk[data-tail="left"]::after,.plana-tip[data-tail="left"]::after{left:-4.5px;top:calc(var(--ty,14px) - 3.5px);border-top-color:transparent;border-right-color:transparent}
+.plana-talk[data-tail="right"]::after,.plana-tip[data-tail="right"]::after{right:-4.5px;top:calc(var(--ty,14px) - 3.5px);border-left-color:transparent;border-bottom-color:transparent}
+.plana-talk[data-tail="down"]::after,.plana-tip[data-tail="down"]::after{bottom:-4.5px;left:calc(var(--tx,14px) - 3.5px);border-top-color:transparent;border-left-color:transparent}
+.plana-talk[data-tail="up"]::after,.plana-tip[data-tail="up"]::after{top:-4.5px;left:calc(var(--tx,14px) - 3.5px);border-right-color:transparent;border-bottom-color:transparent}
+
+/* a hint: one short line, never takes the pointer */
+.plana-tip{padding:5px 9px;font-size:11.5px;pointer-events:none;max-width:min(190px,calc(100vw - 16px))}
+
+/* the menu */
+.pt-menu{display:flex;flex-direction:column;padding:2px 3px}
+.pt-opt{display:block;width:100%;min-height:26px;margin:0;padding:3px 9px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pt-opt:hover{background:rgba(32,32,29,.06)}
+.pt-opt:active{background:rgba(32,32,29,.1)}
+.plana-talk button:focus-visible,.plana-talk a:focus-visible,.plana-key:focus-visible{outline:2px solid var(--pt-ink);outline-offset:-2px}
+.plana-talk input:focus,.plana-talk input:focus-visible{outline:none;border-color:var(--pt-ink)}   /* the field's own border is its focus ring */
+
+/* header row of the FAQ, an answer, Text Help and Support: small and quiet */
+.pt-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;padding:0 2px 0 8px;border-bottom:1px solid var(--pt-line);color:var(--pt-muted);font-size:10px;line-height:1}
+.pt-head .pt-back,.pt-head .pt-x{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:22px;margin:0;padding:0 5px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.pt-head .pt-back{padding:0 6px 0 3px;margin-left:-5px}
+.pt-head .pt-x{font-size:14px}
+.pt-head .pt-back:hover,.pt-head .pt-x:hover{background:rgba(32,32,29,.06);color:var(--pt-ink)}
+.pt-title i{margin-left:5px;font-style:normal;opacity:.75}
+
+/* the FAQ: one question at a time; slide (or use the arrows) for the next */
+.plana-talk[data-view="faq"]{width:160px}
+.pt-slide{display:flex;align-items:stretch;padding:2px 2px 2px 6px}
+.pt-arrow{flex:0 0 22px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;border-radius:7px;background:transparent;color:var(--pt-muted);font:inherit;font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation}
+.pt-arrow:hover{background:rgba(32,32,29,.06);color:var(--pt-ink)}
+.pt-track{flex:1 1 auto;min-width:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pt-track::-webkit-scrollbar{display:none}
+.pt-card{flex:0 0 100%;min-width:0;display:flex;scroll-snap-align:center;scroll-snap-stop:always}
+.pt-card .pt-opt{display:flex;align-items:center;justify-content:center;min-height:36px;padding:2px 4px;text-align:center;line-height:1.25}
+
+/* an answer and the offer to go there */
+.pt-answer{padding:6px 9px 8px}
+.pt-answer b{display:block;margin-bottom:2px;font-weight:600}
+.pt-answer p{margin:0}
+.pt-ask{margin-top:6px}
+.pt-ask span{display:block;margin-bottom:5px;color:var(--pt-muted)}
+.pt-yn{display:flex;gap:5px}
+.pt-yn button{min-height:28px;padding:3px 13px;border:1px solid var(--pt-line);border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.pt-yn button:hover{background:rgba(32,32,29,.06)}
+.pt-yn button.pt-yes{background:var(--pt-ink);border-color:var(--pt-ink);color:var(--pt-paper)}
+.pt-yn button.pt-yes:hover{background:#3a3a36}
+.pt-yn button:focus-visible{outline:2px solid var(--pt-ink);outline-offset:2px}
+.pt-handle{margin-top:6px;padding-top:6px;border-top:1px solid var(--pt-line)}
+.pt-handle a{color:var(--pt-ink);font-weight:600;text-underline-offset:2px}
+
+/* Text Help */
+.pt-log{display:flex;flex-direction:column;gap:4px;max-height:108px;padding:6px 8px 1px;overflow:auto;overscroll-behavior:contain}
+.pt-log[hidden]{display:none}
+.pt-log p{margin:0;max-width:100%;overflow-wrap:anywhere}
+.pt-log .v{align-self:flex-end;color:var(--pt-muted);text-align:right}
+.pt-log .p{align-self:flex-start}
+.pt-log .w{display:inline-flex;gap:3px;align-items:center;min-height:16px}
+.pt-log .w i{width:4px;height:4px;border-radius:50%;background:var(--pt-muted);animation:pt-dot 1s ease-in-out infinite}
+.pt-log .w i:nth-child(2){animation-delay:.15s}
+.pt-log .w i:nth-child(3){animation-delay:.3s}
+@keyframes pt-dot{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.pt-form{display:flex;gap:4px;align-items:center;padding:4px 4px 4px 6px}
+.pt-form[hidden]{display:none}
+.pt-form input{flex:1 1 auto;min-width:0;width:104px;min-height:26px;margin:0;padding:2px 7px;border:1px solid var(--pt-line);border-radius:7px;background:#fff;color:inherit;font:inherit;line-height:1.25;-webkit-appearance:none;appearance:none}
+@supports (-webkit-touch-callout:none){.pt-form input{font-size:16px}}         /* only iPhones and iPads zoom the page when a field under 16px is focused; everywhere else the field stays as small as the rest */
+.pt-form input::placeholder{color:var(--pt-muted)}
+.pt-form button{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0;padding:0;border:0;border-radius:7px;background:var(--pt-ink);color:var(--pt-paper);cursor:pointer;touch-action:manipulation}
+.pt-form button svg{width:14px;height:14px;display:block}
+.pt-form button:disabled{opacity:.4;cursor:default}
+.pt-note{margin:0;padding:0 8px 5px;color:var(--pt-muted);font-size:10.5px}
+.pt-note:empty,.pt-note[hidden]{display:none}
+.pt-limit{margin:0;padding:6px 8px 8px}
+
+/* a keyboard-only way in: a button that is out of sight until it is focused, next to the show / hide button */
+.plana-key{position:fixed;z-index:31;left:calc(12px + 40px + 6px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px) + var(--plana-lift,0px));min-height:40px;border:1px solid rgba(255,255,255,.55);border-radius:20px;
+  background:rgba(24,24,22,.72);color:#fff;font:12.5px/1 var(--sans,system-ui,sans-serif);cursor:pointer;
+  clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0;border-width:0}
+.plana-key:focus,.plana-key:focus-visible{clip-path:none;width:auto;height:auto;min-height:40px;padding:0 14px;border-width:1px;overflow:visible;outline:2px solid #fff;outline-offset:2px}
+.plana-key[hidden]{display:none}
+
+@media (prefers-reduced-motion:reduce){.pt-log .w i{animation:none;opacity:.6}.pt-track{scroll-behavior:auto}}

@@ -25,7 +25,7 @@ export class Stage {
     this.drag = null; this.dragged = false;
     this.last = 0; this.acc = 0; this.dirty = true;
     this.counts = { frames: 0, updates: 0, renders: 0, loops: 0 };   // for tests
-    this.onTick = null; this.onTap = null; this.onDrop = null; this.onGrab = null;
+    this.onTick = null; this.onTap = null; this.onDrop = null; this.onGrab = null; this.onMoved = null;
     this.guard = { level: 0, sum: 0, n: 0, wait: 2, pr: 0 };
     this.eye = new THREE.Vector3(0, 1.3, 2.6);
     this._v = new THREE.Vector3();
@@ -134,6 +134,7 @@ export class Stage {
     // one transform for the canvas and the grab area; rounded so a still figure never shimmers
     const x = Math.round((this.x - this.feet.x) * 4) / 4, y = Math.round((this.y - this.feet.y) * 4) / 4;
     this.els.body.style.transform = `translate3d(${x}px,${y}px,0)`;
+    if (this.onMoved) this.onMoved();                              // the talk panel (if one is open) follows her
   }
   place(x, y) { this.x = x; this.y = y; this.goal = null; this.speed = 0; this.write(); }
 

@@ -14,6 +14,7 @@ export class Director {
     this.state = 'rest'; this.wait = 2; this.stay = 0; this.hold = 0; this.time = 0;
     this.lastPerch = -1e9; this.lastMove = -1e9; this.seat = null; this.last = { pose: '', el: null }; this.pending = null;
     this.snap = null; this.dirty = true; this.nav = { where: null };
+    this.engaged = false; this.onTalk = null;   // engaged: the visitor is talking to her, so she stays where she is
     this.rand = Math.random;
     stage.onTick = dt => this.tick(dt);
     stage.onTap = () => this.tapped();
@@ -44,6 +45,7 @@ export class Director {
     if (this.pending && (this.pending.t -= dt) <= 0) { const fn = this.pending.fn; this.pending = null; fn(); }
     if (st.drag && st.drag.moved) { this.state = 'held'; this.hold = HOLD_AFTER_DRAG; this.seat = null; this.pending = null; return; }
     if (this.state === 'held') { if ((this.hold -= dt) <= 0) this.rest(rnd(1, 2.5)); return; }
+    if (this.engaged && (this.state === 'rest' || this.state === 'perched')) return;     // no wandering off, no standing up, while the visitor has her menu or chat open
     switch (this.state) {
       case 'rest':
         if ((this.wait -= dt) <= 0) this.decide();
@@ -176,5 +178,14 @@ export class Director {
     st.side = st.side || 1;
     if (!st.gesture('wave')) st.lookAtScreen(innerWidth / 2, innerHeight * 0.4, 1.2);
     if (this.state === 'rest') this.wait = Math.max(this.wait, 3);
+    if (this.onTalk) this.onTalk();                                                       // the visitor's menu (talk.js)
+  }
+  // The visitor opened (or closed) her menu or chat: she stops where she is while it is open, then carries on as before.
+  engage(on) {
+    this.engaged = !!on;
+    if (on) {
+      if (this.state === 'walking' || this.state === 'approach') { this.stage.stopWalk(); this.seat = null; this.pending = null; this.rest(3); }
+    } else if (this.state === 'rest') this.wait = Math.max(this.wait, rnd(2, 4));
+    else if (this.state === 'perched') this.stay = Math.max(this.stay, 6);
   }
 }
