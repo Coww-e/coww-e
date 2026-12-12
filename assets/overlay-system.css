@@ -624,3 +624,204 @@ dialog#deleteConfirm {
     transition: none;
   }
 }
+
+
+/* Two-tone editorial surfaces: warm paper for editing, black for structure. */
+dialog#editor::backdrop,
+dialog.jp-editor::backdrop,
+dialog#deleteConfirm::backdrop {
+  background: rgba(7,8,8,.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+dialog#editor {
+  background: #f6f5f1;
+  color: #171817;
+  border-color: rgba(0,0,0,.16);
+}
+#editor .modal {
+  background: #f6f5f1 !important;
+  color: #171817 !important;
+}
+#editor .modalhead {
+  margin: calc(-1 * clamp(20px, 4vw, 32px)) calc(-1 * clamp(20px, 4vw, 32px)) 24px;
+  padding: 20px clamp(20px, 4vw, 32px) 17px;
+  background: #101212;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+#editor .modalhead h2 { color: #f5f5f1; }
+#editor .close { color: #c7cbc6; border-color: rgba(255,255,255,.18); }
+#editor .close:hover { color: #fff; background: rgba(255,255,255,.08); }
+#editor .field > span:first-child { color: #686b66; }
+#editor .field input,
+#editor .field textarea,
+#editor .field select {
+  background: #fff !important;
+  color: #171817 !important;
+  border-color: #d6d5cf;
+  border-radius: 3px;
+}
+#editor .field input::placeholder,
+#editor .field textarea::placeholder { color: #92938d; }
+#editor .field :is(input,textarea,select):focus-visible {
+  border-color: #343936;
+  box-shadow: 0 0 0 3px rgba(20,24,22,.09);
+}
+#editor .field input[type="file"] {
+  background: #fff !important;
+  color: #555a55 !important;
+}
+#editor .field input[type="file"]::file-selector-button {
+  background: #171a19;
+  color: #fff;
+  border-color: #171a19;
+}
+#editor .metadata-options {
+  background: #fff;
+  border-color: #deddd7;
+}
+#editor .metadata-options label { color: #343834; }
+#editor .metadata-options input { accent-color: #171a19; }
+#editor .modalfoot {
+  background: #101212;
+  border-top-color: rgba(255,255,255,.12);
+}
+#editor .modalfoot .hint { color: #a2a6a1; }
+#editor .primary {
+  background: #f4f3ee;
+  color: #111312;
+  border-color: #f4f3ee;
+}
+#editor .primary:hover { background: #deded7; }
+
+/* Profile editor is its own composition, not a charcoal clone of the entry form. */
+dialog.jp-editor {
+  background: #f6f5f1 !important;
+  color: #171817 !important;
+  border-color: rgba(0,0,0,.16);
+  border-radius: 8px;
+  box-shadow: 0 30px 100px rgba(0,0,0,.48);
+}
+.jp-editor .jp-editor-form {
+  padding: 0;
+  background: #f6f5f1;
+  color: #171817;
+}
+.jp-editor .jp-editor-head {
+  margin: 0;
+  padding: 19px 22px;
+  background: #101212;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+.jp-editor .jp-editor-head h2 { color: #f5f5f1; }
+.jp-editor .jp-editor-close {
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  color: #e1e3df;
+}
+.jp-editor .jp-editor-close:hover { background: rgba(255,255,255,.1); color: #fff; }
+.jp-editor .jp-editor-avatar {
+  margin: 0;
+  padding: 20px 22px 17px;
+  background: #fff;
+  border-bottom: 1px solid #e2e0da;
+}
+.jp-editor .jp-preview {
+  background: #ecebe6;
+  border-color: #d5d4ce;
+  color: #171817;
+}
+.jp-editor .jp-file-label,
+.jp-editor .jp-text-action { color: #242824; }
+.jp-editor .jp-avatar-actions small,
+.jp-editor .jp-social-editor > small { color: #777a74; }
+.jp-editor .jp-brand-toggle {
+  margin: 0;
+  padding: 15px 22px;
+  background: #eeede8;
+  border-top: 0;
+  border-bottom: 1px solid #deddd7;
+  color: #272b27;
+}
+.jp-editor .jp-brand-toggle span { color: #272b27; }
+.jp-editor .jp-brand-toggle small { color: #777a74; }
+.jp-editor .jp-field {
+  margin: 17px 22px;
+}
+.jp-editor .jp-field > span,
+.jp-editor .jp-social-head > span { color: #686c66; }
+.jp-editor .jp-field :is(input,textarea,select),
+.jp-editor .jp-social-edit-row :is(input,select) {
+  background: #fff;
+  color: #171817;
+  border-color: #d5d4ce;
+  border-radius: 3px;
+}
+.jp-editor .jp-field :is(input,textarea,select)::placeholder,
+.jp-editor .jp-social-edit-row input::placeholder { color: #92948e; }
+.jp-editor .jp-field :is(input,textarea,select):focus-visible,
+.jp-editor .jp-social-edit-row :is(input,select):focus-visible {
+  border-color: #343936;
+  box-shadow: 0 0 0 3px rgba(20,24,22,.09);
+}
+.jp-editor .jp-social-editor {
+  margin: 22px 22px 0;
+  padding: 18px 0 20px;
+  border-top: 1px solid #deddd7;
+}
+.jp-editor #jpAddLink {
+  border-color: #d1d0ca;
+  color: #202420;
+}
+.jp-editor #jpAddLink:hover { background: #e9e8e2; }
+.jp-editor .jp-remove-link {
+  border-color: #d5d4ce;
+  color: #555a54;
+}
+.jp-editor .jp-remove-link:hover {
+  border-color: #b96e67;
+  color: #a54f49;
+}
+.jp-editor .jp-editor-error {
+  margin: 0 22px 15px;
+  color: #963f39;
+  border-color: rgba(150,63,57,.25);
+  background: rgba(150,63,57,.06);
+}
+.jp-editor .jp-editor-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 14px 22px max(14px, env(safe-area-inset-bottom));
+  background: #101212;
+  border-top: 1px solid rgba(255,255,255,.12);
+}
+.jp-editor .jp-cancel {
+  border-color: rgba(255,255,255,.2);
+  color: #e0e2dd;
+}
+.jp-editor .jp-save {
+  background: #f4f3ee;
+  border-color: #f4f3ee !important;
+  color: #111312;
+}
+.jp-editor .jp-save:hover { background: #deded7; }
+.jp-editor :is(button,input,textarea,select):focus-visible {
+  outline: 2px solid #555c56;
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  #editor .modalhead {
+    margin: -19px -19px 21px;
+    padding: 17px 19px 15px;
+  }
+  .jp-editor .jp-editor-head { padding: 17px 18px; }
+  .jp-editor .jp-editor-avatar { padding: 17px 18px 15px; }
+  .jp-editor .jp-brand-toggle { padding-right: 18px; padding-left: 18px; }
+  .jp-editor .jp-field { margin-right: 18px; margin-left: 18px; }
+  .jp-editor .jp-social-editor { margin-right: 18px; margin-left: 18px; }
+  .jp-editor .jp-editor-foot { padding-right: 18px; padding-left: 18px; }
+  .jp-editor .jp-editor-error { margin-right: 18px; margin-left: 18px; }
+}
