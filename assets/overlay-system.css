@@ -1,0 +1,626 @@
+/*
+ * COWCOS overlay system
+ * Shared visual foundation for authoring and destructive-action dialogs.
+ * About, profile display, Notes and Music viewers intentionally retain their
+ * specialised visual systems.
+ */
+
+:root {
+  --cow-overlay-ground: #090a0a;
+  --cow-overlay-surface: #0d0f0f;
+  --cow-overlay-raised: #141616;
+  --cow-overlay-control: #111313;
+  --cow-overlay-line: rgba(255,255,255,.105);
+  --cow-overlay-line-strong: rgba(255,255,255,.18);
+  --cow-overlay-text: #f2f2ef;
+  --cow-overlay-muted: #969995;
+  --cow-overlay-quiet: #6f7470;
+  --cow-overlay-action: #f1f1ed;
+  --cow-overlay-action-text: #101111;
+  --cow-overlay-danger: #d68c86;
+  --cow-overlay-radius: 10px;
+  --cow-overlay-ease: cubic-bezier(.2,.75,.2,1);
+  --cow-overlay-fast: 160ms;
+  --cow-overlay-medium: 230ms;
+}
+
+/* Shared native modal behaviour: scoped to the authoring and confirmation family. */
+:where(dialog#editor, dialog.jp-editor, dialog#deleteConfirm) {
+  box-sizing: border-box;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+  scrollbar-color: #3b403e transparent;
+  scrollbar-width: thin;
+}
+
+:where(dialog#editor, dialog.jp-editor, dialog#deleteConfirm)::backdrop {
+  background: rgba(0,0,0,.76);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+/* Archive authoring dialog */
+dialog#editor {
+  width: min(560px, calc(100% - 32px));
+  max-width: 560px;
+  max-height: calc(100vh - 32px);
+  max-height: min(88dvh, 780px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--cow-overlay-line-strong);
+  border-radius: var(--cow-overlay-radius);
+  background: var(--cow-overlay-surface);
+  color: var(--cow-overlay-text);
+  box-shadow: 0 32px 100px rgba(0,0,0,.58), 0 1px 0 rgba(255,255,255,.045) inset;
+  transform: translateY(8px);
+  opacity: 0;
+  transition: opacity var(--cow-overlay-medium) var(--cow-overlay-ease),
+              transform var(--cow-overlay-medium) var(--cow-overlay-ease);
+}
+
+dialog#editor[open] {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+#editor .modal {
+  padding: clamp(20px, 4vw, 32px);
+  color: inherit;
+  font: 400 13px/1.55 var(--sans);
+}
+
+#editor .modalhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 27px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--cow-overlay-line);
+}
+
+#editor .modalhead h2 {
+  margin: 0;
+  color: var(--cow-overlay-text);
+  font: 500 clamp(21px, 4vw, 25px)/1.15 var(--sans);
+  letter-spacing: -.045em;
+}
+
+#editor .close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--cow-overlay-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cow-overlay-muted);
+  font: 300 21px/1 var(--sans);
+  transition: color var(--cow-overlay-fast), border-color var(--cow-overlay-fast), background var(--cow-overlay-fast);
+}
+
+#editor .close:hover {
+  border-color: var(--cow-overlay-line-strong);
+  background: rgba(255,255,255,.055);
+  color: var(--cow-overlay-text);
+}
+
+#editor .field {
+  display: block;
+  min-width: 0;
+  margin: 19px 0;
+}
+
+#editor .field > span:first-child {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--cow-overlay-muted);
+  font: 500 9px/1.35 var(--sans);
+  letter-spacing: .115em;
+  text-transform: uppercase;
+}
+
+#editor .field input,
+#editor .field textarea,
+#editor .field select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid var(--cow-overlay-line);
+  border-radius: 5px;
+  outline: none;
+  background: var(--cow-overlay-control);
+  color: var(--cow-overlay-text);
+  font: 400 13px/1.45 var(--sans);
+  letter-spacing: 0;
+  transition: border-color var(--cow-overlay-fast), background var(--cow-overlay-fast), box-shadow var(--cow-overlay-fast);
+}
+
+#editor .field textarea {
+  min-height: 116px;
+  resize: vertical;
+}
+
+#editor .field input::placeholder,
+#editor .field textarea::placeholder {
+  color: var(--cow-overlay-quiet);
+  opacity: 1;
+}
+
+#editor .field :is(input, textarea, select):focus-visible {
+  border-color: rgba(255,255,255,.48);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.075);
+}
+
+#editor .field input[type="file"] {
+  min-height: 48px;
+  padding: 7px;
+  color: var(--cow-overlay-muted);
+  font-size: 11px;
+}
+
+#editor .field input[type="file"]::file-selector-button {
+  min-height: 31px;
+  margin: 0 10px 0 0;
+  padding: 0 11px;
+  border: 1px solid var(--cow-overlay-line-strong);
+  border-radius: 3px;
+  background: #202323;
+  color: var(--cow-overlay-text);
+  font: 500 10px var(--sans);
+  cursor: pointer;
+}
+
+#editor .field select {
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23969995' stroke-width='1.3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+}
+
+#editor .field .hint,
+#editor .hint {
+  display: block;
+  margin-top: 7px;
+  color: var(--cow-overlay-quiet);
+  font: 400 10px/1.55 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#editor .metadata-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 9px 16px;
+  padding: 13px;
+  border: 1px solid var(--cow-overlay-line);
+  border-radius: 5px;
+  background: rgba(255,255,255,.018);
+}
+
+#editor .metadata-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  color: #c5c9c5;
+  font: 400 11px/1.45 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#editor .metadata-options input {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  min-height: 14px;
+  margin: 1px 0 0;
+  accent-color: #ededeb;
+}
+
+#editor .modalfoot {
+  position: sticky;
+  bottom: calc(-1 * clamp(20px, 4vw, 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 27px calc(-1 * clamp(20px, 4vw, 32px)) calc(-1 * clamp(20px, 4vw, 32px));
+  padding: 16px clamp(20px, 4vw, 32px) max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cow-overlay-line);
+  background: rgba(13,15,15,.97);
+}
+
+#editor .modalfoot .hint {
+  max-width: 230px;
+  margin: 0;
+}
+
+#editor .primary {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 0 19px;
+  border: 1px solid var(--cow-overlay-action);
+  border-radius: 4px;
+  background: var(--cow-overlay-action);
+  color: var(--cow-overlay-action-text);
+  font: 600 11px/1 var(--sans);
+  transition: background var(--cow-overlay-fast), transform var(--cow-overlay-fast);
+}
+
+#editor .primary:hover {
+  background: #d9dbd6;
+  transform: translateY(-1px);
+}
+
+/* Profile editor: retain its dynamic form and storage/authentication lifecycle. */
+dialog.jp-editor {
+  width: min(500px, calc(100% - 32px));
+  max-width: 500px;
+  max-height: calc(100vh - 32px);
+  max-height: min(90dvh, 820px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--cow-overlay-line-strong);
+  border-radius: var(--cow-overlay-radius);
+  background: var(--cow-overlay-surface);
+  color: var(--cow-overlay-text);
+  box-shadow: 0 32px 100px rgba(0,0,0,.62), 0 1px 0 rgba(255,255,255,.045) inset;
+}
+
+.jp-editor .jp-editor-form {
+  padding: clamp(20px, 4vw, 30px);
+  color: inherit;
+}
+
+.jp-editor .jp-editor-head {
+  margin-bottom: 22px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--cow-overlay-line);
+}
+
+.jp-editor .jp-editor-head h2 {
+  color: var(--cow-overlay-text);
+  font-size: 21px;
+  letter-spacing: -.045em;
+}
+
+.jp-editor .jp-editor-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--cow-overlay-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cow-overlay-muted);
+  transition: background var(--cow-overlay-fast), color var(--cow-overlay-fast);
+}
+
+.jp-editor .jp-editor-close:hover {
+  background: rgba(255,255,255,.06);
+  color: var(--cow-overlay-text);
+}
+
+.jp-editor .jp-editor-avatar {
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom-color: var(--cow-overlay-line);
+}
+
+.jp-editor .jp-preview {
+  flex-basis: 64px;
+  width: 64px;
+  height: 64px;
+  border-color: var(--cow-overlay-line-strong);
+  background: #181b1a;
+}
+
+.jp-editor .jp-avatar-actions {
+  gap: 12px;
+}
+
+.jp-editor .jp-file-label,
+.jp-editor .jp-text-action {
+  color: #dedfdb;
+  font-size: 11px;
+}
+
+.jp-editor .jp-avatar-actions small,
+.jp-editor .jp-social-editor > small {
+  color: var(--cow-overlay-quiet);
+  font-size: 10px;
+}
+
+.jp-editor .jp-brand-toggle {
+  display: grid;
+  grid-template-columns: 16px minmax(0,1fr);
+  gap: 3px 10px;
+  align-items: start;
+  margin: 17px 0 21px;
+  color: #d9dbd7;
+  font: 500 11px/1.4 var(--sans);
+}
+
+.jp-editor .jp-brand-toggle input {
+  grid-row: span 2;
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: #ededeb;
+}
+
+.jp-editor .jp-brand-toggle small {
+  color: var(--cow-overlay-quiet);
+  font: 400 10px/1.45 var(--sans);
+}
+
+.jp-editor .jp-field {
+  margin: 17px 0;
+}
+
+.jp-editor .jp-field > span,
+.jp-editor .jp-social-head > span {
+  color: var(--cow-overlay-muted);
+  font-size: 9px;
+  letter-spacing: .115em;
+}
+
+.jp-editor .jp-field :is(input, textarea, select),
+.jp-editor .jp-social-edit-row :is(input, select) {
+  min-height: 43px;
+  padding: 10px 11px;
+  border: 1px solid var(--cow-overlay-line);
+  border-radius: 5px;
+  background: var(--cow-overlay-control);
+  color: var(--cow-overlay-text);
+  font: 400 12px/1.45 var(--sans);
+}
+
+.jp-editor .jp-field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.jp-editor .jp-field :is(input, textarea, select):focus-visible,
+.jp-editor .jp-social-edit-row :is(input, select):focus-visible {
+  border-color: rgba(255,255,255,.48);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.075);
+}
+
+.jp-editor .jp-social-editor {
+  margin-top: 23px;
+  padding-top: 19px;
+  border-top-color: var(--cow-overlay-line);
+}
+
+.jp-editor #jpAddLink {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--cow-overlay-line-strong);
+  border-radius: 3px;
+  color: #e2e3df;
+  font-size: 10px;
+}
+
+.jp-editor #jpAddLink:hover {
+  background: rgba(255,255,255,.06);
+}
+
+.jp-editor .jp-social-edit-row {
+  grid-template-columns: minmax(92px, 112px) minmax(0,1fr) 34px;
+  gap: 8px;
+}
+
+.jp-editor .jp-social-edit-row :is(input, select) {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  font-size: 11px;
+}
+
+.jp-editor .jp-remove-link {
+  width: 34px;
+  height: 34px;
+  border-color: var(--cow-overlay-line);
+  border-radius: 4px;
+  color: #b9bdb9;
+}
+
+.jp-editor .jp-remove-link:hover {
+  border-color: rgba(214,140,134,.55);
+  color: var(--cow-overlay-danger);
+}
+
+.jp-editor .jp-editor-error {
+  padding: 10px 12px;
+  border: 1px solid rgba(214,140,134,.28);
+  border-radius: 4px;
+  background: rgba(214,140,134,.07);
+  color: #e4a29b;
+}
+
+.jp-editor .jp-editor-foot {
+  position: sticky;
+  bottom: calc(-1 * clamp(20px, 4vw, 30px));
+  margin: 22px calc(-1 * clamp(20px, 4vw, 30px)) calc(-1 * clamp(20px, 4vw, 30px));
+  padding: 15px clamp(20px, 4vw, 30px) max(15px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cow-overlay-line);
+  background: rgba(13,15,15,.97);
+}
+
+.jp-editor .jp-editor-foot button {
+  min-height: 40px;
+  border-radius: 4px;
+  font: 500 11px/1 var(--sans);
+}
+
+.jp-editor .jp-cancel {
+  border-color: var(--cow-overlay-line-strong);
+  color: #c5c9c5;
+}
+
+.jp-editor .jp-save {
+  border-color: var(--cow-overlay-action);
+  background: var(--cow-overlay-action);
+  color: var(--cow-overlay-action-text);
+  font-weight: 600 !important;
+}
+
+.jp-editor .jp-save:hover {
+  background: #d9dbd6;
+}
+
+/* Destructive confirmation: compact, unmistakable, and not another generic form. */
+dialog#deleteConfirm {
+  width: min(380px, calc(100% - 36px));
+  max-width: 380px;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.17) !important;
+  border-radius: 8px;
+  background: #101212 !important;
+  color: var(--cow-overlay-text) !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.65);
+}
+
+#deleteConfirm .delete-panel {
+  padding: 25px 25px 20px;
+}
+
+#deleteConfirm .delete-heading,
+#deleteConfirm .delete-copy {
+  color: var(--cow-overlay-text) !important;
+}
+
+#deleteConfirm .delete-heading {
+  margin-bottom: 9px;
+  font: 500 19px/1.2 var(--sans);
+  letter-spacing: -.035em;
+}
+
+#deleteConfirm .delete-copy {
+  max-width: 34em;
+  color: var(--cow-overlay-muted) !important;
+  font: 400 12px/1.65 var(--sans);
+}
+
+#deleteConfirm .delete-actions {
+  gap: 9px;
+  margin-top: 23px;
+  padding-top: 17px;
+  border-top: 1px solid var(--cow-overlay-line);
+}
+
+#deleteConfirm .delete-actions button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--cow-overlay-line-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: #d1d4d0 !important;
+  font: 500 11px/1 var(--sans);
+}
+
+#deleteConfirm .delete-actions button:hover {
+  background: rgba(255,255,255,.06);
+}
+
+#deleteConfirm .delete-actions .delete-accept {
+  border-color: rgba(214,140,134,.48);
+  background: rgba(214,140,134,.13);
+  color: #efb2ab;
+}
+
+#deleteConfirm .delete-actions .delete-accept:hover {
+  border-color: rgba(214,140,134,.72);
+  background: rgba(214,140,134,.2);
+}
+
+#editor :is(button, input, textarea, select):focus-visible,
+.jp-editor :is(button, input, textarea, select):focus-visible,
+#deleteConfirm button:focus-visible {
+  outline: 2px solid rgba(255,255,255,.78);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  dialog#editor {
+    width: calc(100% - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: min(92dvh, 760px);
+  }
+
+  #editor .modal {
+    padding: 19px;
+  }
+
+  #editor .modalfoot {
+    bottom: -19px;
+    margin-right: -19px;
+    margin-left: -19px;
+    padding-right: 19px;
+    padding-left: 19px;
+  }
+
+  dialog.jp-editor {
+    width: calc(100% - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: min(93dvh, 790px);
+  }
+
+  .jp-editor .jp-editor-form {
+    padding: 19px;
+  }
+
+  .jp-editor .jp-editor-foot {
+    bottom: -19px;
+    margin-right: -19px;
+    margin-left: -19px;
+    padding-right: 19px;
+    padding-left: 19px;
+  }
+
+  .jp-editor .jp-social-edit-row {
+    grid-template-columns: minmax(78px, 98px) minmax(0,1fr) 32px;
+    gap: 6px;
+  }
+
+  #editor .metadata-options {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+}
+
+@media (max-height: 620px) and (max-width: 700px) {
+  dialog#editor,
+  dialog.jp-editor {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog#editor {
+    transition: none;
+    transform: none;
+  }
+
+  dialog#editor[open] {
+    animation: none;
+  }
+
+  #editor .close,
+  #editor .primary,
+  .jp-editor :is(.jp-editor-close, .jp-save, .jp-cancel, #jpAddLink) {
+    transition: none;
+  }
+}
