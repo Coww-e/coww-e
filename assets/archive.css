@@ -360,8 +360,8 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Site-wide pure-white surfaces; About popup intentionally excluded */
 body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important}.item img{background:#FFFFFF!important}
 /* :where() keeps the old specificity; the music viewer has its own graphite surface (vinyl-room.css). */
-.entry-viewer:where(:not(.music-view)),#editor{background:#FFFFFF!important;color:#000000!important}
-.entry-viewer:where(:not(.music-view)) .viewer-inner,#editor .modal{background:#FFFFFF!important;color:#000000!important}
+.entry-viewer:where(:not(.music-view)){background:#FFFFFF!important;color:#000000!important}
+.entry-viewer:where(:not(.music-view)) .viewer-inner{background:#FFFFFF!important;color:#000000!important}
 .entry-viewer:where(:not(.music-view)) .viewer-title,.entry-viewer .viewer-note-body,.entry-viewer:where(:not(.music-view)) .viewer-head{color:#000000!important}
 
 /* Tactile section selection: a restrained text lift and soft archive arrival */
