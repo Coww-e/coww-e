@@ -90,7 +90,8 @@ export class World {
     const blockers = [], surfaces = [];
     const addBox = (r, kind, weight, el) => { if (visible(r, vw, vh)) blockers.push({ ...r, kind, weight, el }); };
     const add = (el, kind, weight) => { if (el) addBox(box(el), kind, weight, el); };
-    const surface = (el, kind, face, r = el && box(el)) => { if (el && r && visible(r, vw, vh)) surfaces.push({ el, x0: r.x, x1: r.r, y: r.y, kind, face }); };
+    // own: the box of the element itself, when the surface is only a part of it (the sleeve inside the music popup's picture); the seat follows the element
+    const surface = (el, kind, face, r = el && box(el), own = r) => { if (el && r && visible(r, vw, vh)) surfaces.push({ el, x0: r.x, x1: r.r, y: r.y, ex: own.x, ey: own.y, kind, face }); };
     const panelEl = this.panelEl(nav);
     const panel = panelEl ? box(panelEl) : null;
     const modal = nav.menu || nav.profile || nav.about || !!nav.viewer;   // dialogs sit in the top layer: the page behind them is dimmed and out of reach, so only the dialog counts
@@ -122,7 +123,7 @@ export class World {
     const stage = !nav.anyModal && !nav.page && hero ? box(hero) : null;   // the picture at the top is decoration: a good place to stand
     // her whole figure stays below a sticky header: bounds are the viewport's, minY is raised to the header's bottom edge plus her height
     const b = { ...(bounds || { minX: 10, maxX: vw - 10, minY: footprint.h + 10, maxY: vh - 10 }) };
-    const header = blockers.filter(k => k.kind === 'ui' && k.y <= 4).reduce((m, k) => Math.max(m, k.b), 0);
+    const header = blockers.filter(k => k.kind === 'ui' && k.y <= 4 && k.w > vw * 0.5).reduce((m, k) => Math.max(m, k.b), 0);   // a bar across the screen, not a button in a corner (the music popup's close button)
     b.minY = Math.min(b.maxY, Math.max(b.minY, header + footprint.h + 4));
     return { vw, vh, nav, panel, blockers, surfaces, stage: stage && visible(stage, vw, vh) ? stage : null, footprint, bounds: b, header };
   }
@@ -139,8 +140,37 @@ export class World {
     const list = panelEl.querySelector('.catalogue');
     if (list) addBox(box(list), 'content', 2.5, list);
     surface(heading, 'block', 0); surface(ruler, 'block', 0); surface(controls, 'block', 0);
+    surface(stage, 'art', 0, this.sleeve(stage), art);                  // the top edge of the album sleeve: the place to sit while the record plays
     surface(panelEl, 'popup', 0);
     return true;
+  }
+  // Where the album sleeve is inside the music popup's picture. The sleeve is drawn in a WebGL canvas, so there is no element to measure:
+  // vinyl-room.js frames the sleeve and the record together, centred, as large as the picture allows, and that framing is a fixed ratio of the picture's size
+  // (measured at phone, tablet, laptop and landscape sizes: the sleeve is 0.531 of the width or 0.752 of the height, whichever is smaller, with the pair centred and a little above the middle).
+  // While the flat picture is showing instead (3D not ready), the picture's own box is used.
+  sleeve(stage) {
+    const q = box(stage);
+    if (stage.dataset.view !== 'ready') { const img = stage.querySelector('.vinyl-stage-fallback img, .vinyl-stage-noart'); const r = img && box(img); if (r && r.w > 8 && r.h > 8) return r; }
+    const side = Math.min(0.531 * q.w, 0.752 * q.h), unit = side / 2.55;
+    return rect(q.x + (q.w - 1.508 * side) / 2, q.y + q.h / 2 - 0.24 * unit - side / 2, side, side);
+  }
+
+  // The part of the screen between a sticky header and the player: while the page scrolls, a seat that leaves it is a seat she gives up. own: the element she sits on (it never limits her).
+  edges(own) {
+    const vh = innerHeight, nav = this.nav(), skip = el => !el || (own && (el === own || el.contains(own)));
+    let top = 0, bottom = vh;
+    if (nav.page) {
+      const bar = $(PAGES.find(([name]) => name === nav.page)[1]).querySelector('.jv-bar');
+      if (!skip(bar)) { const r = bar.getBoundingClientRect(); if (r.height > 1 && r.top <= 4) top = Math.max(0, r.bottom); }
+    } else if (!nav.anyModal) {
+      for (const el of [document.querySelector('.top'), document.querySelector('.toolbar')]) {
+        if (skip(el)) continue;
+        const r = el.getBoundingClientRect(); if (r.height > 1 && r.top <= 4 && r.bottom > 0) top = Math.max(top, r.bottom);
+      }
+      const player = document.querySelector('.persistent-player:not([hidden])');
+      if (!skip(player)) { const r = player.getBoundingClientRect(); if (r.height > 1 && r.top > vh * 0.5 && r.top < vh) bottom = Math.min(bottom, r.top); }
+    }
+    return { top, bottom };
   }
 
   // How much of a rectangle lies on things she should not cover: 0 = clear, about 1 = on top of an image, 2 and more = on text, art and controls.
@@ -171,7 +201,7 @@ export class World {
   }
   // A place to stand: the best of a handful of random candidates that is clear of controls, far enough from where she is now,
   // and reachable over open ground. Returns null when nothing is any better than where she stands.
-  pickSpot(snap, from, rand, { minMove = 0.18, walk = true, tries = 30 } = {}) {
+  pickSpot(snap, from, rand, { minMove = 0.18, walk = true, tries = 30, near = false } = {}) {
     const { vw, vh, bounds: b, footprint: fp } = snap;
     const cands = [];
     const rx = () => b.minX + rand() * Math.max(1, b.maxX - b.minX), ry = () => b.minY + rand() * Math.max(1, b.maxY - b.minY);
@@ -189,7 +219,7 @@ export class World {
       if (far < minMove) continue;
       const cover = this.cover(snap, x, y);
       if (walk && this.pathCover(snap, from, { x, y }) > Math.max(0.35, cover + 0.2)) continue;   // she does not walk across content to get there
-      const score = cover + 0.25 * (1 - Math.min(1, far * 2));
+      const score = cover + 0.25 * (near ? Math.min(1, far * 2) : 1 - Math.min(1, far * 2));   // near: the closest clear place (she is coming back into view, not wandering)
       if (!best || score < best.score) best = { x, y, score, cover };
     }
     return best;
@@ -225,14 +255,15 @@ export class World {
           const body = rect(sx + m.bx0, f.y - m.up, m.bx1 - m.bx0, m.up), low = rect(sx + m.lx0, f.y, m.lx1 - m.lx0, m.down);
           if (sx + m.x0 < 2 || sx + m.x1 > vw - 2 || body.y < header + 4 || low.b > vh - 4) continue;
           const stand = { x: sx + m.ox, y: f.y + m.oy };
-          if (stand.x < b.minX - 4 || stand.x > b.maxX + 4 || stand.y > b.maxY + 2 || stand.y < b.minY) continue;
+          // (the sleeve's top edge is near the top of the popup: she walks to the highest standing place there is and sits down from it; seated, her head is on screen)
+          if (stand.x < b.minX - 4 || stand.x > b.maxX + 4 || stand.y > b.maxY + 2 || stand.y < (f.kind === 'art' ? b.minY - 0.45 * snap.footprint.h : b.minY)) continue;
           const own = k => k.el === f.el || k.el.contains(f.el);
           const tolerance = 0.05 * (body.w * body.h + low.w * low.h);
           if (snap.blockers.some(k => hard(k) && !own(k) && overlap(body, k) + overlap(low, k) > tolerance)) continue;   // never on a control or on the text of a popup
           if (corner && snap.blockers.some(k => (k.kind === 'image' || k.kind === 'music' || k.kind === 'note') && !own(k) && overlap(low, k) > low.w * low.h * 0.15)) continue;   // the legs need the gutter
           const hair = rect(sx + m.hx0, f.y, m.hx1 - m.hx0, m.hdown);                                       // the hair hangs down behind her: thin strands, so it counts for less than the body
           if (snap.blockers.some(k => hard(k) && !own(k) && overlap(hair, k) > 0.2 * k.w * k.h)) continue;   // but it must not hide a label or a time
-          const l = { el: f.el, kind: f.kind, pose, yaw, sx, sy: f.y, stand, top: f.y, left: f.x0, parts: [[body, 1, 0], [low, 1, f.face], [hair, 0.3, f.face]] };
+          const l = { el: f.el, kind: f.kind, pose, yaw, sx, sy: f.y, stand, top: f.ey, left: f.ex, parts: [[body, 1, 0], [low, 1, f.face], [hair, 0.3, f.face]] };
           const c = this.seatCover(snap, l);
           l.cover = c.all; l.covers = c.each;
           out.push(l);

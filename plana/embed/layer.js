@@ -13,7 +13,7 @@ function start() {
 
   let userHidden = read() === 'hidden';            // the visitor turned her off
   let autoHidden = false;                          // no safe place on the page right now (a full-screen page covers everything)
-  let stage = null, world = null, director = null, talk = null, hints = null, loading = null, failed = false, worldOn = false;
+  let stage = null, world = null, director = null, talk = null, hints = null, music = null, drops = null, loading = null, failed = false, worldOn = false;
 
   // ---------- the button: plain HTML, always there ----------
   const link = document.createElement('link');
@@ -55,7 +55,7 @@ function start() {
     button.setAttribute('aria-busy', 'true');
     loading = (async () => {
       try {
-        const [{ Stage }, { World }, { Director }, { Talk }, { Hints }] = await Promise.all([import('./stage.js'), import('./world.js'), import('./director.js'), import('./talk.js'), import('./hints.js')]);
+        const [{ Stage }, { World }, { Director }, { Talk }, { Hints }, { Music }, { Drops }] = await Promise.all([import('./stage.js'), import('./world.js'), import('./director.js'), import('./talk.js'), import('./hints.js'), import('./music.js'), import('./drops.js')]);
         const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('talk.css', base).href; document.head.append(css);   // her small panels (menu, FAQ, text help)
         const layer = document.createElement('div');
         layer.className = 'plana-layer'; layer.setAttribute('aria-hidden', 'true');
@@ -72,7 +72,11 @@ function start() {
         talk = new Talk({ stage: s, world, director, insets: () => insets, button, reduced });
         director.onTalk = () => talk.toggle();                       // tapping her opens the menu
         hints = new Hints({ talk, stage: s, world });
-        world.on((reason, nav) => { readInsets(); lift(); if (stage) { director.onWorld(reason, nav); talk.onWorld(reason, nav); hints.onWorld(reason, nav); } });
+        director.closeTalk = () => talk.close();                     // three taps: her menu closes and she runs
+        music = new Music(); director.music = music; music.onChange = () => director.onMusic();   // listens to the player; never controls it
+        const dropMs = params.has('planaDebug') ? Number(params.get('planaDropMs')) : 0;          // a test knob (debug mode only): the pause between two dropped messages
+        drops = new Drops({ talk, stage: s, world, director, music, reduced, interval: dropMs > 0 ? dropMs : undefined }); talk.drops = drops;
+        world.on((reason, nav) => { readInsets(); lift(); if (stage) { director.onWorld(reason, nav); talk.onWorld(reason, nav); hints.onWorld(reason, nav); drops.onWorld(reason, nav); } });
         addEventListener('scroll', () => { if (s.visible) s.scrolled(); }, { passive: true, capture: true });   // capture: a popup that scrolls inside itself carries her with it
         document.addEventListener('visibilitychange', () => { if (!document.hidden) s.wake(); });
         // she glances at where the visitor points or taps (never at the page content, only at the screen position)
@@ -81,7 +85,7 @@ function start() {
         addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !s.visible || s.drag) return; s.lookAtScreen(e.clientX, e.clientY, 1.2); }, { passive: true });
         stage = s;
         world.start(); worldOn = true; director.start();
-        if (params.has('planaDebug')) window.planaLayer = { stage, world, director, talk, hints };
+        if (params.has('planaDebug')) window.planaLayer = { stage, world, director, talk, hints, music, drops };
         return s;
       } catch (error) {
         failed = true;
@@ -110,9 +114,9 @@ function start() {
       stage.show();
       director.onWorld('restore', world.nav());    // is there room for her now that she is back
       director.rest(2.5 + Math.random() * 2);      // she stays where she was for a moment before her own behaviour resumes
-      talk.sync(); hints.arrive();
+      talk.sync(); hints.arrive(); music.start(); drops.arrive();
     } else if (!want && stage.visible) {
-      talk.close(); hints.stop();                  // her menu, chat and hints go with her
+      talk.close(); hints.stop(); drops.stop(); music.stop();   // her menu, chat, hints and dropped messages go with her
       stage.hide();
       talk.sync();
     }

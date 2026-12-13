@@ -29,7 +29,7 @@ export class Talk {
     this.open = false; this.view = null; this.c = null; this.sig = ''; this.viaKey = false; this.closedAt = -1e9;
     this.log = []; this.draft = ''; this.note = ''; this.pending = null;        // the conversation lives in memory only: never stored, never written anywhere, gone with the page
     this.limit = { known: false, reached: false, left: 10 }; this.statusAt = -1e9; this.fetching = false;
-    this.tipOn = false; this.tipTimer = 0; this.awayTimer = 0; this.raf = 0;
+    this.tipOn = false; this.tipTimer = 0; this.awayTimer = 0; this.raf = 0; this.tipEnded = -1e9; this.dropOn = false; this.drops = null;   // dropOn: one of her little dropped messages is showing (drops.js)
 
     const popover = 'showPopover' in HTMLElement.prototype;
     const make = (cls, attrs) => {
@@ -60,7 +60,7 @@ export class Talk {
     if (this.open) this.close(); else this.openMenu({ key });
   }
   openMenu({ key = false } = {}) {
-    this.hideTip();
+    this.hideTip(); if (this.drops) this.drops.vanish(true);
     this.viaKey = key; this.sig = navSig(this.world.nav());
     this.director.engage(true);
     this.open = true;
@@ -91,14 +91,14 @@ export class Talk {
 
   // ---------- one-line hints (hints.js decides when) ----------
   say(text, ms) {
-    if (this.open || this.tipOn || !this.visible || this.stage.drag) return false;
+    if (this.open || this.tipOn || this.dropOn || !this.visible || this.stage.drag) return false;
     this.tip.textContent = text; this.tip.classList.remove('is-away');
     this.showPop(this.tip); this.fit(this.tip);
     this.tipOn = true;
     this.tipTimer = setTimeout(() => this.hideTip(), ms || 2800 + text.length * 55);
     return true;
   }
-  hideTip() { if (!this.tipOn) return; clearTimeout(this.tipTimer); this.tipOn = false; this.hidePop(this.tip); this.tip.textContent = ''; }
+  hideTip() { if (!this.tipOn) return; clearTimeout(this.tipTimer); this.tipOn = false; this.tipEnded = performance.now(); this.hidePop(this.tip); this.tip.textContent = ''; }
   get quiet() { return performance.now() - this.closedAt; }                           // how long since the visitor last dismissed a panel
 
   // ---------- where the panel goes ----------

@@ -12,6 +12,8 @@ One small transparent canvas that carries Plana over the archive. It is added to
 | `talk.js`, `talk.css` | what happens when she is tapped: the small menu, the FAQ, Text Help, Support, and one-line hints (plain HTML, no 3D) |
 | `faq.js` | the FAQ questions and answers (fixed text, no AI) |
 | `hints.js` | the contextual one-liners ("Nice track, huh?") |
+| `drops.js` | the small messages she drops into the page now and then (the words, the shuffled bag, the timing; the chip's css is in `talk.css`) |
+| `music.js` | listens to the player's audio element (never controls it) so she knows which track plays |
 | `../../api/plana-chat.js` | the server side of Text Help (the only AI feature), see below |
 
 ## Isolation
@@ -72,12 +74,25 @@ Rules enforced on the server: 10 accepted messages per session; a reply is at mo
 
 `node --test tests/plana-chat.test.js` runs the handler over real HTTP against a mock AI provider and a mock counter (no network, no key).
 
+## Scrolling while she sits
+
+A seated figure rides her seat while the page scrolls: she does not stand up because the page moved. `stage.followAnchor()` keeps her on the seat and gives it up only when it is about to leave the screen (her head reaches the top, the seat reaches the bottom, the card is gone or hidden). Then she stands up, and `director.runIn()` has her run to the nearest clear place in the visible page. Past a sticky bar or the player she is still drawn but cannot be grabbed (`.is-over`, pointer-events none), so she never catches a tap meant for a control. Scrolling also never ends her sit by itself: the timer that gets her up waits until the page has been still for 2.5 s.
+
+## Three taps, dropped messages, music and pictures (Task 8)
+
+- **Three quick taps (each within 450 ms of the one before) make her run** (`director.tapped()` / `runAway()`): the existing `run` clip, to a clear place in the visible page (cover at most 0.35, never on a control), in one or two legs, then a short rest and a wave or a look around. Cooldown 24 s; during it three taps are three ordinary taps. The first tap opens her menu as before, a second quick tap keeps it open, the third closes it and she runs. Reduced motion: she hops to the new place instead of running.
+- **Dropped messages** (`drops.js`, css at the end of `talk.css`): a few words on a small chip beside her, about every 90 s (80 to 125 % of it, so it never feels like a timer; `?planaDebug&planaDropMs=` changes it for tests). The chip is sized to its words, has no buttons, icons or tail, `pointer-events: none`, `aria-hidden`, drops in from just above with a small bounce (no animation under reduced motion), stays 3 to 5 s (longer for longer words) and sinks out. The words are in `LINES` (113 of them, six categories). `next()` is a shuffled bag remembered for the session (sessionStorage): every line once before any twice, never the same line or category twice in a row, "unexpected" ones are rare and never first, and lines written for a moment (`music`, `scroll`, `idle`, `tab:music`, `tab:images`, `tab:notes`) are used only then. The moment comes from the archive's state only: whether a track plays, the scroll distance in the last 5 s, 45 s without input, the open tab. Nothing on the page is read. A message waits (and looks again 6 s later) while a popup, page or dialog is open, her menu or a hint is showing, she is being moved or is walking, the visitor is typing or scrolling, or a hint ended less than 12 s ago.
+- **Music** (`music.js`, `director.musicStep()`): she listens to the player's audio element (play, pause, ended, ...) and only reads `dataset.entryId` and whether it is running. She never plays, pauses or seeks. When a track starts she goes to its card (`.item[data-entry-id]`), walks or runs, and sits there for as long as it plays; with the music popup open she sits on the top edge of the artwork instead. When another track starts she gets up and goes to that card; when it pauses she looks around, sits 5 to 9 s more and gets up by herself; when the popup closes she goes to the card. While a track plays no other music card is a seat. Every 70 to 150 s there is a 35 % chance of a short visit to an image card, so pictures are rarer than the playing card.
+- **Pictures** (`director.tryImage()`): without music she visits an image card on about 1 in 5 decisions, sitting on its upper edge or a corner with her legs hanging (the poses that fit the room the card leaves) or standing beside it, turned to it, on clear ground.
+
 ## Known limits
 
 - A modal `<dialog>` makes everything outside it inert, so she cannot be dragged or tapped while one is open (she is still drawn above it); her panels close when a dialog or page opens.
 - On a narrow phone the grid leaves almost no empty space. She prefers the header-free hero image, the margins and card edges, avoids text cards and controls, but will stand over an image card when nothing else is free.
 - The `sit` clip is a chair pose and is not used for resting on empty page; she sits on the top edge of something real, never on empty page (see Sitting).
-- Standing positions are in screen coordinates (they do not scroll with the page); a seated figure is attached to what she sits on and follows it, and stands up when it leaves the screen.
+- Standing positions are in screen coordinates (they do not scroll with the page); a seated figure is attached to what she sits on and follows it while the page scrolls (see Scrolling while she sits).
 - Seats on the music player were only exercised with a hand-placed bar (no audio in the test browser). On a phone the player floats over the page, so she rarely finds a seat there that covers nothing.
-- The artwork of the music popup is drawn in a canvas, so its size is estimated (the top 78 % of the stage); the seat under it relies on that.
+- The artwork of the music popup is drawn in a canvas (vinyl-room.js), so there is no element to measure: `world.sleeve()` works its place out from the stage size with a ratio measured at phone, tablet, laptop and landscape sizes (within about 2 px). If vinyl-room.js is ever reframed (`FIT_SPACE`, the sleeve or record size), re-measure those two numbers. While the flat picture is showing instead of the 3D scene, the picture's own box is used.
+- In a crowded two-column phone grid the playing card often has no safe edge of its own (the next card is right above it). She then takes the safest seat within about 2 card heights, and if there is none she stands beside the card. She does not cover another card's text or controls to be on her card.
+- Message drops, music and image visits, running: desktop Chromium on SwiftShader only so far; not measured on a real Android phone.
 - Hair is not part of the pose measure: a fixed strip 0.3 m wide and 0.45 m long hangs behind her for the cover check.

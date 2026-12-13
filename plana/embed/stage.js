@@ -21,7 +21,7 @@ export class Stage {
     this.visible = false; this.running = false; this.ready = false;
     this.x = 0; this.y = 0; this.goal = null; this.speed = 0; this.moveT = 0;
     this.yaw = 0; this.yawGoal = 0; this.side = 1;
-    this.anchor = null; this.scrollDirty = false;
+    this.anchor = null; this.scrollDirty = false; this.scrollAt = -1e9; this.edges = null;
     this.drag = null; this.dragged = false;
     this.last = 0; this.acc = 0; this.dirty = true;
     this.counts = { frames: 0, updates: 0, renders: 0, loops: 0 };   // for tests
@@ -159,6 +159,7 @@ export class Stage {
   // ---------- what she does ----------
   // Walk (or run) to a point on the screen. The ground speed follows the clip so the feet do not slide.
   walkTo(x, y, { run = false, onArrive = null } = {}) {
+    this.els.hit.classList.remove('is-over');
     const b = this.bounds();
     x = clamp(x, b.minX, Math.max(b.minX, b.maxX)); y = clamp(y, b.minY, Math.max(b.minY, b.maxY));
     if (this.reduced) { this.place(x, y); if (onArrive) onArrive(); return; }
@@ -187,7 +188,7 @@ export class Stage {
     this.animator.go(seat.pose);
     this.layoutHit();
   }
-  leaveLedge() { this.anchor = null; this.yawGoal = this.restYaw(); this.animator.go('idle'); this.layoutHit(); }
+  leaveLedge() { this.anchor = null; this.els.hit.classList.remove('is-over'); this.yawGoal = this.restYaw(); this.animator.go('idle'); this.layoutHit(); }
   get perched() { return !!this.anchor; }
   // look at a place on the screen for a moment (a pointer, a tap, a panel)
   lookAtScreen(px, py, seconds = 1.5) {
@@ -306,16 +307,24 @@ export class Stage {
     if (life) life.eyeContact = this.goal ? 0.3 : 0.9;
     return busy;
   }
-  // a perched figure moves with its card when the page scrolls; if the card scrolls out of sight she is simply standing where she was
+  // A perched figure rides her seat while the page scrolls under her, all the way: she does not get up because of scrolling.
+  // Only when the seat is about to leave the screen (her head reaches the top, the seat reaches the bottom, the card is gone) is the seat given up, and the director sends her running back into view.
+  // edges(el): the part of the screen that is really page (below a sticky header, above the player), given by the director; the seat she sits on itself never counts.
   followAnchor() {
     const an = this.anchor, el = an.el;
-    if (!el || !el.isConnected) { this.anchor = null; if (this.onLost) this.onLost('gone'); return; }
+    if (!el || !el.isConnected) { this.leaveSeat('gone'); return; }
     const r = el.getBoundingClientRect();
-    const x = r.left + an.dx, y = r.top + an.dy, b = this.bounds();
-    if (r.height < 1 || y - this.footprint.h * 0.8 < b.minY - this.footprint.h * 0.2 || y > innerHeight + 4 || x < b.minX - 8 || x > b.maxX + 8) { this.anchor = null; this.animator.go('idle'); this.yawGoal = this.restYaw(); this.layoutHit(); if (this.onLost) this.onLost('away'); return; }
+    const x = r.left + an.dx, y = r.top + an.dy, fp = this.footprint, m = this.sit ? this.seatBox(this.sit.pose, this.sit.yaw) : { up: fp.h * 0.55, oy: 0, hipDx: 0 };
+    const e = this.edges ? this.edges(el) : { top: 0, bottom: innerHeight }, seatY = y - m.oy, seatX = x + m.hipDx, head = seatY - m.up, low = seatY + (this.sit && this.sit.pose === 'perch' ? m.down : 0);
+    if (r.height < 1 || head < 1 || seatY > innerHeight - 2 || seatX < -fp.w * 0.3 || seatX > innerWidth + fp.w * 0.3) { this.leaveSeat('away'); return; }
+    this.els.hit.classList.toggle('is-over', head < e.top || low > e.bottom);   // past a sticky bar or the player she can still be seen, but she cannot be grabbed (and never catches a tap meant for it)
     this.x = x; this.y = y; this.write();
   }
-  scrolled() { if (this.anchor) { this.scrollDirty = true; this.wake(); } }
+  leaveSeat(why) {
+    this.anchor = null; this.els.hit.classList.remove('is-over'); this.animator.go('idle'); this.yawGoal = this.restYaw(); this.layoutHit();
+    if (this.onLost) this.onLost(why);
+  }
+  scrolled() { if (this.anchor) { this.scrollDirty = true; this.scrollAt = performance.now(); this.wake(); } }
 
   // If frames keep arriving late while she moves: lower the pixel ratio and the hair first, then draw motion at 30 fps.
   guardQuality(dt) {
