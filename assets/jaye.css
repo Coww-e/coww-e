@@ -1021,10 +1021,12 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 #jayeSupport .jlegal-pdf-link:focus-visible{outline:2px solid #14161b;outline-offset:3px}
 
 
-/* Hamburger wordmark artwork with an isolated, optional title-surface video. */
-.jn-menu .jn-wordmark-stage{position:relative;display:block;flex:0 0 auto;width:clamp(132px,43vw,158px);aspect-ratio:858/187;overflow:hidden;isolation:isolate;background:#0a0a0a}
-.jn-menu .jn-wordmark-video{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.jn-menu .jn-wordmark-video.is-unavailable{display:none}
-.jn-menu .jn-wordmark-image{position:relative;z-index:1;display:block;width:100%;height:100%;max-height:none;object-fit:contain}
-@media(max-width:370px){.jn-menu .jn-wordmark-stage{width:clamp(126px,42vw,140px)}}
-@media(prefers-reduced-motion:reduce){.jn-menu .jn-wordmark-video{display:none!important}}
+/* Full-width hamburger header video; the existing header dimensions stay untouched. */
+.jn-menu .jn-top{position:relative;isolation:isolate}
+.jn-menu .jn-header-video{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.jn-menu .jn-header-video.is-unavailable{display:none}
+.jn-menu .jn-brand.jn-wordmark{position:relative;z-index:1;display:block;flex:0 1 auto;width:clamp(132px,43vw,158px);aspect-ratio:858/187}
+.jn-menu .jn-wordmark-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain;mix-blend-mode:difference}
+.jn-menu .jn-x{position:relative;z-index:2;color:#fff;mix-blend-mode:difference}
+@media(max-width:370px){.jn-menu .jn-brand.jn-wordmark{width:clamp(126px,42vw,140px)}}
+@media(prefers-reduced-motion:reduce){.jn-menu .jn-header-video{display:none!important}}
