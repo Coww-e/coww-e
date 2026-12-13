@@ -1025,3 +1025,10 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .jn-menu .jn-brand.jn-wordmark{flex:0 1 auto;min-width:0;min-height:40px;gap:0;}
 .jn-menu .jn-wordmark-image{display:block;width:clamp(132px,43vw,158px);height:auto;max-height:36px;object-fit:contain;}
 @media(max-width:370px){.jn-menu .jn-wordmark-image{width:clamp(126px,42vw,140px);}}
+.jn-menu .jn-wordmark-stage{position:relative;display:block;flex:0 0 auto;width:clamp(132px,43vw,158px);aspect-ratio:858/187;overflow:hidden;isolation:isolate;background:#0a0a0a;}
+.jn-menu .jn-wordmark-video{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;}
+.jn-menu .jn-wordmark-video.is-unavailable{display:none;}
+.jn-menu .jn-wordmark-image{position:relative;z-index:1;width:100%;height:100%;max-height:none;object-fit:contain;}
+@media(max-width:370px){.jn-menu .jn-wordmark-stage{width:clamp(126px,42vw,140px);}}
+@media(prefers-reduced-motion:reduce){.jn-menu .jn-wordmark-video{display:none!important;}}
+
