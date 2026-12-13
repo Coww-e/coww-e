@@ -30,7 +30,7 @@
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
-  '<div class="jn-panel" tabindex="-1" autofocus><div class="jn-top"><div class="jn-brand jn-wordmark" aria-label="Cowcos"><span class="jn-wordmark-stage"><video class="jn-wordmark-video" src="assets/cowone-menu-video.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><img class="jn-wordmark-image" src="assets/cowcos-wordmark.svg" alt="Cowcos" width="858" height="187"></span></div><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
+  '<div class="jn-panel" tabindex="-1" autofocus><div class="jn-top"><video class="jn-header-video" src="assets/cowone-menu-video.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><div class="jn-brand jn-wordmark" aria-label="Cowcos"><img class="jn-wordmark-image" src="assets/cowcos-wordmark.svg" alt="Cowcos" width="858" height="187"></div><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
   '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li class="jn-signin-item"><a class="jn-row jn-signin-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label-stack"><span class="jn-label">Sign In</span><span class="jn-sublabel">ARCHIVE ACCESS</span></span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Policies &amp; Support'])+'</ul></nav>'+
   '</div>');
 
@@ -141,8 +141,8 @@
   const before=stack;stack=next.filter(known);
   // A panel is shown unless a page was opened on top of it; Back then brings it back.
   const shown=name=>{const at=stack.lastIndexOf(name);return at>-1&&!stack.slice(at+1).some(x=>x in pages)};
-  const wordmarkVideo=menu.querySelector(".jn-wordmark-video");
-  if(wordmarkVideo){if(shown("menu")&&!calm.matches){const playback=wordmarkVideo.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>wordmarkVideo.classList.add("is-unavailable"));}else{wordmarkVideo.pause();}}
+  const headerVideo=menu.querySelector(".jn-header-video");
+  if(headerVideo){if(shown("menu")&&!calm.matches){const playback=headerVideo.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>headerVideo.classList.add("is-unavailable"));}else{headerVideo.pause();}}
   Object.entries(dialogs).forEach(([name,el])=>{
    if(shown(name)){
     clearTimeout(leaving.get(el));leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';
