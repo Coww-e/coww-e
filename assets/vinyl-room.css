@@ -5,6 +5,7 @@
 #entryViewer.music-view{--bg:#f0ede8;--cap:#f4f1ec;--ink:#33322e;--soft:#666561;--edge:#6e6a63;--socket:#e4e0d9;
  --head:56px;--pad:clamp(20px,6vw,28px);--gutter:2.75rem;--shift:10px;--cat:var(--pad);
  --title-x:calc(var(--cat) + var(--gutter) - var(--shift));--row-pad:max(0px,calc(var(--cat) - var(--shift)));
+ --tracks-x:clamp(12px,3.2vw,16px);--q-head-x:var(--tracks-x);--q-row-pad:var(--tracks-x);--q-index-w:0px;
  --sans:"Jaye Sans",Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
  width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:none;font-family:var(--sans)}
 #entryViewer.music-view[open]{display:flex;flex-direction:column}
@@ -49,11 +50,11 @@
 #entryViewer.music-view .viewer-progress:disabled{cursor:default;opacity:.5}
 #entryViewer.music-view .viewer-progress:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 
-.controls{order:3;display:grid;grid-template-columns:48px 76px 48px;align-items:center;justify-content:center;column-gap:clamp(42px,13vw,76px);padding:8px var(--pad) 0;transform:translate(-3%,-3%)}
+.controls{order:3;display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:center;column-gap:clamp(46px,13.5vw,80px);padding:8px var(--pad) 0;translate:0 -6%}
 .controls .keys{display:contents}
-.controls .viewer-prev{order:1;transform:translateX(-8px)}
+.controls .viewer-prev{order:1}
 .controls .viewer-play{order:2}
-.controls .viewer-next{order:3;transform:translateX(8px)}
+.controls .viewer-next{order:3}
 .controls button{display:grid;place-items:center;min-width:48px;min-height:58px;margin:0;padding:4px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cap{display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border:1px solid rgba(70,67,60,.45);border-radius:50%;background:linear-gradient(145deg,#faf8f4,#e8e4dc);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 2px 5px rgba(50,45,35,.12);transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s,background .16s}
 .controls .viewer-play{min-width:84px;min-height:84px}
@@ -79,12 +80,11 @@
 .meta dt,.meta dd{margin:0}
 .meta dt{color:var(--soft)}
 .meta dd{overflow-wrap:anywhere}
-.vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:8px var(--pad) 6px var(--title-x);font:700 17px/1 var(--sans);letter-spacing:-.02em}
-.vinyl-queue-head>span:first-child{transform:translateX(-3%)}
+.vinyl-queue-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:8px var(--pad) 6px var(--q-head-x);font:700 17px/1 var(--sans);letter-spacing:-.02em}
 .vinyl-queue-head span+span{color:var(--soft);font-weight:500;font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
-.vinyl-queue-item{display:grid;grid-template-columns:calc(var(--title-x) - var(--row-pad) - 8px) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--row-pad);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
+.vinyl-queue-item{display:grid;grid-template-columns:var(--q-index-w) minmax(0,1fr);align-items:center;width:100%;min-height:60px;margin:0;padding:8px var(--pad) 8px var(--q-row-pad);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;content-visibility:auto;contain-intrinsic-size:auto 44px}
 .vinyl-queue-item:active{opacity:.55}
-.vinyl-queue-index{color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums;visibility:hidden}
+.vinyl-queue-index{min-width:0;overflow:hidden;color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums;visibility:hidden}
 .vinyl-queue-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .vinyl-queue-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 17px/1.25 var(--sans);letter-spacing:-.015em}
 .vinyl-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font:400 14px/1.3 var(--sans)}
@@ -110,7 +110,12 @@
  #entryViewer.music-view .viewer-title{font-size:clamp(30px,3.2vw,44px)}
  .controls{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
  .catalogue{display:flex;flex-direction:column;min-height:0;padding:0}
- #entryViewer.music-view{--cat:0px}
+ #entryViewer.music-view{--cat:0px;--q-head-x:var(--title-x);--q-row-pad:var(--row-pad);--q-index-w:calc(var(--title-x) - var(--row-pad) - 8px)}
+ .controls{grid-template-columns:48px 76px 48px;column-gap:clamp(42px,13vw,76px);translate:none;transform:translate(-3%,-3%)}
+ .controls .viewer-prev{transform:translateX(-8px)}
+ .controls .viewer-next{transform:translateX(8px)}
+ .controls :is(#viewerPlay,#viewerPrev,#viewerNext){translate:0 -3%}
+ .vinyl-queue-head>span:first-child{transform:translateX(-3%)}
  .meta,.vinyl-queue-head{flex:none;padding-right:0}
  .vinyl-queue{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(51,50,46,.3) transparent;padding:6px 0 max(12px,env(safe-area-inset-bottom));-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 24px),transparent)}
  .vinyl-queue-item{padding-right:0}
@@ -132,7 +137,7 @@
 }
 @media(max-width:360px){
  #entryViewer.music-view{--pad:20px;--gutter:2.4rem}
- .controls{column-gap:clamp(34px,10vw,48px)}
+ .controls{column-gap:clamp(34px,10.8vw,48px)}
 }
 @media(prefers-reduced-motion:reduce){.cap{transition:none}}
 
@@ -145,9 +150,10 @@
 .vinyl-queue-item{position:relative}
 
 
-/* Directional hand-off: keep the outgoing flat sleeve visible while the live WebGL canvas moves to the incoming track. */
+/* Hand-off between songs: the cover dissolves inside the 3D scene; only the outgoing title and artist are kept here for a moment,
+   on top of the new heading's place, and fade out before the new ones fade in. */
 #entryViewer.music-view #viewerContent{position:relative;isolation:isolate}
-#entryViewer.music-view .track-transition-old{position:absolute;left:0;right:0;z-index:4;pointer-events:none;overflow:hidden;background:var(--bg);will-change:transform,opacity}
+#entryViewer.music-view .track-transition-old{position:absolute;left:0;right:0;z-index:4;pointer-events:none;will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){#entryViewer.music-view .track-transition-old{display:none}}
 /* Slightly lift only the playback and track-navigation controls. */
-.controls :is(#viewerPlay,#viewerPrev,#viewerNext),.persistent-player :is(#playerToggle,#closePlayer){translate:0 -3%}
+.persistent-player :is(#playerToggle,#closePlayer){translate:0 -3%}

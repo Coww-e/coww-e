@@ -516,30 +516,32 @@ persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlaybac
 persistentAudio.addEventListener('error',()=>{if(persistentAudio.dataset.entryId&&persistentAudio.getAttribute('src'))showAudioProblem()});
 const wordCount=text=>{const n=(text||'').split(/\s+/).filter(Boolean).length;return n+(n===1?' WORD':' WORDS')};
 function animateTrackSwitch(oldSheet,direction){
- if(!oldSheet||matchMedia('(prefers-reduced-motion: reduce)').matches){oldSheet?.remove();return}
  const content=$('viewerContent');
  const fresh=content.querySelector('.sheet');
- if(!fresh){oldSheet.remove();return}
- // A cloned WebGL canvas is blank by design. Show the cached flat sleeve fallback in the outgoing layer instead.
- const oldStage=oldSheet.querySelector('.vinyl-stage');
- if(oldStage)oldStage.dataset.view='loading';
- oldSheet.querySelector('canvas')?.remove();
- oldSheet.setAttribute('aria-hidden','true');
- oldSheet.inert=true;
- oldSheet.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
- oldSheet.classList.add('track-transition-old');
- oldSheet.style.top=(-content.scrollTop)+'px';
- content.appendChild(oldSheet);
+ const leaving=oldSheet&&oldSheet.querySelector('.heading'),arriving=fresh&&fresh.querySelector('.heading');
+ if(!leaving||!arriving||matchMedia('(prefers-reduced-motion: reduce)').matches){oldSheet?.remove();return}
+ // Only the words change place, one after the other. The cover dissolves inside the 3D scene (assets/vinyl-room.js), and the keys,
+ // the ruler and the list stay exactly where they are, so nothing is ever drawn twice or shifted over itself.
  content.scrollTop=0;
- const duration=480,easing='cubic-bezier(.22,.72,.18,1)';
- fresh.animate([{opacity:.72,transform:'translate3d('+(direction*26)+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration,easing,fill:'both'});
- oldSheet.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:'translate3d('+(-direction*22)+'px,0,0)'}],{duration,easing,fill:'forwards'}).onfinish=()=>oldSheet.remove();
+ const layer=document.createElement('div');
+ layer.className='track-transition-old';
+ layer.setAttribute('aria-hidden','true');
+ layer.inert=true;
+ leaving.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+ layer.appendChild(leaving);
+ layer.style.top=(arriving.getBoundingClientRect().top-content.getBoundingClientRect().top+content.scrollTop)+'px';
+ content.appendChild(layer);
+ const easing='cubic-bezier(.22,.72,.18,1)',drift=14;
+ leaving.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:'translate3d('+(-direction*drift)+'px,0,0)'}],{duration:150,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>layer.remove();
+ arriving.animate([{opacity:0,transform:'translate3d('+(direction*drift)+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:300,delay:150,easing,fill:'backwards'});
+ fresh.querySelector('.vinyl-queue-item[aria-current="true"]')?.animate([{opacity:.3},{opacity:1}],{duration:380,delay:80,easing,fill:'backwards'});
 }
 function openEntryViewer(entry){
  const dialog=$('entryViewer');
  $('viewerContent').querySelectorAll('.track-transition-old').forEach(node=>node.remove());
  const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
  const oldSheet=switchingTrack?dialog.querySelector('#viewerContent .sheet')?.cloneNode(true):null;
+ const keepLive=Boolean(oldSheet&&oldSheet.querySelector('.vinyl-stage[data-view="ready"]')); // the 3D picture is showing: the next song continues on it
 
  const tracks=entries.filter(item=>item.kind==='music'&&item.audio_path);
  const previousIndex=tracks.findIndex(item=>item.id===dialog.dataset.entryId),nextIndex=tracks.findIndex(item=>item.id===entry.id);
@@ -550,7 +552,7 @@ function openEntryViewer(entry){
  $('entryViewer').classList.toggle('note-view',entry.kind==='note');
  if(entry.kind==='music'&&entry.image_path)$('entryViewer').style.setProperty('--viewer-art','url("'+imageUrl(entry.image_path).replace(/["\\\r\n]/g,'')+'")');else $('entryViewer').style.removeProperty('--viewer-art');
  $('viewerType').textContent=entry.kind==='music'?'Music':'NOTES';
- $('viewerContent').innerHTML=entry.kind==='music'?'<div class="sheet"><section class="plate" aria-label="Selected track"><div class="vinyl-stage" id="vinylStage" data-view="loading"><canvas id="vinylCanvas" role="img" aria-label="Album sleeve with a vinyl record sliding out of it"></canvas><div class="vinyl-stage-fallback" id="vinylFallback">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="">':'<div class="vinyl-stage-noart"></div>')+'</div></div><div class="heading"><div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'</div></div><div class="ruler"><span class="ruler-time" id="viewerElapsed">0:00</span><input id="viewerProgress" class="viewer-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><span class="ruler-time" id="viewerDuration">0:00</span></div><div class="controls" role="group" aria-label="Playback"><div class="keys"><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false" aria-label="Play" data-state="paused"><span class="cap"></span><span class="legend"><span class="lbl-play">Play</span><span class="lbl-pause">Pause</span></span></button></div><div class="keys"><button class="viewer-ctl viewer-prev" type="button" id="viewerPrev" aria-label="Previous track"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3v16H5zM20 4.5v15L9 12z"/></svg></span></button><button class="viewer-ctl viewer-next" type="button" id="viewerNext" aria-label="Next track"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h3v16h-3zM4 4.5v15L15 12z"/></svg></span></button></div></div></section><section class="catalogue" aria-label="Details and tracks"><dl class="meta" id="vinylFacts"></dl><div class="vinyl-queue-head"><span>Tracks</span><span id="vinylQueueCount"></span></div><div class="vinyl-queue" id="vinylTracklist" aria-label="Tracks"></div></section><p class="vinyl-live" id="vinylLiveState" role="status"></p></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
+ $('viewerContent').innerHTML=entry.kind==='music'?'<div class="sheet"><section class="plate" aria-label="Selected track"><div class="vinyl-stage" id="vinylStage" data-view="'+(keepLive?'ready':'loading')+'"><canvas id="vinylCanvas" role="img" aria-label="Album sleeve with a vinyl record sliding out of it"></canvas><div class="vinyl-stage-fallback" id="vinylFallback">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="">':'<div class="vinyl-stage-noart"></div>')+'</div></div><div class="heading"><div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'</div></div><div class="ruler"><span class="ruler-time" id="viewerElapsed">0:00</span><input id="viewerProgress" class="viewer-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" disabled><span class="ruler-time" id="viewerDuration">0:00</span></div><div class="controls" role="group" aria-label="Playback"><div class="keys"><button class="viewer-play" type="button" id="viewerPlay" aria-pressed="false" aria-label="Play" data-state="paused"><span class="cap"></span><span class="legend"><span class="lbl-play">Play</span><span class="lbl-pause">Pause</span></span></button></div><div class="keys"><button class="viewer-ctl viewer-prev" type="button" id="viewerPrev" aria-label="Previous track"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3v16H5zM20 4.5v15L9 12z"/></svg></span></button><button class="viewer-ctl viewer-next" type="button" id="viewerNext" aria-label="Next track"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h3v16h-3zM4 4.5v15L15 12z"/></svg></span></button></div></div></section><section class="catalogue" aria-label="Details and tracks"><dl class="meta" id="vinylFacts"></dl><div class="vinyl-queue-head"><span>Tracks</span><span id="vinylQueueCount"></span></div><div class="vinyl-queue" id="vinylTracklist" aria-label="Tracks"></div></section><p class="vinyl-live" id="vinylLiveState" role="status"></p></div>':'<article class="viewer-note-page"><div class="viewer-note-kicker"><span>MY NOTES</span><span class="viewer-note-date">'+(entry.show_date?date(entry.created_at):'PERSONAL NOTE')+'</span></div><h2 class="viewer-title">'+safe(entry.title||'Untitled note')+'</h2><div class="viewer-note-body">'+safe(entry.body||'')+'</div><div class="viewer-note-end"><span class="viewer-note-end-mark"></span><span>END OF NOTE</span></div></article>';
  $('viewerMeta').textContent=[...(entry.tags||[]),...(entry.kind==='note'?[wordCount(entry.body)]:[]),...(entry.show_date?[date(entry.created_at)]:[])].filter(Boolean).join('  ·  ');
  if(entry.kind==='music'){
   const queue=entries.filter(item=>item.kind==='music'&&item.audio_path);
