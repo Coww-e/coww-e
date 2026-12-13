@@ -1019,3 +1019,12 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 #jayeSupport .jlegal-pdf-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #jayeSupport .jlegal-pdf-link:hover{background:rgba(13,14,18,.05);border-color:rgba(13,14,18,.55)}
 #jayeSupport .jlegal-pdf-link:focus-visible{outline:2px solid #14161b;outline-offset:3px}
+
+
+/* Hamburger wordmark artwork with an isolated, optional title-surface video. */
+.jn-menu .jn-wordmark-stage{position:relative;display:block;flex:0 0 auto;width:clamp(132px,43vw,158px);aspect-ratio:858/187;overflow:hidden;isolation:isolate;background:#0a0a0a}
+.jn-menu .jn-wordmark-video{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.jn-menu .jn-wordmark-video.is-unavailable{display:none}
+.jn-menu .jn-wordmark-image{position:relative;z-index:1;display:block;width:100%;height:100%;max-height:none;object-fit:contain}
+@media(max-width:370px){.jn-menu .jn-wordmark-stage{width:clamp(126px,42vw,140px)}}
+@media(prefers-reduced-motion:reduce){.jn-menu .jn-wordmark-video{display:none!important}}
