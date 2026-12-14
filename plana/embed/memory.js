@@ -2,7 +2,7 @@
 const KEY = 'plana.local-memory.v1';
 const LIMIT = 36;
 const STOP = new Set(['the','a','an','and','or','to','of','in','on','is','it','i','you','your','we','me','my','are','this','that','here','there','for','with','just','do','did','so','up','at']);
-const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\\s+/g, ' ').trim();
+const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const words = value => clean(value).split(' ').filter(w => w && !STOP.has(w));
 const similar = (a, b) => {
   const x = words(a), y = words(b);
