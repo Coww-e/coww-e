@@ -128,8 +128,8 @@ export class Drops {
     const from = mine.length && (rand() < 0.75 || !plain.length) ? mine : plain.length ? plain : cand;       // lines written for another moment (idle, fast scrolling) wait for it
     // Keep the existing shuffled bag, but also avoid recent lines from earlier browser sessions.
     const fresh = from.filter(i => !isRecentlySimilar('drops', LINES[i][1]));
-    const pool = fresh.length ? fresh : from;
-    const i = pool[Math.floor(rand() * pool.length)];
+    const eligible = fresh.length ? fresh : from;
+    const i = eligible[Math.floor(rand() * eligible.length)];
     st.used.push(i); st.last = i; st.cat = cat(i);
     set(SEEN, JSON.stringify({ n: LINES.length, used: st.used, last: st.last, cat: st.cat }));
     rememberLine('drops', LINES[i][1]);
