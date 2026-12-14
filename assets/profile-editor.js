@@ -273,12 +273,31 @@
   }
  }
  form.addEventListener('submit',event=>{event.preventDefault();save()});
+ let ownerCheckSequence=0;
  async function syncOwner(user){
-  ownerId=user?.id||null;isOwner=false;
-  if(ownerId){
-   try{const result=await client.rpc('archive_owner_status');isOwner=!result.error&&result.data===true}
-   catch(error){console.warn('Profile owner check failed:',error)}
+  const nextOwnerId=user?.id??null;
+  const previousOwnerId=ownerId;
+  const requestSequence=++ownerCheckSequence;
+
+  // Revoke the previous UI state synchronously. A previous account's
+  // pending RPC must never leave its owner controls visible for this user.
+  ownerId=nextOwnerId;
+  isOwner=false;
+  if(previousOwnerId!==nextOwnerId&&editor.open)editor.close();
+  if(!nextOwnerId&&editor.open)editor.close();
+  render();
+
+  if(!nextOwnerId)return;
+  try{
+   const result=await client.rpc('archive_owner_status');
+   if(requestSequence!==ownerCheckSequence||ownerId!==nextOwnerId)return;
+   isOwner=!result.error&&result.data===true;
+  }catch(error){
+   if(requestSequence!==ownerCheckSequence||ownerId!==nextOwnerId)return;
+   isOwner=false;
+   console.warn('Profile owner check failed:',error);
   }
+  if(requestSequence!==ownerCheckSequence||ownerId!==nextOwnerId)return;
   if(!isOwner&&editor.open)editor.close();
   render();
  }
@@ -297,8 +316,10 @@
  window.addEventListener('load',async()=>{
   try{
    await window.Clerk.load();
-   await syncOwner(window.Clerk.user||null);
-   window.Clerk.addListener(({user})=>{syncOwner(user).catch(error=>console.error('Profile auth update failed:',error))});
+   // Subscribe before the first asynchronous owner check so sign-out/account
+   // changes cannot be missed while that request is pending.
+   window.Clerk.addListener(({user})=>{syncOwner(user??null).catch(error=>console.error('Profile auth update failed:',error))});
+   await syncOwner(window.Clerk.user??null);
   }catch(error){console.warn('Profile editing is unavailable until sign-in is ready.',error)}
  },{once:true});
  render();
