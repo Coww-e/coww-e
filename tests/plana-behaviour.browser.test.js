@@ -129,7 +129,7 @@ test('welcome: the exact words, once per session, again in a new session, and di
   const first = await open({ welcomed: false });
   await until(first.page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Welcome in. Make yourself at home.'));
   assert.strictEqual(await first.page.evaluate(() => sessionStorage.getItem('plana.welcome')), '1', 'the welcome is remembered for the session');
-  assert.deepStrictEqual(await first.page.evaluate(() => Object.keys(localStorage).filter(k => /plana\.(hi|welcome)/.test(k))), []);
+  assert.deepStrictEqual(await first.page.evaluate(() => Object.keys(localStorage).filter(k => /plana\.(hi|welcome)/.test(k))), ['plana.welcomeAt'], 'only one timestamp is kept on the device');
   assert.strictEqual((await played(first.page)).filter(n => n === 'wave').length, 1, 'the welcome comes with exactly one wave');
   // dismiss it with a tap on her, then come back to the page in the same session: no second welcome
   const c = await hitCentre(first.page);
@@ -146,16 +146,51 @@ test('welcome: the exact words, once per session, again in a new session, and di
   await second.ctx.close();
 });
 
+test('welcome: not again within 12 hours on the same device (a new session included), again after that', { skip, timeout: 120000 }, async () => {
+  for (const [ago, expected] of [[3600 * 1000, false], [13 * 3600 * 1000, true]]) {
+    const ctx = await newContext({ welcomed: false });
+    await ctx.addInitScript(a => { try { if (!localStorage.getItem('plana.welcomeAt')) localStorage.setItem('plana.welcomeAt', String(Date.now() - a)); } catch (_) { /* private mode */ } }, ago);
+    const page = await ctx.newPage();
+    await page.goto('https://site.test/?planaDebug&planaDropMs=0'); await page.waitForSelector('.item', { timeout: 30000 }); await ready(page);
+    if (expected) await until(page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Welcome in. Make yourself at home.')); else await sleep(12000);
+    const said = (await tipText(page)).includes('Welcome in');
+    assert.strictEqual(said, expected, expected ? 'greeted again after 13 hours' : 'no greeting 1 hour after the last one');
+    assert.strictEqual((await played(page)).filter(n => n === 'wave').length, expected ? 1 : 0);
+    await ctx.close();
+  }
+});
+
+/* ---------- her look and her menu ---------- */
+test('the ring above her head is black, and the rows of her menu sit close together', { skip, timeout: 120000 }, async () => {
+  const { ctx, page, problems } = await open();
+  await settle(page);
+  const halo = await page.evaluate(() => { const h = window.planaLayer.stage.halo; return h ? { name: h.name, map: !!h.material.map, colour: h.material.color.getHex() } : null; });
+  assert.ok(halo && /^Plana_halo/.test(halo.name), 'the halo mesh was found');
+  assert.deepStrictEqual([halo.map, halo.colour], [false, 0], 'no texture and flat black');
+  const c = await hitCentre(page); await page.mouse.click(c.x, c.y); await sleep(900);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.plana-talk .pt-opt')].map(b => { const r = b.getBoundingClientRect(); return { top: r.top, height: r.height }; }));
+  assert.ok(rows.length >= 2, 'the menu has its rows');
+  assert.ok(rows.every(r => r.height <= 24), 'rows are at most 24px tall, got ' + rows.map(r => r.height));
+  assert.ok(rows[1].top - rows[0].top <= 24, 'the next row follows at most 24px lower, got ' + (rows[1].top - rows[0].top));
+  assert.deepStrictEqual(problems, []);
+  await ctx.close();
+});
+
 /* ---------- taps and drags ---------- */
-test('a tap opens her menu and never waves; repeated taps do not repeat any gesture; a drag triggers none', { skip, timeout: 120000 }, async () => {
+test('a tap opens her menu and she waves on two taps of five, never on every tap; no other gesture; a drag triggers none', { skip, timeout: 120000 }, async () => {
   const { ctx, page } = await open();
   await settle(page);
-  for (let i = 0; i < 4; i++) {                                    // open, close, open, close: each tap alone (more than 450 ms apart)
-    const c = await hitCentre(page);
+  const waveOn = [];
+  for (let i = 0; i < 5; i++) {                                    // open, close, open, close, open: each tap alone (more than 450 ms apart)
+    const c = await hitCentre(page), before = (await played(page)).filter(n => n === 'wave').length;
     await page.mouse.click(c.x, c.y); await sleep(900);
     assert.strictEqual(await page.evaluate(() => window.planaLayer.talk.open), i % 2 === 0, 'tap ' + (i + 1) + ' toggles her menu');
+    waveOn.push((await played(page)).filter(n => n === 'wave').length - before);
+    if (i === 1) await sleep(2500);                                // the wave from tap 2 finishes before the next taps
   }
-  assert.deepStrictEqual((await played(page)).filter(n => ['wave', 'point', 'fistbump'].includes(n)), [], 'no greeting or other gesture from tapping');
+  assert.deepStrictEqual(waveOn, [0, 1, 0, 0, 1], 'she waves on the 2nd and the 5th tap only');
+  assert.deepStrictEqual((await played(page)).filter(n => ['point', 'fistbump'].includes(n)), [], 'no other gesture from tapping');
+  await page.evaluate(() => window.planaLayer.talk.close()); await sleep(300);
   // an animation already in progress is not cut short by a tap
   await page.evaluate(() => window.planaLayer.stage.animator.play('lookAround'));
   const c = await hitCentre(page); await page.mouse.click(c.x, c.y); await sleep(300);

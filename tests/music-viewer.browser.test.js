@@ -508,7 +508,7 @@ test('a long track list: every row is the same height, the open track is only a 
   await page.waitForFunction(() => document.querySelector('[data-queue-entry="x70"]').getAttribute('aria-current') === 'true');
   await page.waitForFunction(() => {
     const title = document.querySelector('#vinylTracklist [aria-current="true"] .vinyl-queue-copy strong');
-    return document.getElementById('entryViewer').classList.contains('is-playing') && title && getComputedStyle(title).fontWeight === '600';
+    return document.getElementById('entryViewer').classList.contains('is-playing') && title && getComputedStyle(title).fontWeight === '500';
   }, { timeout: 5000 });
   const m = await page.evaluate(() => {
     const list = document.getElementById('vinylTracklist'), rows = [...list.children], now = list.querySelector('[aria-current="true"]');
@@ -527,8 +527,8 @@ test('a long track list: every row is the same height, the open track is only a 
   assert.deepStrictEqual(m.heights, [60], 'every row, drawn or not yet drawn, is 60px');
   assert.ok(m.scrollable);
   assert.ok(Math.abs(m.off) < 30, 'the open track sits in the middle of the list, off by ' + m.off);
-  assert.ok(Number(m.nowWeight) >= 550 && Number(m.nowWeight) < 700 && Number(m.otherWeight) <= 500, 'the open track is only semi-bold, got ' + m.nowWeight + '/' + m.otherWeight);
-  assert.ok(m.nowSize < m.otherSize, 'and a little smaller than the rest, got ' + m.nowSize + ' vs ' + m.otherSize);
+  assert.ok(Number(m.nowWeight) === 500 && Number(m.otherWeight) === 400, 'the list is light (400) and the open track only a touch heavier (500), got ' + m.nowWeight + '/' + m.otherWeight);
+  assert.ok(m.nowSize <= m.otherSize, 'and no bigger than the rest, got ' + m.nowSize + ' vs ' + m.otherSize);
   assert.strictEqual(m.outline, 'rgba(0, 0, 0, 0)', 'the open track is not marked with a filled card');
   assert.deepStrictEqual(errors, []);
   await context.close();
@@ -697,6 +697,52 @@ test('previous and next are 5% smaller than Play, Play is untouched, and the Tra
   for (const b of m.buttons) assert.ok(b.w >= 44 && b.h >= 44, 'the smaller keys still have a 44px touch area, got ' + b.w + 'x' + b.h);
   assert.strictEqual(m.headMargin, 14, 'the Tracks block starts 14px lower');
   assert.ok(Math.abs(m.numberLeft - (m.rowLeft + m.rowPad)) < 0.5 && m.rowPad > 10 && m.rowPad < 16, 'numbers stay where they were, 10px left of the page margin');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('on an upright phone only the track list scrolls: the picture, title and keys stay put; on a very short screen the page scrolls as before', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, extraTracks: 12 });
+  await openMusic(page); await waitReady(page);
+  const read = () => page.evaluate(() => {
+    const top = sel => Math.round(document.querySelector(sel).getBoundingClientRect().top);
+    const cat = document.querySelector('.catalogue'), content = document.getElementById('viewerContent');
+    return { stage: top('.vinyl-stage'), heading: top('.heading'), controls: top('.controls'), contentScroll: content.scrollTop, catScroll: cat.scrollTop, scrollable: cat.scrollHeight > cat.clientHeight, contentOverflow: getComputedStyle(content).overflowY };
+  });
+  const before = await read();
+  assert.ok(before.scrollable, 'the list is longer than its box');
+  assert.strictEqual(before.contentOverflow, 'hidden');
+  const box = await page.evaluate(() => { const r = document.querySelector('.vinyl-queue-item').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(box.x, box.y); await page.mouse.wheel(0, 400); await sleep(400);
+  const after = await read();
+  assert.ok(after.catScroll > 0, 'the list scrolled, ' + after.catScroll);
+  assert.strictEqual(after.contentScroll, 0, 'the page itself did not scroll');
+  assert.deepStrictEqual([after.stage, after.heading, after.controls], [before.stage, before.heading, before.controls], 'picture, title and keys did not move');
+  const type = await page.evaluate(() => {
+    const w = sel => Number(getComputedStyle(document.querySelector(sel)).fontWeight), s = sel => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+    return { title: w('.viewer-title'), row: w('.vinyl-queue-item:not([aria-current="true"]) strong'), artist: w('.vinyl-queue-item small'), titleSize: s('.viewer-title'), rowSize: s('.vinyl-queue-item strong') };
+  });
+  assert.ok(type.title >= 600 && type.row <= 400 && type.artist < type.row, 'title ' + type.title + ' > list title ' + type.row + ' > artist ' + type.artist);
+  assert.ok(type.rowSize < type.titleSize);
+  await page.setViewportSize({ width: 360, height: 600 }); await sleep(400);
+  const short = await page.evaluate(() => getComputedStyle(document.getElementById('viewerContent')).overflowY);
+  assert.strictEqual(short, 'auto', 'a very short screen keeps the old page scroll');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('the home video is paused while a dialog (the music viewer) covers the page and plays again when it closes', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await page.evaluate(() => {
+    const v = document.querySelector('.archive-stage-video'); window.__v = { paused: false, calls: [] };
+    Object.defineProperty(v, 'paused', { configurable: true, get: () => window.__v.paused });
+    v.pause = () => { window.__v.paused = true; window.__v.calls.push('pause'); };
+    v.play = () => { window.__v.paused = false; window.__v.calls.push('play'); return Promise.resolve(); };
+  });
+  await openMusic(page); await waitReady(page); await sleep(300);
+  assert.deepStrictEqual(await page.evaluate(() => window.__v.calls), ['pause'], 'paused once the viewer is open');
+  await page.evaluate(() => document.getElementById('closeViewer').click()); await sleep(400);
+  assert.deepStrictEqual(await page.evaluate(() => window.__v.calls), ['pause', 'play'], 'and plays again after it closes');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });

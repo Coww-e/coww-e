@@ -21,7 +21,7 @@ export class Director {
     this.lastPerch = -1e9; this.lastMove = -1e9; this.seat = null; this.last = { pose: '', el: null }; this.pending = null;
     this.snap = null; this.dirty = true; this.nav = { where: null };
     this.engaged = false; this.onTalk = null;   // engaged: the visitor is talking to her, so she stays where she is
-    this.closeTalk = null; this.taps = []; this.runAt = -1e9;                       // three taps: run (talk.js closes the menu through closeTalk)
+    this.closeTalk = null; this.taps = []; this.tapN = 0; this.runAt = -1e9;                       // three taps: run (talk.js closes the menu through closeTalk)
     this.music = null; this.musicDue = -1; this.musicHold = -1e9; this.imageAt = -1; this.wantImage = false; this.lastImage = -1e9;
     this.vsize = innerWidth * 10000 + innerHeight; this.stuck = 0;          // the screen size she was laid out for; how long she has 'walked' without a place to walk to
     this.attendUntil = -1; this.lastAttend = -1e9; this.attended = 0; this.pointedAt = -1e9;   // attend(): when she last showed something, and how often
@@ -407,13 +407,17 @@ export class Director {
   tapped() {
     const st = this.stage, now = performance.now();
     if (this.taps.length && now - this.taps[this.taps.length - 1] > 450) this.taps.length = 0;   // a chain of taps: each within 450 ms of the one before
-    this.taps.push(now);
+    this.taps.push(now); this.tapN++;
     if (this.taps.length >= 3) {                                                          // three quick taps: she runs (once in a while; otherwise it is an ordinary tap)
       this.taps.length = 0;
       if (this.time - this.runAt >= RUN_COOL && this.runAway()) return;
     }
     st.side = st.side || 1;
-    if (this.state === 'rest' && !st.animator.gesture) st.lookAtScreen(innerWidth / 2, innerHeight * 0.4, 1.2);   // a tap opens her menu and nothing else: no wave, and nothing she is doing is interrupted (she only glances at the visitor)
+    // A tap opens her menu; she waves on two taps of every five (the 2nd and the 5th of a run of single taps, never on a quick chain and never over something she is already doing), otherwise she only glances at the visitor.
+    if (this.state === 'rest' && !st.animator.gesture) {
+      const wave = this.taps.length === 1 && (this.tapN % 5 === 2 || this.tapN % 5 === 0) && !this.reduced && st.animator.current === 'idle';
+      if (wave) st.gesture('wave'); else st.lookAtScreen(innerWidth / 2, innerHeight * 0.4, 1.2);
+    }
     if (this.state === 'rest') this.wait = Math.max(this.wait, 3);
     if (this.taps.length === 2 && this.engaged) return;                                   // a second quick tap keeps her menu open (a third may be coming)
     if (this.onTalk) this.onTalk();                                                       // the visitor's menu (talk.js)
