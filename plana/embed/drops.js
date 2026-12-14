@@ -1,4 +1,4 @@
-import { recent as recentLines, remember as rememberLine, isRecentlySimilar } from './memory.js';
+import { remember as rememberLine, isRecentlySimilar } from './memory.js';
 
 // Little messages Plana drops into the page now and then while someone browses: a few words on a small chip, nothing to tap, gone by themselves.
 // They are not notifications and not a conversation: no buttons, no icons, no pointer events at all (css: .plana-drop). The words are her own, written here; nothing on the page is read or matched.
