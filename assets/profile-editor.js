@@ -265,7 +265,12 @@
    }
    render();editor.close();
   }catch(error){
-   if(uploadedPath)await client.storage.from('archive-media').remove([uploadedPath]).catch(()=>{});
+   if(uploadedPath){
+    try{
+     const cleanup=await client.storage.from('archive-media').remove([uploadedPath]);
+     if(cleanup.error)console.warn('Temporary profile image could not be removed after save failure.');
+    }catch{console.warn('Temporary profile image cleanup failed after save failure.')}
+   }
    console.error('Profile save failed:',error);
    setError(error?.message||'Profile could not be saved. Please try again.');
   }finally{
@@ -273,12 +278,24 @@
   }
  }
  form.addEventListener('submit',event=>{event.preventDefault();save()});
+ let ownerCheckSequence=0;
  async function syncOwner(user){
-  ownerId=user?.id||null;isOwner=false;
+  const sequence=++ownerCheckSequence;
+  ownerId=user?.id||null;
+  isOwner=false;
+  if(editor.open)editor.close();
+  render();
   if(ownerId){
-   try{const result=await client.rpc('archive_owner_status');isOwner=!result.error&&result.data===true}
-   catch(error){console.warn('Profile owner check failed:',error)}
+   try{
+    const result=await client.rpc('archive_owner_status');
+    if(sequence!==ownerCheckSequence)return;
+    isOwner=!result.error&&result.data===true;
+   }catch(error){
+    if(sequence!==ownerCheckSequence)return;
+    console.warn('Profile owner check failed:',error);
+   }
   }
+  if(sequence!==ownerCheckSequence)return;
   if(!isOwner&&editor.open)editor.close();
   render();
  }
@@ -297,8 +314,9 @@
  window.addEventListener('load',async()=>{
   try{
    await window.Clerk.load();
-   await syncOwner(window.Clerk.user||null);
+   // Subscribe before the first owner RPC so account changes cannot be missed.
    window.Clerk.addListener(({user})=>{syncOwner(user).catch(error=>console.error('Profile auth update failed:',error))});
+   await syncOwner(window.Clerk.user||null);
   }catch(error){console.warn('Profile editing is unavailable until sign-in is ready.',error)}
  },{once:true});
  render();
