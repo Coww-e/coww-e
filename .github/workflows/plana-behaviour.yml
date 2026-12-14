@@ -1,0 +1,43 @@
+name: Plana behaviour
+
+on:
+  push:
+    branches: [main, feature/plana-viewer]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plana-behaviour:
+    name: Plana behaviour in the archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          for f in plana/embed/*.js plana/anim/*.js plana/*.js api/plana-chat.js tests/plana-behaviour.browser.test.js; do node --check "$f" 2>/dev/null || node --input-type=module --check < "$f"; done
+
+      - name: Plana unit tests
+        run: node --test tests/plana-chat.test.js tests/plana-drops.test.js tests/plana-point.test.js
+
+      - name: Install browser test dependencies
+        run: npm install --no-save --no-package-lock playwright@1.57.0 three@0.180.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Plana browser tests (desktop Chromium, software WebGL; not a phone)
+        env:
+          THREE_BUILD_DIR: ${{ github.workspace }}/node_modules/three/build
+        run: node --test --test-concurrency=1 tests/plana-behaviour.browser.test.js

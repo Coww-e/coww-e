@@ -21,3 +21,5 @@ jobs:
         run: node scripts/verify.mjs
       - name: Test the entry ordering
         run: node --test tests/ordering.test.js
+      - name: Test Plana's chat endpoint and dropped messages
+        run: node --test tests/plana-chat.test.js tests/plana-drops.test.js tests/plana-point.test.js

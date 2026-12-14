@@ -25,7 +25,8 @@ check('JavaScript assets parse', () => {
   for (const path of jsFiles) new vm.Script(read(path), { filename: path });
 });
 
-const inlineBlocks = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+// an import map is JSON for the browser, not a script to parse
+const inlineBlocks = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*\btype=["']importmap["'])[^>]*>([\s\S]*?)<\/script>/gi)];
 check('Inline JavaScript parses', () => {
   if (!inlineBlocks.length) throw new Error('No inline script blocks found');
   inlineBlocks.forEach((match, index) => new vm.Script(match[1], { filename: 'index.html:inline-' + index }));
