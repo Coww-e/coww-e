@@ -69,7 +69,7 @@ export class Stage {
   // the character is a fraction of the screen height, so a phone and a desktop both get a figure of a sensible size
   resize() {
     if (!this.H) return;
-    const vh = innerHeight;
+    const vh = innerHeight, goal = this.goal, oldS = this.s;           // a walk that is under way when the screen turns goes on (to a point that is still on the screen)
     this.charPx = clamp(vh * 0.16, 96, 190);
     this.charPx = Math.min(this.charPx, vh * 0.34);
     this.s = this.charPx / this.H;                                  // pixels per metre of the scene
@@ -87,6 +87,7 @@ export class Stage {
     this.layoutHit();
     this.clampInside();
     this.dirty = true; this.place(this.x, this.y);
+    if (goal) { this.goal = goal; if (oldS) goal.v *= this.s / oldS; }   // place() ends a walk; the ground speed follows the new size of the figure
     this.wake();
   }
   layoutHit() {
@@ -129,7 +130,11 @@ export class Stage {
     const i = this.options.insets ? this.options.insets() : { t: 0, r: 0, b: 0, l: 0 }, fp = this.footprint, m = 6;
     return { minX: i.l + m + fp.w / 2, maxX: innerWidth - i.r - m - fp.w / 2, minY: i.t + m + fp.h, maxY: innerHeight - i.b - m };
   }
-  clampInside() { const b = this.bounds(); this.x = clamp(this.x, b.minX, Math.max(b.minX, b.maxX)); this.y = clamp(this.y, b.minY, Math.max(b.minY, b.maxY)); }
+  clampInside() {
+    const b = this.bounds(), g = this.goal;
+    this.x = clamp(this.x, b.minX, Math.max(b.minX, b.maxX)); this.y = clamp(this.y, b.minY, Math.max(b.minY, b.maxY));
+    if (g) { g.x = clamp(g.x, b.minX, Math.max(b.minX, b.maxX)); g.y = clamp(g.y, b.minY, Math.max(b.minY, b.maxY)); }   // a walk that began before the screen turned does not end off the screen
+  }
   write() {
     // one transform for the canvas and the grab area; rounded so a still figure never shimmers
     const x = Math.round((this.x - this.feet.x) * 4) / 4, y = Math.round((this.y - this.feet.y) * 4) / 4;
@@ -197,7 +202,7 @@ export class Stage {
     life.lookAt(this._v.set((px - this.x) / this.s, (this.y - py) / this.s, 0.7), seconds);
     this.wake();
   }
-  gesture(name) { return this.animator.canPlay(name) ? this.animator.play(name) : false; }
+  gesture(name, params) { return this.animator.canPlay(name) ? this.animator.play(name, params) : false; }
 
   // ---------- picking her up ----------
   bindDrag() {

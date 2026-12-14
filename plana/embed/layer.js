@@ -72,6 +72,7 @@ function start() {
         talk = new Talk({ stage: s, world, director, insets: () => insets, button, reduced });
         director.onTalk = () => talk.toggle();                       // tapping her opens the menu
         hints = new Hints({ talk, stage: s, world });
+        hints.onSaid = id => { if (id === 'music' && !(music && music.playing) && director) director.pointOut('play'); };   // 'Nice track, huh?': she shows where a song is started (she never starts it)
         director.closeTalk = () => talk.close();                     // three taps: her menu closes and she runs
         music = new Music(); director.music = music; music.onChange = () => director.onMusic();   // listens to the player; never controls it
         const dropMs = params.has('planaDebug') ? Number(params.get('planaDropMs')) : 0;          // a test knob (debug mode only): the pause between two dropped messages
@@ -109,7 +110,7 @@ function start() {
     const want = !userHidden && !autoHidden;
     if (want && !stage.visible) {
       if (els.layer.showPopover && !els.layer.matches(':popover-open')) { try { els.layer.showPopover(); } catch (_) { /* already open */ } }
-      stage.resize(); director.dirty = true;
+      stage.resize(); director.dirty = true; director.pending = null; director.attendUntil = -1;   // nothing half-done from before she was hidden
       if (['held', 'rising', 'perched', 'approach', 'walking'].includes(director.state)) { stage.goal = null; stage.anchor = null; stage.animator.go('idle', 0.1); director.rest(1); }
       stage.show();
       director.onWorld('restore', world.nav());    // is there room for her now that she is back

@@ -209,6 +209,7 @@ export class Talk {
       no.addEventListener('click', e => { ask.remove(); this.fit(this.panel); if (e.detail === 0) { const b = this.panel.querySelector('.pt-back'); if (b) b.focus({ preventScroll: true }); } });   // No: the offer goes away, the answer stays
       yn.append(yes, no); ask.append(yn); box.append(ask);
     }
+    if (item.point && this.director.pointOut) this.director.pointOut(item.point);          // she shows where it is: a movement of her arm, nothing is pressed
     return [this.head('FAQ', 'faq'), box];
   }
   // Take the visitor there with the archive's own menu item: the same route, the same history entry and the same animation as choosing it in the menu.

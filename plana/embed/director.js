@@ -4,6 +4,8 @@
 // A visitor who picks her up always wins: she stays where she was put for a while before her own behaviour resumes.
 // New in this version: three quick taps make her run off (with a cooldown); while a track plays she sits on its card (or on the artwork in the music popup) for as long as it plays and moves with it when another track starts;
 // now and then she visits an image card. Music is only listened to (music.js), never touched.
+// She can also show the visitor a real control (attend: point, tap, punch; point.js). That is movement only: she never clicks, focuses or plays anything. A tap on her never makes her wave.
+import { find, seen, direction, stand, GEO } from './point.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const D2R = Math.PI / 180;
 const HOLD_AFTER_DRAG = 12;     // seconds she stays where she was put
@@ -21,6 +23,8 @@ export class Director {
     this.engaged = false; this.onTalk = null;   // engaged: the visitor is talking to her, so she stays where she is
     this.closeTalk = null; this.taps = []; this.runAt = -1e9;                       // three taps: run (talk.js closes the menu through closeTalk)
     this.music = null; this.musicDue = -1; this.musicHold = -1e9; this.imageAt = -1; this.wantImage = false; this.lastImage = -1e9;
+    this.vsize = innerWidth * 10000 + innerHeight; this.stuck = 0;          // the screen size she was laid out for; how long she has 'walked' without a place to walk to
+    this.attendUntil = -1; this.lastAttend = -1e9; this.attended = 0; this.pointedAt = -1e9;   // attend(): when she last showed something, and how often
     this.rand = Math.random;
     stage.onTick = dt => this.tick(dt);
     stage.onTap = () => this.tapped();
@@ -63,6 +67,9 @@ export class Director {
     if (this.pending && (this.pending.t -= dt) <= 0) { const fn = this.pending.fn; this.pending = null; fn(); }
     if (st.drag && st.drag.moved) { this.state = 'held'; this.hold = HOLD_AFTER_DRAG; this.seat = null; this.pending = null; return; }
     if (this.state === 'held') { if ((this.hold -= dt) <= 0) this.rest(rnd(1, 2.5)); return; }
+    if (!st.goal && (st.animator.current === 'walk' || st.animator.current === 'run')) {   // never walks on the spot: without a place to go (nothing should leave her so) she stands
+      if ((this.stuck += dt) > 1.2) { this.stuck = 0; st.stopWalk(); this.seat = null; this.pending = null; this.rest(1.5); return; }
+    } else this.stuck = 0;
     if (this.engaged && (this.state === 'rest' || this.state === 'perched')) return;     // no wandering off, no standing up, while the visitor has her menu or chat open
     if (this.musicDue >= 0 && this.time >= this.musicDue) { this.musicDue = -1; this.musicStep(); }
     switch (this.state) {
@@ -94,7 +101,8 @@ export class Director {
     if (!this.reduced && (this.wantImage || (!playing && this.time - this.lastImage > 20 && Math.random() < 0.18))) { this.wantImage = false; if (this.tryImage(here, cover)) return; }
     if (!this.reduced && this.time - this.lastPerch > PERCH_EVERY && roll < (dense ? 0.55 : 0.34) && this.trySeat(here, cover)) return;
     if (roll < 0.62 && this.tryWalk(here, cover)) return;
-    if (roll < 0.85 && st.gesture(Math.random() < 0.6 ? 'lookAround' : 'wave')) { this.rest(rnd(5, 9)); return; }
+    if (roll < 0.66 && this.tryAttend()) return;                                          // now and then she shows the visitor a control (rarely, and never twice in quick succession)
+    if (roll < 0.85 && st.gesture('lookAround')) { this.rest(rnd(5, 9)); return; }       // (she never waves by herself: a wave belongs to the welcome)
     this.rest(rnd(4, 9));
   }
   tryWalk(here, cover) {
@@ -257,7 +265,7 @@ export class Director {
     const go = (to, left) => st.walkTo(to.x, to.y, { run: true, onArrive: () => {
       if (left > 1) { this.dirty = true; const next = this.world.pickSpot(this.snapshot(), to, this.rand, { minMove: 0.25, tries: 60 }); if (next && next.cover <= 0.35 && Math.hypot(next.x - here.x, next.y - here.y) > 0.2 * Math.max(innerWidth, innerHeight)) { go(next, left - 1); return; } }   // (a second run never brings her back to where she started)
       this.dirty = true; this.rest(rnd(5, 9));
-      if (!this.reduced) st.gesture(Math.random() < 0.5 ? 'wave' : 'lookAround');
+      if (!this.reduced) st.gesture('lookAround');
     } });
     go(spot, Math.random() < 0.4 ? 2 : 1);
     return true;
@@ -268,7 +276,8 @@ export class Director {
     this.dirty = true;
     const st = this.stage;
     if (this.music && this.music.playing && this.musicDue < 0) this.musicDue = this.time + rnd(0.5, 1.2);   // a new page, popup or scroll position may have brought her track's card into view
-    if (reason === 'resize') { st.resize(); this.dirty = true; }
+    const size = innerWidth * 10000 + innerHeight;
+    if (reason === 'resize' || size !== this.vsize) { this.vsize = size; st.resize(); this.dirty = true; }   // (a turn of the screen whose own report was replaced by a later one, a scroll or a panel, is still noticed)
     const snap = this.snapshot();
     // a full-screen page or popup that leaves no clear place: she steps out of sight until there is room again
     const covering = nav.page || nav.viewer || nav.about || nav.profile || nav.menu;
@@ -285,7 +294,7 @@ export class Director {
     if (reason === 'settled') this.notice(nav);
     if (this.reduced) {                                                 // still figure: move instantly, never walk
       if (cover > 0.6) { const spot = this.world.pickSpot(snap, here, this.rand, { walk: false, minMove: 0.05, tries: 40 }); if (spot && spot.cover < cover - 0.3) { st.place(spot.x, spot.y); st.dirty = true; } }
-    } else if (cover > 0.35 && this.state !== 'held' && !(this.state === 'walking' && this.time - this.runAt < 8) && (reason !== 'scroll' || (this.state === 'rest' && this.time - this.lastMove > 4))) this.stepAside(cover);   // (a run she was sent on is not cut short because the page settled under her)
+    } else if (cover > 0.35 && this.state !== 'held' && this.time >= this.attendUntil && !(this.state === 'walking' && this.time - this.runAt < 8) && (reason !== 'scroll' || (this.state === 'rest' && this.time - this.lastMove > 4))) this.stepAside(cover);   // (a run she was sent on is not cut short because the page settled under her)
     else if (reason === 'resize' && this.state === 'rest') this.wait = Math.min(this.wait, 0.8);
     st.wake();
   }
@@ -315,9 +324,85 @@ export class Director {
     st.lookAtScreen(cx, cy, 2.6);
     if (this.state === 'rest') {
       st.side = cx >= st.x ? 1 : -1; st.yawGoal = st.side * 62 * D2R;
-      this.pending = { t: 0.5, fn: () => { if (this.state === 'rest' && Math.random() < 0.5) st.gesture('point'); } };
+      this.pending = { t: 0.5, fn: () => { if (this.state === 'rest' && Math.random() < 0.5) this.aim(cx, cy); } };
       this.wait = Math.max(this.wait, 3.5);
     }
+  }
+  // ---------- pointing, tapping, punching (point.js) ----------
+  // She shows the visitor a real control. It is movement only: nothing is clicked, focused or played. key: a name from point.js or an element; mode: 'point' (from where she is),
+  // 'tap' (she walks up beside it and taps the air in front of it), 'punch' (she walks up, turns side-on and throws a fist at it). Returns false when she cannot do it now.
+  attend(key, mode = 'point') {
+    const st = this.stage, an = st.animator;
+    if (!st.visible || st.drag || an.gesture || ['held', 'walking', 'approach', 'rising'].includes(this.state)) return false;
+    const box = seen(typeof key === 'string' ? find(key) : key);
+    if (!box) return false;
+    if (this.reduced) { st.lookAtScreen(box.cx, box.cy, 2.5); return true; }              // a still figure only looks
+    const seated = this.state === 'perched';
+    if (!seated && mode !== 'point') {
+      const spot = this.reachSpot(box, mode);
+      if (spot) {
+        this.lastAttend = this.time; this.attended++; this.attendUntil = this.time + 14; this.lastMove = this.time;
+        if (this.closeTalk) this.closeTalk();
+        this.state = 'walking'; this.seat = null; this.pending = null;
+        st.walkTo(spot.x, spot.y, { onArrive: () => {
+          this.dirty = true; this.state = 'rest'; this.wait = 9;
+          const now = seen(box.el);
+          if (!now) { this.rest(rnd(2, 4)); return; }
+          this.show(now, mode, spot.side);
+        } });
+        return true;
+      }
+    }
+    this.lastAttend = this.time; this.attended++; this.attendUntil = this.time + 8;
+    if (seated) this.stay = Math.max(this.stay, 5); else this.wait = Math.max(this.wait, 8);
+    this.show(box, 'point', 0, seated);
+    return true;
+  }
+  // the best place beside the box to stand with her hand just reaching it (clear of other controls, inside the screen), or null
+  reachSpot(box, mode) {
+    const st = this.stage, snap = this.snapshot(), b = st.bounds(); let best = null;
+    for (const side of [1, -1]) {
+      const p = stand(st, box, mode, side);
+      if (p.x < b.minX || p.x > b.maxX || p.y < b.minY || p.y > b.maxY) continue;          // she would be pushed back and her hand would miss
+      const cover = this.world.cover(snap, p.x, p.y);
+      if (cover <= 0.5 && (!best || cover < best.cover)) best = { x: p.x, y: p.y, side, cover };
+    }
+    return best;
+  }
+  // turn, raise the arm, hold it for a moment, put it down. side: which side of the box she stands on (tap, punch); seated: she keeps her seat and her facing.
+  show(box, mode, side, seated = false) {
+    const st = this.stage, done = () => { this.dirty = true; if (this.state === 'perched') this.stay = Math.max(this.stay, 3); else this.rest(rnd(5, 9)); };
+    st.lookAtScreen(box.cx, box.cy, 3);
+    if (mode === 'punch') {
+      st.side = side; st.yawGoal = side * GEO.side * D2R;
+      this.pending = { t: 0.7, fn: () => { this.pending = { t: st.gesture('fistbump') ? 2.4 : 0.3, fn: done }; } };
+      return;
+    }
+    const to = mode === 'tap' ? { x: side > 0 ? box.left : box.right, y: box.cy } : { x: box.cx, y: box.cy };
+    const a = direction(st, to, seated ? st.yaw : undefined);
+    if (seated && a.dir.z < 0.25) { this.pending = { t: 1.2, fn: done }; return; }          // the target is behind the way she sits: she only looks
+    if (!seated) { st.side = a.side; st.yawGoal = a.yaw * D2R; }
+    this.pending = { t: seated ? 0.1 : 0.5, fn: () => { this.pending = { t: st.gesture('point', { dir: a.dir }) ? 2.4 : 0.3, fn: done }; } };
+  }
+  // an arm raised towards a point on the screen (a panel that just opened): the same pointing as attend, for something that is not a control
+  aim(x, y) { const box = { cx: x, cy: y, left: x, right: x }; this.show(box, 'point', 0, false); }
+  // the FAQ answer is on screen: shortly afterwards she shows where it is (once per answer)
+  pointOut(key) {
+    if (this.pending || this.time - this.pointedAt < 6) return false;
+    this.pointedAt = this.time;
+    this.pending = { t: 0.8, fn: () => { this.attend(key, 'point'); } };
+    return true;
+  }
+  // now and then, with nothing open on top and nothing playing, she nods towards something a visitor might like to try: the play button, or another tab
+  tryAttend() {
+    if (this.reduced || this.engaged || this.nav.where || this.attended >= 3 || this.time < 60 || this.time - this.lastAttend < 150 || this.pending) return false;   // not in her first minute on the page
+    const playing = this.music && this.music.playing, active = (document.querySelector('.toolbar .tab.active') || {}).dataset;
+    const keys = [];
+    if (!playing) keys.push('play', 'play');
+    for (const k of ['music', 'notes', 'images']) if (!active || active.filter !== k) keys.push(k);
+    const key = keys[Math.floor(Math.random() * keys.length)];
+    const roll = Math.random();
+    return key ? this.attend(key, roll < 0.55 ? 'point' : roll < 0.85 ? 'tap' : 'punch') : false;
   }
   tapped() {
     const st = this.stage, now = performance.now();
@@ -328,7 +413,7 @@ export class Director {
       if (this.time - this.runAt >= RUN_COOL && this.runAway()) return;
     }
     st.side = st.side || 1;
-    if (!st.gesture('wave')) st.lookAtScreen(innerWidth / 2, innerHeight * 0.4, 1.2);
+    if (this.state === 'rest' && !st.animator.gesture) st.lookAtScreen(innerWidth / 2, innerHeight * 0.4, 1.2);   // a tap opens her menu and nothing else: no wave, and nothing she is doing is interrupted (she only glances at the visitor)
     if (this.state === 'rest') this.wait = Math.max(this.wait, 3);
     if (this.taps.length === 2 && this.engaged) return;                                   // a second quick tap keeps her menu open (a third may be coming)
     if (this.onTalk) this.onTalk();                                                       // the visitor's menu (talk.js)
