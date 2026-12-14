@@ -1,27 +1,40 @@
-# Coww-e
+<div align="center">
 
-Independent developer focused on building thoughtful web experiences, interactive interfaces, and reliable digital products.
+<img src="https://raw.githubusercontent.com/Coww-e/coww-e/main/assets/cowcos-wordmark-profile.svg" alt="COWCOS wordmark" width="420" />
 
-## About
+# JAYY
 
-- Developing and maintaining web applications
-- Interested in frontend engineering, interaction design, and performance
-- Focused on clean implementation, usability, and responsive experiences
+**Independent Developer · Web Experiences · Interface Engineering**
+
+Building considered digital experiences with an emphasis on visual identity, interaction, and performance.
+
+[Portfolio](https://coww-e.vercel.app) &nbsp;·&nbsp; [GitHub](https://github.com/Coww-e)
+
+</div>
+
+---
+
+## Profile
+
+I work across frontend development and product design, bringing together interface systems, motion, and practical engineering. My current focus is building and refining web experiences with attention to responsive behaviour, maintainability, and detail.
+
+## Selected Work
+
+### COWCOS
+A private digital archive for images, music, and notes, designed around a minimal editorial interface.
+
+[Explore the project](https://coww-e.vercel.app) &nbsp;·&nbsp; [Repository](https://github.com/Coww-e/coww-e)
 
 ## Technologies
 
-**Languages:** JavaScript, SQL, HTML, CSS
+**Core:** JavaScript · HTML · CSS · SQL
 
-**Tools and platforms:** Git, GitHub, Vercel, Supabase, Clerk
-
-## Selected Project
-
-**Cowcos** — A private digital archive for collecting and presenting images, music, and notes.
-
-[Live project](https://coww-e.vercel.app) · [Source code](https://github.com/Coww-e/coww-e)
+**Platform:** Supabase · Clerk · Vercel · GitHub
 
 ## GitHub Activity
 
-![Contribution activity graph](https://github-readme-activity-graph.vercel.app/graph?username=Coww-e&theme=github-compact&hide_border=true&area=true)
+<div align="center">
 
-[GitHub profile](https://github.com/Coww-e)
+<img src="https://github-readme-activity-graph.vercel.app/graph?username=Coww-e&theme=github-compact&hide_border=true&area=true" alt="GitHub contribution activity graph" width="100%" />
+
+</div>
