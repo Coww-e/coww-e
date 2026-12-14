@@ -79,3 +79,20 @@ test('the bag is remembered for the session when sessionStorage exists', async (
     for (let i = 0; i < LINES.length - 3; i++) assert.ok(!seen.includes(b.next('browse')), 'a line from before the reload came again');
   } finally { delete global.sessionStorage; }
 });
+
+test('local memory prevents the same dropped lines returning across separate sessions', async () => {
+  const store = {};
+  global.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+  global.sessionStorage = { getItem: () => null, setItem: () => {} };
+  try {
+    const { Drops, LINES } = await load();
+    const a = new Drops({ talk: {}, stage: {}, world: {}, director: {}, music: null });
+    a.count = 1;
+    const first = Array.from({ length: 8 }, () => a.next('browse'));
+    const b = new Drops({ talk: {}, stage: {}, world: {}, director: {}, music: null });
+    b.count = 1;
+    const second = Array.from({ length: 8 }, () => b.next('browse'));
+    assert.ok(second.every(line => !first.includes(line)), 'recent messages should be avoided on a new instance');
+    assert.ok(LINES.length >= 100);
+  } finally { delete global.localStorage; delete global.sessionStorage; }
+});

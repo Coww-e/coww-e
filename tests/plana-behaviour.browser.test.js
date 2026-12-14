@@ -105,6 +105,10 @@ async function ready(page) {
     a.play = (name, params) => { const ok = play(name, params); if (ok) window.__played.push({ name, params: params || null }); return ok; };
   });
 }
+// her lines come in a few variants (memory.js picks one, preferring ones she has not said lately); the tests accept any of them
+const WELCOMES = ['Welcome in. Make yourself at home.', 'Oh, you made it. Take a look around.', 'There you are. The archive is all yours.', 'A new visit. Make it a good one.', 'Come in. There is plenty to wander through.'];
+const MUSIC_LINES = ['Nice track, huh?', 'This one has a mood.', 'A good place to pause and listen.', 'What a soundtrack for browsing.'];
+const SUPPORT_LINES = ['Need a hand with something?', 'If you get stuck, I am nearby.', 'Looking for a way through?'];
 const played = page => page.evaluate(() => window.__played.map(g => g.name));
 const tipText = page => page.evaluate(() => [...document.querySelectorAll('.plana-tip')].map(e => e.textContent).join('|'));
 const settle = async page => {                                    // let her stand still first (a walk cannot be turned into a gesture), then keep her from starting anything else
@@ -125,9 +129,9 @@ const boxOf = (page, selector) => page.evaluate(s => { const r = document.queryS
 const near = (p, box, slack) => p.x >= box.left - slack && p.x <= box.right + slack && p.y >= box.top - slack && p.y <= box.bottom + slack;
 
 /* ---------- the welcome ---------- */
-test('welcome: the exact words, once per session, again in a new session, and dismissing it keeps it away', { skip, timeout: 120000 }, async () => {
+test('welcome: one of her welcome lines, once per session, again in a new session, and dismissing it keeps it away', { skip, timeout: 120000 }, async () => {
   const first = await open({ welcomed: false });
-  await until(first.page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Welcome in. Make yourself at home.'));
+  await until(first.page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), WELCOMES);
   assert.strictEqual(await first.page.evaluate(() => sessionStorage.getItem('plana.welcome')), '1', 'the welcome is remembered for the session');
   assert.deepStrictEqual(await first.page.evaluate(() => Object.keys(localStorage).filter(k => /plana\.(hi|welcome)/.test(k))), ['plana.welcomeAt'], 'only one timestamp is kept on the device');
   assert.strictEqual((await played(first.page)).filter(n => n === 'wave').length, 1, 'the welcome comes with exactly one wave');
@@ -137,12 +141,13 @@ test('welcome: the exact words, once per session, again in a new session, and di
   await until(first.page, () => ![...document.querySelectorAll('.plana-tip')].some(e => e.textContent), null, 5000);
   await first.page.reload(); await first.page.waitForSelector('.item'); await ready(first.page);
   await sleep(9000);
-  assert.ok(!(await tipText(first.page)).includes('Welcome in'), 'no second welcome in the same session');
+  const now = await tipText(first.page);
+  assert.ok(!WELCOMES.some(w => now.includes(w)), 'no second welcome in the same session');
   assert.strictEqual((await played(first.page)).filter(n => n === 'wave').length, 0, 'and no wave');
   await first.ctx.close();
   // a new browser session (a fresh context has fresh session storage) may greet again
   const second = await open({ welcomed: false });
-  await until(second.page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Welcome in. Make yourself at home.'));
+  await until(second.page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), WELCOMES);
   await second.ctx.close();
 });
 
@@ -152,8 +157,8 @@ test('welcome: not again within 12 hours on the same device (a new session inclu
     await ctx.addInitScript(a => { try { if (!localStorage.getItem('plana.welcomeAt')) localStorage.setItem('plana.welcomeAt', String(Date.now() - a)); } catch (_) { /* private mode */ } }, ago);
     const page = await ctx.newPage();
     await page.goto('https://site.test/?planaDebug&planaDropMs=0'); await page.waitForSelector('.item', { timeout: 30000 }); await ready(page);
-    if (expected) await until(page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Welcome in. Make yourself at home.')); else await sleep(12000);
-    const said = (await tipText(page)).includes('Welcome in');
+    if (expected) await until(page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), WELCOMES); else await sleep(12000);
+    const __t = await tipText(page), said = WELCOMES.some(w => __t.includes(w));
     assert.strictEqual(said, expected, expected ? 'greeted again after 13 hours' : 'no greeting 1 hour after the last one');
     assert.strictEqual((await played(page)).filter(n => n === 'wave').length, expected ? 1 : 0);
     await ctx.close();
@@ -265,7 +270,7 @@ test('opening Music brings her remark and she shows where a song is started, wit
   await settle(page);
   await page.evaluate(() => { window.__audio = []; const a = document.getElementById('persistentAudio'); for (const t of ['play', 'playing', 'loadstart']) a.addEventListener(t, () => window.__audio.push(t)); });
   await page.click('#tab-music');
-  await until(page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Nice track, huh?'), null, 20000);
+  await until(page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), MUSIC_LINES, 20000);
   await until(page, () => window.__played.some(g => g.name === 'point'), null, 20000);
   assert.deepStrictEqual(await page.evaluate(() => window.__audio), [], 'nothing was played');
   await ctx.close();
@@ -279,7 +284,7 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
     await page.click('#jayeMenu [data-go="' + key + '"]');
   };
   await visit('support');
-  await until(page, () => [...document.querySelectorAll('.plana-tip')].some(e => e.textContent === 'Need a hand with something?'), null, 20000);
+  await until(page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), SUPPORT_LINES, 20000);
   assert.ok(await page.evaluate(() => window.planaLayer.hints.shown.has('support')));
   // she has said it: asking again says nothing
   assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('support'); }), false, 'not twice in a session');

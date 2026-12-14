@@ -1,23 +1,25 @@
+import { choose as chooseLine, remember as rememberLine } from './memory.js';
+
 // Contextual one-liners: a few quiet words from Plana when the visitor arrives or moves to another part of the archive.
 // They come from the archive's own state only (which page or popup is open, which tab is selected): no text on the page is read or matched, and nothing is scanned.
 // Rules: a long pause between hints, each line at most once per session, a small total, never while a panel or chat is open, never right after the visitor dismissed one,
 // and none at all while she is hidden (stop() when she is hidden or turned off).
 const TEXT = {
-  hi: 'Welcome in. Make yourself at home.',
-  learn: "Ssup, how's ur learning going?",
-  studio: 'Looking for something?',
-  music: 'Nice track, huh?',
-  notes: 'Something worth remembering?',
-  images: 'Nice frame, huh?',
-  around: 'Exploring everything?',
-  support: 'Need a hand with something?',
-  profile: 'That is Cvechz, who keeps it all.',
+  hi: ['Welcome in. Make yourself at home.', 'Oh, you made it. Take a look around.', 'There you are. The archive is all yours.', 'A new visit. Make it a good one.', 'Come in. There is plenty to wander through.'],
+  learn: ["Ssup, how's ur learning going?", 'Back to learning, I see.', 'A little progress still counts.', 'Found something worth figuring out?'],
+  studio: ['Looking for something?', 'The studio is open. What are we making?', 'A little inspiration never hurts.', 'Something catching your eye?'],
+  music: ['Nice track, huh?', 'This one has a mood.', 'A good place to pause and listen.', 'What a soundtrack for browsing.'],
+  notes: ['Something worth remembering?', 'A thought worth keeping?', 'Little notes, long stories.', 'Anything here stay on your mind?'],
+  images: ['Nice frame, huh?', 'A picture can hold a whole day.', 'Anything catch your eye?', 'This corner has a few good frames.'],
+  around: ['Exploring everything?', 'You have covered some ground.', 'Still finding new corners?', 'A proper little archive tour.'],
+  support: ['Need a hand with something?', 'If you get stuck, I am nearby.', 'Looking for a way through?'],
+  profile: ['That is Cvechz, who keeps it all.', 'A little about the person behind this place.', 'The curator of this little corner.'],
 };
 const PAUSE = 40000;          // at least this long between two hints
 const AFTER_CLOSE = 60000;    // and this long after the visitor dismissed one of her panels
 const MOST = 6;               // hints in one session (the welcome counts as one)
-const SEEN = 'plana.hints', WELCOME = 'plana.welcome';   // both live in sessionStorage: once per browser session ...
-const WELCOME_AT = 'plana.welcomeAt', WELCOME_GAP = 12 * 3600 * 1000;   // ... and, so that a visitor who returns all day is not greeted again and again, not twice within 12 hours on one device (localStorage, one timestamp)
+const SEEN = 'plana.hints', WELCOME = 'plana.welcome';   // session flags limit frequency (the welcome: once per browser session); local memory varies the actual wording across visits
+const WELCOME_AT = 'plana.welcomeAt', WELCOME_GAP = 12 * 3600 * 1000;   // and a visitor who returns all day is not greeted again and again: not twice within 12 hours on one device (localStorage, one timestamp)
 
 const get = (store, k) => { try { return window[store].getItem(k); } catch (_) { return null; } };
 const set = (store, k, v) => { try { window[store].setItem(k, v); } catch (_) { /* private mode: it lasts until reload */ } };
@@ -32,7 +34,7 @@ export class Hints {
   // she is on the page (first time, or back after being hidden)
   arrive() {
     this.on = true; this.key = this.keyFor(this.world.nav());          // where the visitor already is is not news
-    if (this.greeted || get('sessionStorage', WELCOME)) return;        // once per browser session
+    if (this.greeted || get('sessionStorage', WELCOME)) return;        // one greeting per browser session
     const at = Number(get('localStorage', WELCOME_AT));
     if (at && Date.now() - at < WELCOME_GAP && Date.now() >= at) { this.greeted = true; set('sessionStorage', WELCOME, '1'); return; }   // greeted this device a short while ago
     this.tries = 0; this.welcomeIn(2600);
@@ -84,7 +86,9 @@ export class Hints {
     const now = performance.now();
     if (!this.on || !TEXT[id] || this.shown.has(id) || this.shown.size >= MOST || document.hidden) return false;
     if (now - this.last < PAUSE || this.talk.quiet < AFTER_CLOSE || this.stage.goal) return false;   // (nor while she is walking)
-    if (!this.talk.say(TEXT[id])) return false;                         // not while a panel or chat is open, or she is being moved
+    const line = chooseLine(id === 'hi' ? 'welcome' : 'hints', TEXT[id]);
+    if (!this.talk.say(line)) return false;                              // not while a panel or chat is open, or she is being moved
+    rememberLine(id === 'hi' ? 'welcome' : 'hints', line);
     this.last = now; this.shown.add(id); set('sessionStorage', SEEN, JSON.stringify([...this.shown]));
     if (this.onSaid) this.onSaid(id);                                   // (layer.js: with the music remark she also shows where a song is started)
     return true;

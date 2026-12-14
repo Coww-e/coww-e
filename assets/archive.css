@@ -687,6 +687,13 @@ body.is-audio-playing .top .brand-mark b{transform:scale(1.08)}
 @keyframes rule-in{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.top.is-entering,.top.is-entering *,.top.is-entering *:before,.top.is-entering:after{animation:none!important}.tabs .tab .word,.top-rule{transition:none}}
 
+/* Pause decorative mini-player motion while the music viewer covers it; audio playback is untouched. */
+body:has(#entryViewer.music-view[open]) .persistent-player,
+body:has(#entryViewer.music-view[open]) .persistent-player::before,
+body:has(#entryViewer.music-view[open]) .persistent-player *{
+ animation-play-state:paused!important;
+}
+
 /* The music viewer (assets/vinyl-room.css) covers the page, so the mini-player waits behind it. */
 body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-events:none;transition:opacity .2s}
 
