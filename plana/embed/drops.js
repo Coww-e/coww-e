@@ -1,3 +1,5 @@
+import { remember as rememberLine, isRecentlySimilar } from './memory.js';
+
 // Little messages Plana drops into the page now and then while someone browses: a few words on a small chip, nothing to tap, gone by themselves.
 // They are not notifications and not a conversation: no buttons, no icons, no pointer events at all (css: .plana-drop). The words are her own, written here; nothing on the page is read or matched.
 // What decides the moment and the words is the archive's state only: how long since the visitor did anything, whether they are scrolling fast, whether a track is playing, which tab is open.
@@ -124,9 +126,13 @@ export class Drops {
     const kind = cand.filter(i => (cat(i) === 'unexpected') === rare); if (kind.length) cand = kind;
     const mine = cand.filter(i => on(i) && on(i).includes(activity)), plain = cand.filter(i => !on(i));
     const from = mine.length && (rand() < 0.75 || !plain.length) ? mine : plain.length ? plain : cand;       // lines written for another moment (idle, fast scrolling) wait for it
-    const i = from[Math.floor(rand() * from.length)];
+    // Keep the existing shuffled bag, but also avoid recent lines from earlier browser sessions.
+    const fresh = from.filter(i => !isRecentlySimilar('drops', LINES[i][1]));
+    const pool = fresh.length ? fresh : from;
+    const i = pool[Math.floor(rand() * pool.length)];
     st.used.push(i); st.last = i; st.cat = cat(i);
     set(SEEN, JSON.stringify({ n: LINES.length, used: st.used, last: st.last, cat: st.cat }));
+    rememberLine('drops', LINES[i][1]);
     return LINES[i][1];
   }
 
