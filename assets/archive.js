@@ -178,7 +178,7 @@ function render(){
     ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
   const shareBtn=e.kind==='image'&&e.card_style==='share'?'<button class="image-share" type="button" data-share-entry="'+safe(e.id)+'" aria-label="Share as a card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>':'';
-  return '<article class="item" tabindex="0" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+shareBtn+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
+  return '<article class="item" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+shareBtn+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
  }).join(''):entriesLoaded?'<div class="empty">No entries yet.</div>':'';
  if(html===shownHtml){applyImageFocus();return}
  shownHtml=html;
@@ -803,6 +803,36 @@ function pageMotion(){
  ticking=false;
 }
 addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(pageMotion);ticking=true}},{passive:true});pageMotion();
+// Keep the decorative feed video idle when it cannot be seen or motion is not wanted.
+let stageInView=false;
+function syncStagePlayback(){
+ const shouldPlay=stageInView&&!document.hidden&&!calmMotion.matches;
+ if(!shouldPlay){if(!stageVideo.paused)stageVideo.pause();return}
+ if(stageVideo.paused){
+  const attempt=stageVideo.play();
+  if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
+ }
+}
+if('IntersectionObserver' in window){
+ const stagePlaybackObserver=new IntersectionObserver(records=>{
+  stageInView=records.some(record=>record.isIntersecting);
+  syncStagePlayback();
+ },{threshold:0});
+ stagePlaybackObserver.observe(stage);
+}else{
+ const updateStageVisibility=()=>{
+  const bounds=stage.getBoundingClientRect();
+  stageInView=bounds.bottom>0&&bounds.top<innerHeight;
+  syncStagePlayback();
+ };
+ addEventListener('scroll',updateStageVisibility,{passive:true});
+ addEventListener('resize',updateStageVisibility,{passive:true});
+ updateStageVisibility();
+}
+document.addEventListener('visibilitychange',syncStagePlayback);
+if(calmMotion.addEventListener)calmMotion.addEventListener('change',syncStagePlayback);
+else calmMotion.addListener(syncStagePlayback);
+syncStagePlayback();
 // Each card is revealed as it scrolls into view, and re-armed once it drops well below the screen.
 const revealed=new Map();
 var quickUntil=0;
