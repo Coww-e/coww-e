@@ -382,6 +382,32 @@ test('the mini-player is docked on the right edge, a little above the bottom: fl
   }
 });
 
+test('while the mini-player shows, the end of the page keeps only a small gap under the last line and the line stays clear of the player', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 700 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    const below = () => page.evaluate(() => {
+      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      const t = document.querySelector('footer span').getBoundingClientRect(), p = document.getElementById('persistentPlayer');
+      return { vh: innerHeight, gap: innerHeight - t.bottom, playerTop: p.hidden ? null : p.getBoundingClientRect().top, textBottom: t.bottom, scrolls: document.documentElement.scrollHeight > innerHeight };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    const idle = await below();
+    await openMusic(page, 'm0'); await waitReady(page);
+    await page.evaluate(() => document.getElementById('viewerPlay').click());
+    await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+    await closeViewer(page);
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('persistentPlayer')).opacity === '1');
+    await sleep(500);
+    const playing = await below();
+    assert.ok(playing.playerTop !== null, label + ': the player is showing');
+    assert.ok(playing.gap <= 80, label + ': no big empty stretch under the last line while music plays: ' + Math.round(playing.gap) + 'px');
+    assert.ok(playing.textBottom <= playing.playerTop, label + ': the last line is not under the player');
+    assert.ok(playing.gap - idle.gap <= 32, label + ': the player adds only a little space (' + Math.round(idle.gap) + 'px -> ' + Math.round(playing.gap) + 'px)');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
 test('a hidden tab stops drawing and a visible one resumes', { skip }, async () => {
   const { page, context, errors } = await boot();
   await openMusic(page); await waitReady(page);

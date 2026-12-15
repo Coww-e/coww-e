@@ -47,7 +47,8 @@
 .persistent-player button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 
 .shell footer{transition:padding-bottom .2s ease}
-body:has(#persistentPlayer:not([hidden])) .shell footer{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+/* While the player is showing, the last line of the page stays clear of it on a phone, where the centred credit can sit over the same width (player height 58px + two gaps). The page already has 45px of its own at the bottom there, so only the rest is added. On wider screens the player is far to the right of the credit and nothing is added. */
+@media(max-width:650px){body:has(#persistentPlayer:not([hidden])) .shell footer{padding-bottom:calc(var(--dock-gap) * 2 + 58px - 45px + env(safe-area-inset-bottom,0px))}}
 
 @keyframes player-in{from{opacity:0;transform:translateX(44px)}to{opacity:1;transform:none}}
 @keyframes rim-turn{to{transform:rotate(360deg)}}
