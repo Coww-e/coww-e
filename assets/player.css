@@ -1,9 +1,10 @@
-/* Music player: a slab of smoked liquid glass. Only elapsed time is shown, never the length. */
-.persistent-player{position:fixed;z-index:30;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:50px minmax(0,1fr) auto 40px 34px;grid-template-rows:50px 14px;align-items:center;column-gap:10px;padding:11px 9px 5px 11px;border-radius:30px;color:#fff;font-family:var(--sans);letter-spacing:0;isolation:isolate;
+/* Music player: a slab of smoked liquid glass docked in the bottom-right corner of the screen.
+   It runs to the right edge and the bottom edge of the viewport; its left end is round and its right end is square, so it reads as part of the screen's own corner. */
+.persistent-player{--dock-r:30px;position:fixed;z-index:30;right:0;bottom:0;left:auto;width:min(560px,calc(100% - 12px - env(safe-area-inset-left,0px)));display:grid;grid-template-columns:46px minmax(0,1fr) 34px;grid-template-rows:46px;align-items:center;column-gap:10px;padding:7px calc(10px + env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) 8px;border-radius:var(--dock-r) 0 0 var(--dock-r);color:#fff;font-family:var(--sans);letter-spacing:0;isolation:isolate;
  background:linear-gradient(180deg,rgba(42,42,46,.62),rgba(9,9,11,.72));
  -webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);
- box-shadow:0 22px 44px -18px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.14),inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.13),inset 0 14px 22px -16px rgba(255,255,255,.5),inset 0 -16px 24px -18px rgba(255,255,255,.35);
- animation:player-in .62s cubic-bezier(.2,.9,.2,1.12)}
+ box-shadow:0 22px 44px -18px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.14),inset 0 1.5px 0 rgba(255,255,255,.5),inset 1px 0 0 rgba(255,255,255,.13),inset 0 14px 22px -16px rgba(255,255,255,.5),inset 0 -16px 24px -18px rgba(255,255,255,.35);
+ animation:player-in .5s cubic-bezier(.2,.9,.2,1)}
 .persistent-player[hidden]{display:none!important}
 /* Where the browser can bend what is behind the glass, the blur steps back so the lens shows. */
 .persistent-player.is-lensed{background:linear-gradient(180deg,rgba(34,34,38,.46),rgba(5,5,7,.6));-webkit-backdrop-filter:url(#jaye-lens) blur(2.5px) saturate(1.9);backdrop-filter:url(#jaye-lens) blur(2.5px) saturate(1.9)}
@@ -14,7 +15,7 @@
 /* A bright edge that travels round the glass while a track plays.
    The ring is a real element whose inner gradient square is rotated with transform, so the browser moves it on the GPU
    instead of repainting the glass on every frame. */
-.player-rim{position:absolute;z-index:2;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .5s ease;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.player-rim{position:absolute;z-index:2;inset:0 -1.5px -1.5px 0;border-radius:inherit;padding:1.5px;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .5s ease;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .player-rim i{position:absolute;left:50%;top:50%;width:640px;height:640px;margin:-320px 0 0 -320px;background:conic-gradient(from 0deg,transparent 0 52%,rgba(255,255,255,.35) 66%,#fff 74%,rgba(255,255,255,.3) 82%,transparent 94%);will-change:transform}
 @property --pool{syntax:"<percentage>";inherits:false;initial-value:18%}
 .persistent-player[data-state="playing"] .player-rim{opacity:.9}
@@ -23,7 +24,7 @@
 
 /* Play and pause: a drop that changes shape while the music moves */
 .persistent-player button{display:grid;place-items:center;padding:0;border:0;background:transparent;color:#fff;-webkit-tap-highlight-color:transparent}
-.persistent-player .player-orb{position:relative;grid-column:1;grid-row:1;width:50px;height:50px}
+.persistent-player .player-orb{position:relative;grid-column:1;grid-row:1;width:46px;height:46px}
 .orb-skin{position:absolute;inset:3px;border-radius:50%;pointer-events:none;background:radial-gradient(120% 120% at 30% 18%,#fff 0 38%,#e6e6e9 62%,#b9b9c0 100%);box-shadow:inset 0 -5px 9px rgba(0,0,0,.18),0 4px 14px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.2,.8,.2,1),border-radius .5s ease}
 .player-orb:active .orb-skin{transform:scale(.9)}
 .persistent-player[data-state="playing"] .orb-skin{animation:orb-flow 4.2s steps(16) infinite}
@@ -39,33 +40,19 @@
 #playerTrackArtist{font:300 12px/1.35 var(--sans);color:rgba(255,255,255,.8)}
 #playerTrackArtist:empty{display:none}
 .persistent-player[data-state="error"] #playerTrackTitle{white-space:normal;font-size:13px}
-.player-elapsed{grid-column:3;grid-row:1;font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
-.persistent-player #playerMute{grid-column:4;grid-row:1;width:40px;height:40px;border-radius:50%}
-.persistent-player #closePlayer{grid-column:5;grid-row:1;width:34px;height:40px;border-radius:50%}
-.persistent-player :is(#playerMute,#closePlayer) svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.persistent-player #closePlayer svg{width:13px;height:13px}
-.persistent-player :is(#playerMute,#closePlayer):active{background:rgba(255,255,255,.16)}
-#playerMute .icon-off,#playerMute[aria-pressed="true"] .icon-on{display:none}
-#playerMute[aria-pressed="true"] .icon-off{display:block}
-.persistent-player :is(button,input):focus-visible{outline:2px solid #fff;outline-offset:1px}
-
-/* The thread under the controls: drag it to move through the track */
-.player-seek{grid-column:1/-1;grid-row:2;justify-self:stretch;height:14px;margin:0 13px 0 9px;padding:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;--p:0%}
-.player-seek::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.2) var(--p))}
-.player-seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-4px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 0 10px rgba(255,255,255,.7);transition:transform .18s cubic-bezier(.2,.9,.3,1.6)}
-.player-seek:active::-webkit-slider-thumb{transform:scale(1.6,1.45)}
-.player-seek::-moz-range-track{height:2px;border-radius:2px;background:rgba(255,255,255,.2)}
-.player-seek::-moz-range-progress{height:2px;background:#fff}
-.player-seek::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#fff}
+.persistent-player #closePlayer{grid-column:3;grid-row:1;width:34px;height:40px;border-radius:50%}
+.persistent-player #closePlayer svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.persistent-player #closePlayer:active{background:rgba(255,255,255,.16)}
+.persistent-player button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 
 .shell footer{transition:padding-bottom .2s ease}
-body:has(#persistentPlayer:not([hidden])) .shell footer{padding-bottom:62px}
+body:has(#persistentPlayer:not([hidden])) .shell footer{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 
-@keyframes player-in{from{opacity:0;transform:translateX(-50%) translateY(46px) scale(.34,.78)}55%{opacity:1}to{opacity:1;transform:translateX(-50%)}}
+@keyframes player-in{from{opacity:0;transform:translateX(44px)}to{opacity:1;transform:none}}
 @keyframes rim-turn{to{transform:rotate(360deg)}}
 @keyframes rim-spin{to{rotate:360deg}}
 @keyframes pool-drift{from{--pool:8%}to{--pool:86%}}
 @keyframes orb-flow{0%,100%{border-radius:50%}25%{border-radius:44% 56% 53% 47%/55% 45% 55% 45%}50%{border-radius:54% 46% 44% 56%/46% 56% 44% 54%}75%{border-radius:47% 53% 57% 43%/52% 46% 54% 48%}}
-@media(max-width:380px){.persistent-player{grid-template-columns:46px minmax(0,1fr) auto 34px 30px;column-gap:7px;padding-left:9px;padding-right:6px}.persistent-player .player-orb{width:46px;height:46px}.persistent-player #playerMute{width:34px}.persistent-player #closePlayer{width:30px}.player-elapsed{font-size:13px}#playerTrackTitle{font-size:14px}}
+@media(max-width:380px){.persistent-player{grid-template-columns:44px minmax(0,1fr) 30px;grid-template-rows:44px;column-gap:7px;padding-left:7px;padding-right:calc(7px + env(safe-area-inset-right,0px))}.persistent-player .player-orb{width:44px;height:44px}.persistent-player #closePlayer{width:30px}#playerTrackTitle{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.persistent-player,.persistent-player::before,.persistent-player .player-rim i,.persistent-player .orb-skin,.persistent-player .player-orb::after{animation:none!important}.shell footer{transition:none}}
 @media(prefers-reduced-transparency:reduce){.persistent-player,.persistent-player.is-lensed{background:#101012;-webkit-backdrop-filter:none;backdrop-filter:none}}
