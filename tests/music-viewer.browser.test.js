@@ -325,6 +325,63 @@ test('the viewer never touches playback: one audio element, music carries on acr
   await context.close();
 });
 
+test('the mini-player is docked on the right edge, a little above the bottom: flush with the right edge, round on the left only, with just play, title, artist and close', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 700 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await openMusic(page, 'm0'); await waitReady(page);
+    await page.evaluate(() => document.getElementById('viewerPlay').click());
+    await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+    await closeViewer(page);
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('persistentPlayer')).opacity === '1');
+    const m = await page.evaluate(() => {
+      const box = document.getElementById('persistentPlayer'), r = box.getBoundingClientRect(), cs = getComputedStyle(box);
+      const rect = id => { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      return { vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth, r, hidden: box.hidden,
+        radius: { tl: parseFloat(cs.borderTopLeftRadius), tr: parseFloat(cs.borderTopRightRadius), br: parseFloat(cs.borderBottomRightRadius), bl: parseFloat(cs.borderBottomLeftRadius) },
+        position: cs.position, rightCss: cs.right, bottomCss: cs.bottom,
+        parts: { toggle: rect('playerToggle'), title: rect('playerTrackTitle'), artist: rect('playerTrackArtist'), close: rect('closePlayer') },
+        removed: ['playerSeek', 'playerMute', 'playerElapsed'].map(id => !!document.getElementById(id)),
+        inputs: box.querySelectorAll('input').length, buttons: [...box.querySelectorAll('button')].map(b => b.id),
+        title: document.getElementById('playerTrackTitle').textContent.trim(), text: box.innerText.replace(/\s+/g, ' ').trim(), state: box.dataset.state };
+    });
+    const label = viewport.width + 'x' + viewport.height;
+    assert.strictEqual(m.hidden, false, label + ': the player is showing');
+    assert.strictEqual(m.position, 'fixed');
+    assert.strictEqual(m.r.right, m.vw, label + ': the right side meets the right edge of the screen (no gap)');
+    assert.ok(m.vh - m.r.bottom >= 6 && m.vh - m.r.bottom <= 10, label + ': it floats a little above the bottom edge, gap ' + (m.vh - m.r.bottom));
+    assert.ok(m.r.width >= 140 && m.r.width <= 300 && m.r.width > m.r.height * 2, label + ': it is one compact horizontal bar, width ' + m.r.width);
+    if (m.vw <= 500) assert.ok(m.r.left >= m.vw * 0.55, label + ': on a phone it only fills the right side, the middle and the left stay empty (starts at ' + m.r.left + ')');
+    assert.ok(m.r.height > 0 && m.r.height <= 64, label + ': it is a slim bar, height ' + m.r.height);
+    assert.strictEqual(m.radius.tr, 0, label + ': top-right corner is square');
+    assert.strictEqual(m.radius.br, 0, label + ': bottom-right corner is square, following the screen corner');
+    assert.ok(m.radius.tl >= 20 && m.radius.bl >= 20, label + ': the left end stays round');
+    assert.ok(m.scrollW <= m.vw, label + ': no sideways scrolling');
+    assert.deepStrictEqual(m.removed, [false, false, false], label + ': no seek bar, no volume control, no time');
+    assert.strictEqual(m.inputs, 0, label + ': nothing to drag');
+    assert.deepStrictEqual(m.buttons, ['playerToggle', 'closePlayer'], label + ': only play/pause and close');
+    assert.strictEqual(m.text, m.title + ' Artist m0', label + ': only the title and the artist are written');
+    assert.ok(m.title.length > 0 && !/\d:\d\d/.test(m.text), label + ': there is a title and no clock');
+    // no empty slot where the removed controls were: the close button hugs the right end, the words fill the space between
+    const { toggle, title, artist, close } = m.parts;
+    assert.ok(m.r.right - close.r >= 4 && m.r.right - close.r <= 16, label + ': the close button sits at the right end, ' + (m.r.right - close.r) + 'px in');
+    assert.ok(close.l - Math.max(title.r, artist.r) >= 4, label + ': the words do not touch the close button');
+    assert.ok(title.r - title.l >= 36, label + ': there is room for the beginning of the title, ' + (title.r - title.l) + 'px');
+    assert.ok(title.l - toggle.r >= 4 && title.l - toggle.r <= 16, label + ': the title follows the play button closely');
+    assert.ok(toggle.t >= m.r.top && close.b <= m.r.bottom, label + ': controls sit inside the bar');
+    // the buttons still work
+    const audioPaused = () => page.evaluate(() => document.getElementById('persistentAudio').paused);
+    await page.evaluate(() => document.getElementById('playerToggle').click());
+    assert.strictEqual(await audioPaused(), true, label + ': play/pause pauses');
+    await page.evaluate(() => document.getElementById('playerToggle').click());
+    await page.waitForFunction(() => !document.getElementById('persistentAudio').paused);
+    await page.evaluate(() => document.getElementById('closePlayer').click());
+    await page.waitForFunction(() => document.getElementById('persistentPlayer').hidden);
+    assert.strictEqual(await audioPaused(), true, label + ': close stops the music and hides the bar');
+    assert.deepStrictEqual(errors, [], label);
+    await context.close();
+  }
+});
+
 test('a hidden tab stops drawing and a visible one resumes', { skip }, async () => {
   const { page, context, errors } = await boot();
   await openMusic(page); await waitReady(page);

@@ -35,7 +35,7 @@ function start() {
   const lift = () => {
     const player = document.querySelector('.persistent-player');
     let up = 0;
-    if (player && !player.hidden) { const r = player.getBoundingClientRect(), b = button.getBoundingClientRect(); if (r.height && r.left < b.right + 8) up = Math.max(0, innerHeight - r.top - 12 + 10); }
+    if (player && !player.hidden) { const r = player.getBoundingClientRect(), b = button.getBoundingClientRect(); if (r.height && r.left < b.right + 8) up = Math.max(0, innerHeight - r.top - 8 + 10); }
     button.style.setProperty('--plana-lift', Math.round(up) + 'px');
   };
 

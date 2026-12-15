@@ -1,57 +1,22 @@
-// Controls for the glass music player. The page's own script still owns what plays (see startAudio and stopPlayer).
+// Controls for the glass music player: play or pause, the title and the artist (closing is handled by the page's own script). The page's own script still owns what plays (see startAudio and stopPlayer).
 (()=>{
  const box=document.getElementById('persistentPlayer'),audio=document.getElementById('persistentAudio');
- const toggle=document.getElementById('playerToggle'),mute=document.getElementById('playerMute'),seek=document.getElementById('playerSeek');
- const elapsed=document.getElementById('playerElapsed'),artist=document.getElementById('playerTrackArtist');
- if(!box||!audio)return;
- // Time played so far: 0:07, 3:42 or 1:02:03.
- function clock(seconds){
-  const s=Math.max(0,Math.floor(seconds||0)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),two=n=>String(n).padStart(2,'0');
-  return h?h+':'+two(m)+':'+two(s%60):m+':'+two(s%60);
- }
+ const toggle=document.getElementById('playerToggle'),artist=document.getElementById('playerTrackArtist');
+ if(!box||!audio||!toggle||!artist)return;
  const current=()=>entries.find(entry=>entry.id===audio.dataset.entryId);
- let seeking=false;
- function showPosition(){
-  const length=audio.duration,known=Number.isFinite(length)&&length>0;
-  const time=clock(audio.currentTime);
-  if(elapsed.textContent!==time)elapsed.textContent=time;
-  seek.disabled=!known;
-  if(!seeking)seek.value=known?Math.round(audio.currentTime/length*1000):0;
-  seek.style.setProperty('--p',seek.value/10+'%');
-  // Screen readers hear the time played, not a share of the length.
-  seek.setAttribute('aria-valuetext',time+' played');
- }
  function show(){
   const state=playbackState(),playing=state==='playing'||state==='loading';
   box.dataset.state=state==='idle'?'paused':state;
   toggle.setAttribute('aria-label',playing?'Pause':state==='error'?'Try again':'Play');
   const by=current()?.artist_name||'';
   if(artist.textContent!==by)artist.textContent=by;
-  mute.setAttribute('aria-pressed',audio.muted?'true':'false');
-  mute.setAttribute('aria-label',audio.muted?'Unmute':'Mute');
-  showPosition();
  }
- ['play','playing','pause','waiting','ended','emptied','error','loadedmetadata','durationchange','volumechange','seeked','loadstart'].forEach(name=>audio.addEventListener(name,show));
- audio.addEventListener('timeupdate',showPosition);
+ ['play','playing','pause','waiting','ended','emptied','error','loadstart'].forEach(name=>audio.addEventListener(name,show));
  toggle.addEventListener('click',()=>{
   const entry=current();
   if(audio.error){if(entry)startAudio(entry);return}
   if(!audio.paused&&!audio.ended){audio.pause();return}
   if(entry)startAudio(entry);
- });
- mute.addEventListener('click',()=>{audio.muted=!audio.muted});
- const jump=()=>{
-  if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=seek.value/1000*audio.duration;
-  showPosition();
- };
- seek.addEventListener('input',()=>{seeking=true;jump()});
- ['change','pointerup','pointercancel','blur'].forEach(name=>seek.addEventListener(name,()=>{seeking=false}));
- // Arrow keys move five seconds at a time.
- seek.addEventListener('keydown',ev=>{
-  const step={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[ev.key];
-  if(!step||!Number.isFinite(audio.duration))return;
-  ev.preventDefault();
-  audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+step));
  });
  // The title can change without a media event, when an entry is renamed.
  new MutationObserver(show).observe(document.getElementById('playerTrackTitle'),{childList:true});
@@ -80,13 +45,16 @@
   const image=pen.createImageData(width,height),data=image.data;
   const radius=Math.min(30,height/2),rim=Math.min(24,height/2);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-   const dx=x+.5-width/2,dy=y+.5-height/2,qx=Math.abs(dx)-(width/2-radius),qy=Math.abs(dy)-(height/2-radius);
+   // The player sits against the right edge of the screen: its left end is round, its right end is square.
+   const dx=x+.5-width/2,dy=y+.5-height/2,round=dx<0?radius:0,qx=Math.abs(dx)-(width/2-round),qy=Math.abs(dy)-(height/2-round);
    const corner=qx>0&&qy>0,length=Math.hypot(qx,qy);
-   const depth=radius-(corner?length:Math.max(qx,qy));
+   const depth=round-(corner?length:Math.max(qx,qy));
    const strength=depth<rim?Math.pow(1-Math.max(0,depth)/rim,2):0;
    const nx=corner?qx/length*Math.sign(dx):qx>qy?Math.sign(dx):0,ny=corner?qy/length*Math.sign(dy):qx>qy?0:Math.sign(dy);
+   // The right edge is the screen's own edge, so nothing bends there.
+   const bendX=dx<0?nx:0,bendY=ny;
    const at=(y*width+x)*4;
-   data[at]=128-nx*strength*127;data[at+1]=128-ny*strength*127;data[at+2]=128;data[at+3]=255;
+   data[at]=128-bendX*strength*127;data[at+1]=128-bendY*strength*127;data[at+2]=128;data[at+3]=255;
   }
   pen.putImageData(image,0,0);
   [filter,map].forEach(node=>{node.setAttribute('width',width);node.setAttribute('height',height)});

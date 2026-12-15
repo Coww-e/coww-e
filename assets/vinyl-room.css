@@ -155,5 +155,3 @@
 #entryViewer.music-view #viewerContent{position:relative;isolation:isolate}
 #entryViewer.music-view .track-transition-old{position:absolute;left:0;right:0;z-index:4;pointer-events:none;will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){#entryViewer.music-view .track-transition-old{display:none}}
-/* Slightly lift only the playback and track-navigation controls. */
-.persistent-player :is(#playerToggle,#closePlayer){translate:0 -3%}
