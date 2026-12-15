@@ -349,9 +349,9 @@ test('the mini-player is docked in the bottom-right corner: flush with the right
     assert.strictEqual(m.position, 'fixed');
     assert.strictEqual(m.r.right, m.vw, label + ': the right side meets the right edge of the screen (no gap)');
     assert.strictEqual(m.r.bottom, m.vh, label + ': the bottom meets the bottom edge of the screen');
-    assert.ok(m.r.left > 0 && m.r.width >= 300, label + ': it stays one horizontal bar');
+    assert.ok(m.r.width >= 140 && m.r.width <= 300 && m.r.width > m.r.height * 2, label + ': it is one compact horizontal bar, width ' + m.r.width);
+    if (m.vw <= 500) assert.ok(m.r.left >= m.vw * 0.55, label + ': on a phone it only fills the right side, the middle and the left stay empty (starts at ' + m.r.left + ')');
     assert.ok(m.r.height > 0 && m.r.height <= 64, label + ': it is a slim bar, height ' + m.r.height);
-    assert.ok(m.r.width <= 560, label + ': it keeps its width limit');
     assert.strictEqual(m.radius.tr, 0, label + ': top-right corner is square');
     assert.strictEqual(m.radius.br, 0, label + ': bottom-right corner is square, following the screen corner');
     assert.ok(m.radius.tl >= 20 && m.radius.bl >= 20, label + ': the left end stays round');
@@ -364,7 +364,8 @@ test('the mini-player is docked in the bottom-right corner: flush with the right
     // no empty slot where the removed controls were: the close button hugs the right end, the words fill the space between
     const { toggle, title, artist, close } = m.parts;
     assert.ok(m.r.right - close.r >= 4 && m.r.right - close.r <= 16, label + ': the close button sits at the right end, ' + (m.r.right - close.r) + 'px in');
-    assert.ok(close.l - Math.max(title.r, artist.r) > 8, label + ': the words do not touch the close button');
+    assert.ok(close.l - Math.max(title.r, artist.r) >= 4, label + ': the words do not touch the close button');
+    assert.ok(title.r - title.l >= 36, label + ': there is room for the beginning of the title, ' + (title.r - title.l) + 'px');
     assert.ok(title.l - toggle.r >= 4 && title.l - toggle.r <= 16, label + ': the title follows the play button closely');
     assert.ok(toggle.t >= m.r.top && close.b <= m.r.bottom, label + ': controls sit inside the bar');
     // the buttons still work

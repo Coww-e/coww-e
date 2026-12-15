@@ -1,6 +1,6 @@
 /* Music player: a slab of smoked liquid glass docked in the bottom-right corner of the screen.
-   It runs to the right edge and the bottom edge of the viewport; its left end is round and its right end is square, so it reads as part of the screen's own corner. */
-.persistent-player{--dock-r:30px;position:fixed;z-index:30;right:0;bottom:0;left:auto;width:min(560px,calc(100% - 12px - env(safe-area-inset-left,0px)));display:grid;grid-template-columns:46px minmax(0,1fr) 34px;grid-template-rows:46px;align-items:center;column-gap:10px;padding:7px calc(10px + env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) 8px;border-radius:var(--dock-r) 0 0 var(--dock-r);color:#fff;font-family:var(--sans);letter-spacing:0;isolation:isolate;
+   A compact bar that ends at the right edge and the bottom edge of the viewport (the middle and left of the screen stay free); its left end is round and its right end is square, so it reads as part of the screen's own corner. */
+.persistent-player{--dock-r:29px;position:fixed;z-index:30;right:0;bottom:0;left:auto;width:clamp(148px,36vw,300px);display:grid;grid-template-columns:40px minmax(0,1fr) 26px;grid-template-rows:40px;align-items:center;column-gap:6px;padding:9px calc(8px + env(safe-area-inset-right,0px)) calc(9px + env(safe-area-inset-bottom,0px)) 9px;border-radius:var(--dock-r) 0 0 var(--dock-r);color:#fff;font-family:var(--sans);letter-spacing:0;isolation:isolate;
  background:linear-gradient(180deg,rgba(42,42,46,.62),rgba(9,9,11,.72));
  -webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);
  box-shadow:0 22px 44px -18px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.14),inset 0 1.5px 0 rgba(255,255,255,.5),inset 1px 0 0 rgba(255,255,255,.13),inset 0 14px 22px -16px rgba(255,255,255,.5),inset 0 -16px 24px -18px rgba(255,255,255,.35);
@@ -24,24 +24,24 @@
 
 /* Play and pause: a drop that changes shape while the music moves */
 .persistent-player button{display:grid;place-items:center;padding:0;border:0;background:transparent;color:#fff;-webkit-tap-highlight-color:transparent}
-.persistent-player .player-orb{position:relative;grid-column:1;grid-row:1;width:46px;height:46px}
+.persistent-player .player-orb{position:relative;grid-column:1;grid-row:1;width:40px;height:40px}
 .orb-skin{position:absolute;inset:3px;border-radius:50%;pointer-events:none;background:radial-gradient(120% 120% at 30% 18%,#fff 0 38%,#e6e6e9 62%,#b9b9c0 100%);box-shadow:inset 0 -5px 9px rgba(0,0,0,.18),0 4px 14px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.2,.8,.2,1),border-radius .5s ease}
 .player-orb:active .orb-skin{transform:scale(.9)}
 .persistent-player[data-state="playing"] .orb-skin{animation:orb-flow 4.2s steps(16) infinite}
-.persistent-player .player-orb svg{position:relative;width:18px;height:18px;fill:#09090b}
+.persistent-player .player-orb svg{position:relative;width:16px;height:16px;fill:#09090b}
 .player-orb .icon-pause,.persistent-player[data-state="playing"] .player-orb .icon-play,.persistent-player[data-state="loading"] .player-orb .icon-play{display:none}
 .persistent-player[data-state="playing"] .player-orb .icon-pause,.persistent-player[data-state="loading"] .player-orb .icon-pause{display:block}
 .persistent-player[data-state="loading"] .player-orb::after{content:"";position:absolute;inset:-1px;border:2px solid transparent;border-top-color:#fff;border-radius:50%;animation:rim-spin .8s linear infinite}
 
 .persistent-player .player-track{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:0}
 .player-track>span{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.45)}
-#playerTrackTitle{font:600 14.5px/1.3 var(--sans);letter-spacing:-.012em;color:#fff}
+#playerTrackTitle{font:600 13px/1.3 var(--sans);letter-spacing:-.012em;color:#fff}
 #playerTrackTitle{transform:translateX(-3%)}
-#playerTrackArtist{font:300 12px/1.35 var(--sans);color:rgba(255,255,255,.8)}
+#playerTrackArtist{font:300 11px/1.35 var(--sans);color:rgba(255,255,255,.8)}
 #playerTrackArtist:empty{display:none}
 .persistent-player[data-state="error"] #playerTrackTitle{white-space:normal;font-size:13px}
-.persistent-player #closePlayer{grid-column:3;grid-row:1;width:34px;height:40px;border-radius:50%}
-.persistent-player #closePlayer svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.persistent-player #closePlayer{grid-column:3;grid-row:1;width:26px;height:36px;border-radius:50%}
+.persistent-player #closePlayer svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .persistent-player #closePlayer:active{background:rgba(255,255,255,.16)}
 .persistent-player button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 
@@ -53,6 +53,5 @@ body:has(#persistentPlayer:not([hidden])) .shell footer{padding-bottom:calc(68px
 @keyframes rim-spin{to{rotate:360deg}}
 @keyframes pool-drift{from{--pool:8%}to{--pool:86%}}
 @keyframes orb-flow{0%,100%{border-radius:50%}25%{border-radius:44% 56% 53% 47%/55% 45% 55% 45%}50%{border-radius:54% 46% 44% 56%/46% 56% 44% 54%}75%{border-radius:47% 53% 57% 43%/52% 46% 54% 48%}}
-@media(max-width:380px){.persistent-player{grid-template-columns:44px minmax(0,1fr) 30px;grid-template-rows:44px;column-gap:7px;padding-left:7px;padding-right:calc(7px + env(safe-area-inset-right,0px))}.persistent-player .player-orb{width:44px;height:44px}.persistent-player #closePlayer{width:30px}#playerTrackTitle{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.persistent-player,.persistent-player::before,.persistent-player .player-rim i,.persistent-player .orb-skin,.persistent-player .player-orb::after{animation:none!important}.shell footer{transition:none}}
 @media(prefers-reduced-transparency:reduce){.persistent-player,.persistent-player.is-lensed{background:#101012;-webkit-backdrop-filter:none;backdrop-filter:none}}
