@@ -275,6 +275,23 @@ test('while a track plays she sits on its card, follows a track change, and gets
   await ctx.close();
 });
 
+test('her button and the mini-player leave the same space under them, a little off the bottom edge, and the player does not push the button around on a phone', { skip, timeout: 120000 }, async () => {
+  const { ctx, page } = await open({ vp: PHONE });
+  await page.waitForSelector('#planaToggle');
+  const gap = sel => page.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return { gap: innerHeight - b.bottom, left: b.left, right: b.right }; }, sel);
+  const before = await gap('#planaToggle');
+  assert.ok(before.gap >= 6 && before.gap <= 10, 'her button is a little off the bottom edge, not stuck to it: ' + before.gap + 'px');
+  await page.evaluate(() => startAudio(entries.find(e => e.kind === 'music')));
+  await page.waitForFunction(() => { const b = document.getElementById('persistentPlayer'); return b && !b.hidden && getComputedStyle(b).opacity === '1'; });
+  await sleep(600);
+  const toggle = await gap('#planaToggle'), player = await gap('#persistentPlayer');
+  assert.ok(player.gap >= 6 && player.gap <= 10, 'the mini-player is lifted a little off the bottom edge: ' + player.gap + 'px');
+  assert.strictEqual(Math.round(toggle.gap), Math.round(player.gap), 'the same space under her button and under the mini-player');
+  assert.strictEqual(toggle.gap, before.gap, 'on a phone the player is on the other side, so her button stays where it was');
+  assert.ok(toggle.right < player.left, 'they do not overlap');
+  await ctx.close();
+});
+
 test('what listens to the music and what points at things never calls the player', { skip: false }, () => {
   for (const file of ['music.js', 'point.js', 'drops.js']) {
     const src = fs.readFileSync(path.join(ROOT, 'plana/embed', file), 'utf8').replace(/\/\/.*$/gm, '');

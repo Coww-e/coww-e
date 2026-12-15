@@ -87,7 +87,7 @@
 .pt-limit{margin:0;padding:6px 8px 8px}
 
 /* a keyboard-only way in: a button that is out of sight until it is focused, next to the show / hide button */
-.plana-key{position:fixed;z-index:31;left:calc(12px + 40px + 6px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px) + var(--plana-lift,0px));min-height:40px;border:1px solid rgba(255,255,255,.55);border-radius:20px;
+.plana-key{position:fixed;z-index:31;left:calc(12px + 40px + 6px + env(safe-area-inset-left,0px));bottom:calc(var(--dock-gap,8px) + env(safe-area-inset-bottom,0px) + var(--plana-lift,0px));min-height:40px;border:1px solid rgba(255,255,255,.55);border-radius:20px;
   background:rgba(24,24,22,.72);color:#fff;font:12.5px/1 var(--sans,system-ui,sans-serif);cursor:pointer;
   clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0;border-width:0}
 .plana-key:focus,.plana-key:focus-visible{clip-path:none;width:auto;height:auto;min-height:40px;padding:0 14px;border-width:1px;overflow:visible;outline:2px solid #fff;outline-offset:2px}

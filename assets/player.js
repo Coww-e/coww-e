@@ -51,8 +51,8 @@
    const depth=round-(corner?length:Math.max(qx,qy));
    const strength=depth<rim?Math.pow(1-Math.max(0,depth)/rim,2):0;
    const nx=corner?qx/length*Math.sign(dx):qx>qy?Math.sign(dx):0,ny=corner?qy/length*Math.sign(dy):qx>qy?0:Math.sign(dy);
-   // The right and bottom edges are the screen's own edges, so nothing bends there.
-   const bendX=dx<0?nx:0,bendY=dy<0?ny:0;
+   // The right edge is the screen's own edge, so nothing bends there.
+   const bendX=dx<0?nx:0,bendY=ny;
    const at=(y*width+x)*4;
    data[at]=128-bendX*strength*127;data[at+1]=128-bendY*strength*127;data[at+2]=128;data[at+3]=255;
   }

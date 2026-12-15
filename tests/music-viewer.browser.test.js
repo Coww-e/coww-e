@@ -325,7 +325,7 @@ test('the viewer never touches playback: one audio element, music carries on acr
   await context.close();
 });
 
-test('the mini-player is docked in the bottom-right corner: flush with the right and bottom edges, round on the left only, with just play, title, artist and close', { skip }, async () => {
+test('the mini-player is docked on the right edge, a little above the bottom: flush with the right edge, round on the left only, with just play, title, artist and close', { skip }, async () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 700 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
     await openMusic(page, 'm0'); await waitReady(page);
@@ -348,7 +348,7 @@ test('the mini-player is docked in the bottom-right corner: flush with the right
     assert.strictEqual(m.hidden, false, label + ': the player is showing');
     assert.strictEqual(m.position, 'fixed');
     assert.strictEqual(m.r.right, m.vw, label + ': the right side meets the right edge of the screen (no gap)');
-    assert.strictEqual(m.r.bottom, m.vh, label + ': the bottom meets the bottom edge of the screen');
+    assert.ok(m.vh - m.r.bottom >= 6 && m.vh - m.r.bottom <= 10, label + ': it floats a little above the bottom edge, gap ' + (m.vh - m.r.bottom));
     assert.ok(m.r.width >= 140 && m.r.width <= 300 && m.r.width > m.r.height * 2, label + ': it is one compact horizontal bar, width ' + m.r.width);
     if (m.vw <= 500) assert.ok(m.r.left >= m.vw * 0.55, label + ': on a phone it only fills the right side, the middle and the left stay empty (starts at ' + m.r.left + ')');
     assert.ok(m.r.height > 0 && m.r.height <= 64, label + ': it is a slim bar, height ' + m.r.height);
