@@ -9,7 +9,7 @@
  --sans:"Jaye Sans",Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
  width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:none;font-family:var(--sans)}
 #entryViewer.music-view[open]{display:flex;flex-direction:column}
-#entryViewer.music-view::backdrop{background:var(--bg)}
+#entryViewer.music-view::backdrop{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}   /* the viewer covers the whole screen and its backdrop is opaque: no blur to compute over a page that is hidden anyway */
 #entryViewer.music-view .viewer-inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:0;background:none}
 #entryViewer.music-view .viewer-share,#entryViewer.music-view .viewer-foot{display:none}
 
@@ -86,20 +86,29 @@
 .vinyl-queue-item:active{opacity:.55}
 .vinyl-queue-index{min-width:0;overflow:hidden;color:var(--soft);font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums;visibility:hidden}
 .vinyl-queue-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-.vinyl-queue-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 17px/1.25 var(--sans);letter-spacing:-.015em}
-.vinyl-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font:400 14px/1.3 var(--sans)}
+.vinyl-queue-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 16px/1.25 var(--sans);letter-spacing:-.01em}
+.vinyl-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font:300 13px/1.3 var(--sans)}
 @media(hover:hover){.vinyl-queue-item:hover .vinyl-queue-index{color:var(--ink)}}
 /* Inactive and selected-but-paused tracks stay muted; only the track actually playing turns ink-black. */
 .vinyl-queue-item{color:#888781}
 .vinyl-queue-index,.vinyl-queue-copy strong,.vinyl-queue-copy small{color:#888781;transition:color .18s ease,font-weight .18s ease}
 #entryViewer.is-playing .vinyl-queue-item[aria-current=true]{color:var(--ink)}
 #entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-index,
-#entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-copy strong{color:var(--ink);font-weight:600}
-#entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-copy strong{font-size:16px}
+#entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-copy strong{color:var(--ink);font-weight:500}
 #entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-index{font-size:0}
 #entryViewer.is-playing .vinyl-queue-item[aria-current=true] .vinyl-queue-index::before{content:"";display:block;width:9px;height:11px;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
 .vinyl-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* A phone held upright: the stage, the title and the keys stay where they are and only the catalogue (credits and the track list) scrolls beneath them.
+   The picture takes what is left once the list has room for about two and a half rows; on a short screen (under 660px) the whole page scrolls as before. */
+@media(min-height:660px){
+ #entryViewer.music-view #viewerContent{display:flex;flex-direction:column;overflow:hidden}
+ .sheet{flex:1 1 auto;min-height:0}
+ .vinyl-stage{height:clamp(200px,calc(100dvh - 500px),min(84vw,520px))}
+ .catalogue{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-top:0;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+ .catalogue::-webkit-scrollbar{display:none}
+ .vinyl-queue-head{position:sticky;top:0;z-index:1;background:var(--bg)}
+}
 /* Desktop, and a phone on its side: the stage, title and keys take the left, the catalogue scrolls on the right. */
 @media(min-width:900px),(orientation:landscape) and (min-width:600px) and (max-height:560px){
  #entryViewer.music-view{--pad:clamp(28px,3.4vw,48px)}
@@ -109,7 +118,8 @@
  .vinyl-stage{flex:1 1 0;height:auto;min-height:0}
  #entryViewer.music-view .viewer-title{font-size:clamp(30px,3.2vw,44px)}
  .controls{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
- .catalogue{display:flex;flex-direction:column;min-height:0;padding:0}
+ .catalogue{display:flex;flex-direction:column;min-height:0;padding:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+ .vinyl-queue-head{position:static;background:none}
  #entryViewer.music-view{--cat:0px;--q-head-x:var(--title-x);--q-row-pad:var(--row-pad);--q-index-w:calc(var(--title-x) - var(--row-pad) - 8px)}
  .controls{grid-template-columns:48px 76px 48px;column-gap:clamp(42px,13vw,76px);translate:none;transform:translate(-3%,-3%)}
  .controls .viewer-prev{transform:translateX(-8px)}

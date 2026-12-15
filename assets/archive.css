@@ -880,3 +880,9 @@ footer a{display:inline-block;padding:9px 8px;margin:-9px -8px}
 
 /* Reduce music-card height by 4% on mobile; preserve width and artwork dimensions. */
 @media(max-width:520px){.music-entry{height:108.5px;min-height:108.5px}}
+
+/* The page's own furniture (header, tabs, buttons, menu, player, headings, and the music viewer's title, keys and track list) cannot be selected or long-pressed into a copy.
+   The words that are the content (notes, descriptions, links, anything typed into a field) stay selectable. This is a courtesy, not protection: it only stops accidental selection and casual copying. */
+.top,.toolbar,.tabs,.tab,#count,button,.textbtn,.iconbtn,.menu-btn,#jayeMenu,.persistent-player,.viewer-head,.modalhead,h1,h2,h3,.brand-lockup,footer,
+#entryViewer.music-view .plate,#entryViewer.music-view .vinyl-queue-head,#entryViewer.music-view .vinyl-queue-item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

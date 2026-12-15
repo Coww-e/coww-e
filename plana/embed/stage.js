@@ -44,6 +44,8 @@ export class Stage {
     // Black dots were seen along the hair on a real phone: at this small size the outline pass on the thin hair ribbons fights the hair surface in the depth buffer.
     // The hair is drawn without that pass here (the body, clothes and face keep their outlines); the viewer at /plana/ is unchanged.
     for (const o of model.outlines) if (/hair/i.test(o.name)) o.visible = false;
+    // The ring above her head is black here (asked for): its own material (used by nothing else) loses its texture and takes a flat black. The GLB file is not touched.
+    for (const m of model.skinned) if (/^Plana_halo/.test(m.name) && m.material) { m.material.map = null; m.material.color.set(0x000000); m.material.needsUpdate = true; this.halo = m; }
     this.face = new Face(model.morphs, { reduced: this.reduced });
     this.animator = new PlanaAnimator(this.root, { reducedMotion: this.reduced, onEvent: () => this.wake() });
     this.animator.start('idle');

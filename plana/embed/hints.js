@@ -18,7 +18,8 @@ const TEXT = {
 const PAUSE = 40000;          // at least this long between two hints
 const AFTER_CLOSE = 60000;    // and this long after the visitor dismissed one of her panels
 const MOST = 6;               // hints in one session (the welcome counts as one)
-const SEEN = 'plana.hints', WELCOME = 'plana.welcome';   // session flags limit frequency; local memory varies the actual wording across visits
+const SEEN = 'plana.hints', WELCOME = 'plana.welcome';   // session flags limit frequency (the welcome: once per browser session); local memory varies the actual wording across visits
+const WELCOME_AT = 'plana.welcomeAt', WELCOME_GAP = 12 * 3600 * 1000;   // and a visitor who returns all day is not greeted again and again: not twice within 12 hours on one device (localStorage, one timestamp)
 
 const get = (store, k) => { try { return window[store].getItem(k); } catch (_) { return null; } };
 const set = (store, k, v) => { try { window[store].setItem(k, v); } catch (_) { /* private mode: it lasts until reload */ } };
@@ -34,6 +35,8 @@ export class Hints {
   arrive() {
     this.on = true; this.key = this.keyFor(this.world.nav());          // where the visitor already is is not news
     if (this.greeted || get('sessionStorage', WELCOME)) return;        // one greeting per browser session
+    const at = Number(get('localStorage', WELCOME_AT));
+    if (at && Date.now() - at < WELCOME_GAP && Date.now() >= at) { this.greeted = true; set('sessionStorage', WELCOME, '1'); return; }   // greeted this device a short while ago
     this.tries = 0; this.welcomeIn(2600);
   }
   // The welcome waits for a quiet moment (no panel open, nobody holding her) and tries a few times; it is marked as given the moment it shows, so dismissing it never brings it back.
@@ -42,7 +45,7 @@ export class Hints {
     this.welcomeTimer = setTimeout(() => {
       if (!this.on || this.greeted) return;
       if (this.say('hi')) {
-        this.greeted = true; set('sessionStorage', WELCOME, '1');
+        this.greeted = true; set('sessionStorage', WELCOME, '1'); set('localStorage', WELCOME_AT, String(Date.now()));
         const st = this.stage, an = st.animator;
         if (!st.reduced && an && an.current === 'idle') st.gesture('wave');   // the one wave she gives by herself: a greeting for a greeting
       } else if (++this.tries < 6) this.welcomeIn(4000);

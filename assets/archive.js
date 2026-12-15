@@ -20,9 +20,14 @@ let entries=[],filter='images',owner=false,currentUser=null;
 
 const $=id=>document.getElementById(id);
 let brandShowsJaye=false;
-setInterval(()=>{
+let titleRolls=0;
+const titleTimer=setInterval(()=>{
  const title=$('brandTitle');
  if(!title||document.hidden||document.querySelector('dialog[open]'))return;
+ // Nobody is looking at the name once the page has scrolled or while a song is named in the header, and each turn repaints the header (the sheen is a paint, not a compositor, animation):
+ // so it only turns at the top of the page, with no song on, and stops for good after a few turns.
+ if(scrollY>8||document.querySelector('.top.now-playing'))return;
+ if(++titleRolls>8){clearInterval(titleTimer);return}
  brandShowsJaye=!brandShowsJaye;
  rollTitle(title,brandShowsJaye?'Jaye':'Archive');
 },7000);
@@ -565,7 +570,7 @@ function openEntryViewer(entry){
  if(entry.kind==='music'){
   // The 3D viewer (assets/vinyl-room.js) listens for this; it is sent once the dialog is open and its markup is in place.
   window.dispatchEvent(new CustomEvent('cowcos:music-open',{detail:{art:entry.image_path?imageUrl(entry.image_path):'',title:entry.title||'Untitled track'}}));
-  {const list=$('vinylTracklist'),now=list.querySelector('[aria-current="true"]');if(now&&list.scrollHeight>list.clientHeight)list.scrollTop+=now.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-now.offsetHeight)/2} // long lists: bring the open track into view
+  {const list=$('vinylTracklist'),now=list.querySelector('[aria-current="true"]'),box=list.scrollHeight>list.clientHeight?list:list.closest('.catalogue');if(now&&box&&box.scrollHeight>box.clientHeight)box.scrollTop+=now.getBoundingClientRect().top-box.getBoundingClientRect().top-(box.clientHeight-now.offsetHeight)/2} // long lists: bring the open track into view
   warmTrack(entry);
   $('viewerPlay').onclick=()=>toggleAudio(entry);
   const go=target=>{openEntryViewer(target);startAudio(target)};
@@ -803,10 +808,10 @@ function pageMotion(){
  ticking=false;
 }
 addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(pageMotion);ticking=true}},{passive:true});pageMotion();
-// Keep the decorative feed video idle when it cannot be seen or motion is not wanted.
+// Keep the decorative feed video idle when it cannot be seen, motion is not wanted, or a dialog (the music viewer covers the whole screen) is open over it.
 let stageInView=false;
 function syncStagePlayback(){
- const shouldPlay=stageInView&&!document.hidden&&!calmMotion.matches;
+ const shouldPlay=stageInView&&!document.hidden&&!calmMotion.matches&&!document.querySelector('dialog[open]');
  if(!shouldPlay){if(!stageVideo.paused)stageVideo.pause();return}
  if(stageVideo.paused){
   const attempt=stageVideo.play();
@@ -833,6 +838,7 @@ document.addEventListener('visibilitychange',syncStagePlayback);
 if(calmMotion.addEventListener)calmMotion.addEventListener('change',syncStagePlayback);
 else calmMotion.addListener(syncStagePlayback);
 syncStagePlayback();
+new MutationObserver(syncStagePlayback).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 // Each card is revealed as it scrolls into view, and re-armed once it drops well below the screen.
 const revealed=new Map();
 var quickUntil=0;
