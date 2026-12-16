@@ -67,7 +67,6 @@ export class Stage {
     this.animator.apply(0);
     updateSun(this.camera);
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }
-    try { await this.warm(); } catch (error) { console.warn(error); }
     this.ready = true;
     this.renderer.render(this.scene, this.camera);
   }
