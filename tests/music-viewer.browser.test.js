@@ -814,6 +814,40 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   await context.close();
 });
 
+test('the home picture is the looping video with a still statue over it: placed on the frame the same way on every screen, never taking a tap, fixed on the frame while the page scrolls', { skip }, async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await page.waitForFunction(() => { const i = document.querySelector('.archive-stage-statue'); return i && i.complete && i.naturalWidth > 0; });
+    const read = () => page.evaluate(() => {
+      const stage = document.querySelector('.archive-stage-space'), img = stage.querySelector('.archive-stage-statue'), video = stage.querySelector('.archive-stage-video');
+      const css = getComputedStyle(img), sr = stage.getBoundingClientRect(), ir = img.getBoundingClientRect(), m = new DOMMatrix(css.transform);
+      const centre = [sr.left + sr.width * 0.12, sr.top + sr.height * 0.55];
+      return {
+        natural: [img.naturalWidth, img.naturalHeight], child: img.parentElement === stage, videoClipped: getComputedStyle(video.parentElement).overflow, videoFit: getComputedStyle(video).objectFit, videoStillThere: video.loop && video.muted && !!video.querySelector('source'),
+        position: css.position, z: css.zIndex, events: css.pointerEvents, fit: css.objectFit, alt: img.getAttribute('alt'), angle: Math.atan2(m.b, m.a) * 180 / Math.PI,
+        left: img.offsetLeft / stage.offsetWidth, top: img.offsetTop / stage.offsetWidth, width: img.offsetWidth / stage.offsetWidth, ratio: stage.offsetWidth / stage.offsetHeight,
+        relative: [(ir.left - sr.left) / sr.width, (ir.top - sr.top) / sr.width, ir.width / sr.width, ir.height / sr.width], reachesBelowFrame: ir.bottom > sr.bottom,
+        topmost: (document.elementFromPoint(centre[0], centre[1]) || {}).className, sideways: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    const at = await read();
+    assert.deepStrictEqual(at.natural, [550, 700], 'the statue file is the one that was supplied');
+    assert.ok(at.child && at.videoClipped === 'hidden' && at.videoFit === 'cover' && at.videoStillThere, 'the statue sits in the frame beside the video, which is still clipped to the frame, covering it, muted and looping');
+    assert.ok(at.position === 'absolute' && Number(at.z) >= 1 && at.fit === 'contain' && at.alt === '', 'a plain decorative picture above the video');
+    assert.strictEqual(at.events, 'none', 'it never takes a tap');
+    assert.notStrictEqual(at.topmost, 'archive-stage-statue', 'a tap on the statue goes to what is under it');
+    assert.ok(Math.abs(at.ratio - 16 / 9) < 0.01, 'the frame is 16:9');
+    assert.ok(Math.abs(at.left + 0.0875) < 0.001 && Math.abs(at.top + 0.1044) < 0.001 && Math.abs(at.width - 0.6305) < 0.001 && Math.abs(at.angle - 2.956) < 0.01, 'placed where the design has it: ' + JSON.stringify([at.left, at.top, at.width, at.angle]));
+    assert.ok(at.reachesBelowFrame, 'as in the design, her lower edge reaches a little past the frame');
+    assert.ok(at.sideways <= 0, 'no sideways scrolling');
+    await page.evaluate(() => scrollTo({ top: 140, behavior: 'instant' })); await sleep(400);
+    const later = await read();
+    assert.deepStrictEqual(later.relative.map(n => Math.round(n * 1000)), at.relative.map(n => Math.round(n * 1000)), 'while the page scrolls the statue stays where it is on the frame');
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  }
+});
+
 test('the home video is paused while a dialog (the music viewer) covers the page and plays again when it closes', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   await page.evaluate(() => {

@@ -203,8 +203,12 @@ html,body{max-width:100%;overflow-x:hidden}
 
 /* Homepage video stage */
 /* Full-bleed homepage video; breakout preserves the archive's content gutters */
-.archive-stage-space{width:100vw;margin:0 0 0 calc(50% - 50vw);height:auto;aspect-ratio:16/9;position:relative;overflow:hidden;background:#FFFFFF!important}
+.archive-stage-space{width:100vw;margin:0 0 0 calc(50% - 50vw);height:auto;aspect-ratio:16/9;position:relative;overflow:visible;background:#FFFFFF!important}
+/* The video is clipped to the frame by its own box (the picture drifts inside it as the page scrolls), so the statue over it may reach a little past the frame's lower edge, as in the design. */
+.archive-stage-clip{display:block;position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
 .archive-stage-video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin:0;border-radius:0;object-position:center;background:transparent}
+/* The still statue over the video: placed in percentages of the frame, which is always 16:9, so the two stay one picture at every screen size. It never moves, animates or takes a tap. */
+.archive-stage-statue{position:absolute;z-index:1;left:-8.752%;top:-18.563%;width:63.049%;height:auto;object-fit:contain;transform:rotate(2.956deg);transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 
 .toolbar{border-top:0}
 
