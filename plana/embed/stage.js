@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { updateSun, loadModel, prepareModel, Face } from '../core.js';
 import { PlanaAnimator } from '../anim/controller.js';
 import { seatGeometry } from '../anim/clips.js';
-import { yieldMain, pacer } from './pace.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const D2R = Math.PI / 180;
@@ -40,9 +39,7 @@ export class Stage {
     this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
     const gltf = await loadModel(this.options.url);
-    await yieldMain();                                         // from here to her first picture the work is cut into pieces: taps and scrolls are answered in between
     const model = prepareModel(gltf, this.scene);
-    await yieldMain();
     this.root = model.root; this.framing = model.framing;
     // Black dots were seen along the hair on a real phone: at this small size the outline pass on the thin hair ribbons fights the hair surface in the depth buffer.
     // The hair is drawn without that pass here (the body, clothes and face keep their outlines); the viewer at /plana/ is unchanged.
@@ -53,8 +50,7 @@ export class Stage {
     this.animator = new PlanaAnimator(this.root, { reducedMotion: this.reduced, onEvent: () => this.wake() });
     this.animator.start('idle');
     this.face.animator = this.animator;
-    await yieldMain();
-    this.geo = {}; for (const pose of ['perch', 'cross', 'stretch']) { this.geo[pose] = seatGeometry(this.animator.rig, pose); await yieldMain(); }
+    this.geo = {}; for (const pose of ['perch', 'cross', 'stretch']) this.geo[pose] = seatGeometry(this.animator.rig, pose);
     this.boxes = new Map();
     this.H = Math.max(1, this.framing.height);
     this.camera = new THREE.OrthographicCamera(-HALF_W, HALF_W, this.H + TOP_PAD, -LOW_PAD, 3.4, 6.8);   // she fits inside about 1.6 m either side of z = 0: a tight depth range keeps the depth buffer precise on phones
@@ -67,23 +63,8 @@ export class Stage {
     this.animator.apply(0);
     updateSun(this.camera);
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }   // shaders are ready before she appears
-    try { await this.warm(); } catch (error) { console.warn(error); }                                              // so are her textures, face shapes and skeleton
     this.ready = true;
     this.renderer.render(this.scene, this.camera);
-  }
-  // The first draw of a model this size uploads all its textures, builds the face-shape data and links the shaders in one go, which froze the page for a moment.
-  // Drawing her one piece at a time (the canvas is not on screen yet) does the same work in small steps, with a pause between them for taps and scrolls.
-  async warm() {
-    const pieces = []; this.root.traverse(o => { if (o.isMesh) pieces.push([o, o.visible]); });
-    const pause = pacer(8);
-    try {
-      for (const [mesh] of pieces) mesh.visible = false;
-      for (const [mesh, was] of pieces) {
-        if (!was) continue;
-        mesh.visible = true; this.renderer.render(this.scene, this.camera); mesh.visible = false;
-        await pause();
-      }
-    } finally { for (const [mesh, was] of pieces) mesh.visible = was; }
   }
 
   // ---------- size and the screen ----------

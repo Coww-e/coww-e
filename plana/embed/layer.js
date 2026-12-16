@@ -1,7 +1,6 @@
 // Plana in the archive: the entry point. It is small on purpose. It adds one button, and only fetches the 3D parts (three.js, the model, the animation code)
 // once the page has settled, never on a slow or data-saving connection, and not at all while she is hidden for the session.
 // It does not read or change anything the archive owns: no accounts, music, notes, photos or navigation. Add ?plana=0 to the address to leave her out entirely.
-import { yieldMain } from './pace.js';
 const params = new URLSearchParams(location.search);
 if (params.get('plana') !== '0') start();
 
@@ -57,7 +56,6 @@ function start() {
     loading = (async () => {
       try {
         const [{ Stage }, { World }, { Director }, { Talk }, { Hints }, { Music }, { Drops }] = await Promise.all([import('./stage.js'), import('./world.js'), import('./director.js'), import('./talk.js'), import('./hints.js'), import('./music.js'), import('./drops.js')]);
-        await yieldMain();
         const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('talk.css', base).href; document.head.append(css);   // her small panels (menu, FAQ, text help)
         const layer = document.createElement('div');
         layer.className = 'plana-layer'; layer.setAttribute('aria-hidden', 'true');
@@ -68,11 +66,9 @@ function start() {
         probe = layer.querySelector('.plana-probe'); readInsets();
         const s = new Stage(els, { url: new URL('../model/Plana_mobile.glb', import.meta.url).href, reduced, insets: () => insets });
         await s.load();
-        await yieldMain();
         world = new World();
         director = new Director(s, world, { reduced, suppress: on => { autoHidden = on; apply(); } });
         world.raw = promote;
-        await yieldMain();
         talk = new Talk({ stage: s, world, director, insets: () => insets, button, reduced });
         director.onTalk = () => talk.toggle();                       // tapping her opens the menu
         hints = new Hints({ talk, stage: s, world });
@@ -141,18 +137,9 @@ function start() {
   // ---------- when to load ----------
   const connection = navigator.connection || {};
   const saving = connection.saveData || /(^|-)2g$/.test(connection.effectiveType || '');
-  // she does not start loading while the visitor is tapping or scrolling: it waits for a calm second (and never longer than 8 s)
-  let lastInput = -1e9;
-  for (const type of ['pointerdown', 'wheel', 'keydown', 'touchmove', 'scroll']) addEventListener(type, () => { lastInput = performance.now(); }, { passive: true, capture: true });
-  const calm = async () => {
-    const from = performance.now();
-    while (performance.now() - lastInput < 1000 && performance.now() - from < 8000) await new Promise(resolve => setTimeout(resolve, 300));
-  };
   const go = async () => {
     if (userHidden || saving || stage || failed) return;
     if (document.hidden) { document.addEventListener('visibilitychange', function once() { if (!document.hidden) { document.removeEventListener('visibilitychange', once); go(); } }); return; }
-    await calm();
-    if (userHidden || stage || failed || loading) return;
     if (await ensure()) apply();
   };
   const later = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 2500));
