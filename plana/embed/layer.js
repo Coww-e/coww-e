@@ -151,7 +151,6 @@ function start() {
   const go = async () => {
     if (userHidden || saving || stage || failed) return;
     if (document.hidden) { document.addEventListener('visibilitychange', function once() { if (!document.hidden) { document.removeEventListener('visibilitychange', once); go(); } }); return; }
-    await calm();
     if (userHidden || stage || failed || loading) return;
     if (await ensure()) apply();
   };
