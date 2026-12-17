@@ -891,12 +891,12 @@ footer a{display:inline-block;padding:9px 8px;margin:-9px -8px}
 #entryViewer.music-view .plate,#entryViewer.music-view .vinyl-queue-head,#entryViewer.music-view .vinyl-queue-item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
-/* Phone layout (from the review of the homepage with the statue): the header's avatar and wordmark, the tabs row (Images, Music, Notes, All, with its line) and the picture grid start a little further left, and the tabs row starts 4% of the screen height lower, so the statue has room above it. Nothing else moves. */
+/* Phone layout (from the review of the homepage with the statue): the header's avatar and wordmark start 9px further left, the tabs row (Images, Music, Notes, All, with its line) and the picture grid start 8px further left, and the grid also reaches 8px further right so the pictures sit evenly between the two screen edges; the line under the tabs reaches as far as the grid on both sides (the buttons at its right end stay where they were). The tabs row starts 2% of the screen height lower, so the statue has room above it. Nothing else moves. */
 @media(max-width:650px){
- .shell>.top .brand-lockup{margin-left:-8px}
- #grid{margin-left:-8px}
- .toolbar{margin-left:-8px;margin-top:calc(17px + 4vh);margin-top:calc(17px + 4svh)}
+ .shell>.top .brand-lockup{margin-left:-9px}
+ #grid{margin-left:-8px;margin-right:-8px}
+ .toolbar{margin-left:-8px;margin-right:-8px;padding-right:8px;margin-top:calc(17px + 2vh);margin-top:calc(17px + 2svh)}
 }
 @media(max-width:390px){
- .toolbar{margin-top:calc(14px + 4vh);margin-top:calc(14px + 4svh)}
+ .toolbar{margin-top:calc(14px + 2vh);margin-top:calc(14px + 2svh)}
 }

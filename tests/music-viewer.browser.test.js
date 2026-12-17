@@ -840,11 +840,14 @@ test('the home picture is the looping video with a still statue over it: placed 
     assert.ok(Math.abs(at.left + 0.0875) < 0.001 && Math.abs(at.top + 0.1044) < 0.001 && Math.abs(at.width - 0.6305) < 0.001 && Math.abs(at.angle - 2.956) < 0.01, 'placed where the design has it: ' + JSON.stringify([at.left, at.top, at.width, at.angle]));
     assert.ok(at.reachesBelowFrame, 'as in the design, her lower edge reaches a little past the frame');
     assert.ok(at.sideways <= 0, 'no sideways scrolling');
-    const layout = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(); return { mark: q('.brand-mark').left, tabs: q('.toolbar .tabs').left, count: q('#count').left, grid: q('#grid').left, gap: q('.toolbar').top - q('.archive-stage-space').bottom, screen: innerHeight }; });
+    const layout = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(); return { mark: q('.brand-mark').left, tabs: q('.toolbar .tabs').left, count: q('#count').left, grid: q('#grid').left, gridRight: q('#grid').right, lineRight: q('.toolbar').right, lineLeft: q('.toolbar').left, actionsRight: q('.toolbar .actions').right, wide: document.documentElement.clientWidth, gap: q('.toolbar').top - q('.archive-stage-space').bottom, screen: innerHeight }; });
     if (viewport.width <= 650) {
-      assert.ok(Math.abs(layout.mark - layout.tabs) < 0.6 && Math.abs(layout.grid - layout.tabs) < 0.6, 'on a phone the header avatar, the tabs row and the picture grid share one left edge, 8px further left than before: ' + JSON.stringify(layout));
+      assert.ok(Math.abs(layout.mark - (layout.tabs - 1)) < 0.6 && Math.abs(layout.grid - layout.tabs) < 0.6, 'on a phone the header avatar starts 9px and the tabs row and the picture grid 8px further left than before (1px apart): ' + JSON.stringify(layout));
+      assert.ok(Math.abs(layout.grid - (layout.wide - layout.gridRight)) < 0.6, 'the grid has the same space on its left and on its right: ' + JSON.stringify(layout));
+      assert.ok(Math.abs(layout.lineLeft - layout.grid) < 0.6 && Math.abs(layout.lineRight - layout.gridRight) < 0.6, 'the line under the tabs spans exactly the width of the grid: ' + JSON.stringify(layout));
+      assert.ok(Math.abs(layout.actionsRight - (layout.lineRight - 8)) < 0.6, 'the buttons at the right end of the tabs row stay where they were: ' + JSON.stringify(layout));
       assert.ok(Math.abs(layout.count - (layout.tabs + 8)) < 0.6, 'the ENTRIES label keeps its place: ' + JSON.stringify(layout));
-      assert.ok(Math.abs(layout.gap - ((viewport.width <= 390 ? 14 : 17) + layout.screen * 0.04)) < 1.5, 'the tabs row starts 4% of the screen height lower: ' + JSON.stringify(layout));
+      assert.ok(Math.abs(layout.gap - ((viewport.width <= 390 ? 14 : 17) + layout.screen * 0.02)) < 1.5, 'the tabs row starts 2% of the screen height lower: ' + JSON.stringify(layout));
     } else {
       assert.ok(Math.abs(layout.grid - layout.count) < 0.6 && Math.abs(layout.gap - 42) < 1, 'on wider screens the grid and the tabs row keep their place: ' + JSON.stringify(layout));
     }
