@@ -288,7 +288,6 @@ export class Stage {
     }
     if (this.dirty && this.ready && !this.contextLost) {
       this.dirty = false;
-      updateSun(this.camera);
       this.renderer.render(this.scene, this.camera); this.counts.renders++;
     }
     if (again) requestAnimationFrame(this.frame); else this.running = false;
