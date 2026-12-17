@@ -249,7 +249,7 @@
  };
  async function sendAgentMessage(value){
   const question=String(value||'').trim();if(!question||agentBusy)return;
-  agentBusy=true;byId('agentSuggestions').hidden=true;agentMessage('user',question);agentInput.value='';
+  agentBusy=true;byId('agentSuggestions').hidden=true;byId('agentWelcome').hidden=true;agentMessage('user',question);agentInput.value='';
   const pending=agentMessage('agent','Connecting to Agent…');pending.classList.add('is-pending');
   try{
    agentRequest=new AbortController();
