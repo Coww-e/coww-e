@@ -209,6 +209,15 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-stage-video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin:0;border-radius:0;object-position:center;background:transparent}
 /* The still statue over the video: placed in percentages of the frame, which is always 16:9, so the two stay one picture at every screen size. It never moves, animates or takes a tap. */
 .archive-stage-statue{position:absolute;z-index:1;left:-8.752%;top:-18.563%;width:63.049%;height:auto;object-fit:contain;transform:rotate(2.956deg);transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+/* The wordmark over the video, placed on the frame (every position and size is a share of the frame, so it sits the same on every screen). Plain pictures and one line of words: they never take a tap and do not move. */
+.archive-stage-marks{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;user-select:none;-webkit-user-select:none}
+.archive-stage-marks>*{position:absolute;display:block;max-width:none;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.hm-carriage{left:61.949%;top:18.637%;width:18.735%}
+.hm-cowone{left:54.631%;top:33.344%;width:42.185%}
+.hm-india{left:67.71%;top:48.629%;width:16.526%}
+.hm-signature{left:83.309%;top:92.433%;width:12.534%}
+.hm-dash{left:81.8%;top:96.74%;width:.85%;height:.195vw;background:#222;border-radius:1px;transform:rotate(9deg);transform-origin:0 50%}
+.hm-tagline{left:60.509%;top:59.97%;font:300 3.78vw/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.0894vw;color:#222;white-space:nowrap}
 
 .toolbar{border-top:0}
 

@@ -859,6 +859,53 @@ test('the home picture is the looping video with a still statue over it: placed 
   }
 });
 
+test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
+  const pieces = { 'hm-carriage': { size: [900, 452], at: [0.61949, 0.18637, 0.18735] }, 'hm-cowone': { size: [835, 161], at: [0.54631, 0.33344, 0.42185] }, 'hm-india': { size: [565, 148], at: [0.6771, 0.48629, 0.16526] }, 'hm-signature': { size: [358, 148], at: [0.83309, 0.92433, 0.12534] } };
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { page, context, errors } = await boot({ viewport });
+    await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 4 && all.every(i => i.complete && i.naturalWidth > 0); });
+    await page.evaluate(() => document.fonts.ready);
+    const read = () => page.evaluate(() => {
+      const stage = document.querySelector('.archive-stage-space'), box = stage.querySelector('.archive-stage-marks'), sr = stage.getBoundingClientRect();
+      const frac = el => { const r = el.getBoundingClientRect(); return [(r.left - sr.left) / sr.width, (r.top - sr.top) / sr.height, r.width / sr.width, r.height / r.width]; };
+      const out = { child: box.parentElement === stage, z: getComputedStyle(box).zIndex, boxEvents: getComputedStyle(box).pointerEvents, parts: {}, sideways: document.documentElement.scrollWidth - innerWidth };
+      for (const el of box.children) {
+        const cs = getComputedStyle(el);
+        out.parts[el.className] = { frac: frac(el), natural: el.naturalWidth ? [el.naturalWidth, el.naturalHeight] : null, alt: el.getAttribute('alt'), events: cs.pointerEvents, select: cs.userSelect || cs.webkitUserSelect, position: cs.position };
+      }
+      const tag = box.querySelector('.hm-tagline'), tcs = getComputedStyle(tag);
+      out.tag = { text: tag.textContent, weight: tcs.fontWeight, size: parseFloat(tcs.fontSize) / sr.width, nowrap: tcs.whiteSpace };
+      const cow = box.querySelector('.hm-cowone').getBoundingClientRect();
+      out.topmost = (document.elementFromPoint(cow.left + cow.width * 0.2, cow.top + cow.height * 0.5) || {}).className;
+      return out;
+    });
+    const at = await read();
+    assert.ok(at.child && Number(at.z) >= 1 && at.boxEvents === 'none', 'one layer on the frame, above the video, that never takes a tap');
+    for (const [cls, want] of Object.entries(pieces)) {
+      const got = at.parts[cls];
+      assert.ok(got, cls + ' is there');
+      assert.deepStrictEqual(got.natural, want.size, cls + ' is the file that was supplied');
+      assert.strictEqual(got.alt, '', cls + ' is decorative');
+      assert.ok(got.events === 'none' && got.position === 'absolute', cls + ' never takes a tap');
+      assert.ok(Math.abs(got.frac[0] - want.at[0]) < 0.001 && Math.abs(got.frac[1] - want.at[1]) < 0.001 && Math.abs(got.frac[2] - want.at[2]) < 0.001, cls + ' is placed where the design has it: ' + JSON.stringify(got.frac));
+      assert.ok(Math.abs(got.frac[3] - want.size[1] / want.size[0]) < 0.002, cls + ' keeps its shape');
+    }
+    const tagline = at.parts['hm-tagline'];
+    assert.strictEqual(at.tag.text, 'Lieu des souvenirs');
+    assert.ok(at.tag.weight === '300' && Math.abs(at.tag.size - 0.0378) < 0.0005 && at.tag.nowrap === 'nowrap', 'the line of words is light, one line, sized with the frame: ' + JSON.stringify(at.tag));
+    assert.ok(Math.abs(tagline.frac[0] - 0.60509) < 0.002 && tagline.frac[2] > 0.28 && tagline.frac[2] < 0.34, 'and sits under INDIA: ' + JSON.stringify(tagline.frac));
+    assert.ok(tagline.events === 'none' && tagline.select === 'none', 'it cannot be tapped or selected');
+    assert.ok(at.parts['hm-dash'] && at.parts['hm-dash'].events === 'none', 'the little dash before the signature');
+    assert.notStrictEqual(at.topmost, 'hm-cowone', 'a tap on the wordmark goes to what is under it');
+    assert.ok(at.sideways <= 0, 'no sideways scrolling');
+    await page.evaluate(() => scrollTo({ top: 140, behavior: 'instant' })); await sleep(400);
+    const later = await read();
+    assert.deepStrictEqual(Object.values(later.parts).map(p => p.frac.map(n => Math.round(n * 1000))), Object.values(at.parts).map(p => p.frac.map(n => Math.round(n * 1000))), 'while the page scrolls everything stays where it is on the frame');
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  }
+});
+
 test('the home video is paused while a dialog (the music viewer) covers the page and plays again when it closes', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   await page.evaluate(() => {
