@@ -64,7 +64,8 @@
       order = [previousId, ...remaining, ...shuffle(items.map(item => item.id).filter(id => id !== previousId && !remaining.includes(id)))];
       position = 0;
     } else if (saved && saved.currentId && ids.has(String(saved.currentId))) {
-      const remaining = saved.order.map(String).filter((id, index, list) => ids.has(id) && list.indexOf(id) === index);
+      const savedOrder = saved.order.map(String).filter((id, index, list) => ids.has(id) && list.indexOf(id) === index);
+      const remaining = savedOrder.slice(Math.max(0, Number(saved.position) || 0) + 1);
       const current = String(saved.currentId);
       order = [current, ...remaining.filter(id => id !== current), ...shuffle(items.map(item => item.id).filter(id => !remaining.includes(id)))];
       position = 0;
