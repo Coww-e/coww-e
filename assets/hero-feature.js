@@ -17,6 +17,7 @@
   let visible = true;
   let pointerStart = null;
   let animating = false;
+  let suppressClick = false;
 
   const readState = () => {
     try {
@@ -42,7 +43,6 @@
       kind: entry.kind,
       title: String(entry.title || (entry.kind === 'music' ? 'Untitled track' : 'Untitled note')).trim(),
       subtitle: entry.kind === 'music' ? String(entry.artist_name || '').trim() : '',
-      entry
     }));
 
   function rebuild(source, preserve = true) {
@@ -127,6 +127,7 @@
   }
 
   button.addEventListener('click', () => {
+    if (suppressClick) { suppressClick = false; return; }
     if (window.COWCOS_OPEN_ENTRY && currentId) window.COWCOS_OPEN_ENTRY(currentId);
   });
   button.addEventListener('pointerdown', event => {
@@ -140,7 +141,9 @@
     pointerStart = null;
     if (Math.abs(dx) < 34 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
     event.preventDefault();
+    suppressClick = true;
     advance(dx < 0 ? 1 : -1);
+    setTimeout(() => { suppressClick = false; }, 350);
   });
   button.addEventListener('pointercancel', () => { pointerStart = null; });
   button.addEventListener('keydown', event => {
