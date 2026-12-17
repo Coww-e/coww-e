@@ -122,6 +122,7 @@ export class Director {
     const list = [];
     for (const l of this.world.seats(snap, fit, this.rand)) {
       if (kind && l.kind !== kind) continue;
+      if (l.kind === 'art' && !(l.pose === 'perch' && Math.abs(l.yaw) < 1.2)) continue;           // the album sleeve is a flat picture: she sits on its top edge with her legs hanging in front of it, never cross-legged or stretched out in the air
       if (m && m.playing && l.kind === 'music' && l.el !== card) continue;                      // while a track plays no other music card is a seat
       if (l.cover > ok && !(cover > 0.35 && l.cover < cover - 0.1)) continue;
       if (!all && this.world.pathCover(snap, here, l.stand, l.el) > Math.max(0.6, cover + 0.2)) continue;   // and she walks there over open ground
@@ -144,7 +145,8 @@ export class Director {
   sit() {
     const l = this.seat, st = this.stage;
     const r = l && l.el.isConnected ? l.el.getBoundingClientRect() : null;
-    if (!r || r.height < 1 || Math.abs(r.top - l.top) > 8 || Math.abs(r.left - l.left) > 8) { this.dirty = true; this.rest(rnd(1, 2)); return; }   // it moved while she walked over
+    const t = l && l.track ? l.track() : null;                                                       // (the album sleeve inside the music popup: its own place counts)
+    if (!r || r.height < 1 || Math.abs(r.top - l.top) > 8 || Math.abs(r.left - l.left) > 8 || (t && Math.abs(t.y - l.sy) > 8)) { this.dirty = true; this.rest(rnd(1, 2)); return; }   // it moved while she walked over
     this.state = 'perched'; this.stay = rnd(10, 22); this.lastPerch = this.time; this.last = { pose: l.pose, el: l.el };
     if (l.musicFor) this.imageAt = this.time + rnd(70, 150);
     st.sitAt(l, r);
@@ -153,8 +155,8 @@ export class Director {
   seatCover() {
     const l = this.seat, snap = this.snapshot();
     if (!l || !l.el.isConnected) return 0;
-    const r = l.el.getBoundingClientRect();
-    return this.world.seatCover(snap, l, r.left - l.left, r.top - l.top).all;
+    const r = l.el.getBoundingClientRect(), t = l.track ? l.track() : null;
+    return t ? this.world.seatCover(snap, l, 0, t.y - l.sy).all : this.world.seatCover(snap, l, r.left - l.left, r.top - l.top).all;
   }
   rise() { this.state = 'rising'; this.wait = 3; this.stage.leaveLedge(); }
 
@@ -277,7 +279,7 @@ export class Director {
     const st = this.stage;
     if (this.music && this.music.playing && this.musicDue < 0) this.musicDue = this.time + rnd(0.5, 1.2);   // a new page, popup or scroll position may have brought her track's card into view
     const size = innerWidth * 10000 + innerHeight;
-    if (reason === 'resize' || size !== this.vsize) { this.vsize = size; st.resize(); this.dirty = true; }   // (a turn of the screen whose own report was replaced by a later one, a scroll or a panel, is still noticed)
+    if (reason === 'resize' || size !== this.vsize) { this.vsize = size; st.resize(); this.dirty = true; if (st.perched) st.scrolled(); }   // (a turn of the screen whose own report was replaced by a later one, a scroll or a panel, is still noticed)
     const snap = this.snapshot();
     // a full-screen page or popup that leaves no clear place: she steps out of sight until there is room again
     const covering = nav.page || nav.viewer || nav.about || nav.profile || nav.menu;

@@ -6,12 +6,13 @@ import * as THREE from 'three';
 import { updateSun, loadModel, prepareModel, Face } from '../core.js';
 import { PlanaAnimator } from '../anim/controller.js';
 import { seatGeometry } from '../anim/clips.js';
+import { yieldMain, pacer } from './pace.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const D2R = Math.PI / 180;
 const turn = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 const LOCO = new Set(['walk', 'run']);
-const HALF_W = 0.78, TOP_PAD = 0.14, LOW_PAD = 0.14;   // what the canvas shows around her, in metres of the scene
+const HALF_W = 0.78, TOP_PAD = 0.14, LOW_PAD = 0.28;   // what the canvas shows around her, in metres of the scene
 
 export class Stage {
   // els: { body, canvas, hit }  options: { url, reduced, insets: () => {t,r,b,l} }
@@ -21,7 +22,7 @@ export class Stage {
     this.visible = false; this.running = false; this.ready = false;
     this.x = 0; this.y = 0; this.goal = null; this.speed = 0; this.moveT = 0;
     this.yaw = 0; this.yawGoal = 0; this.side = 1;
-    this.anchor = null; this.scrollDirty = false; this.scrollAt = -1e9; this.edges = null;
+    this.anchor = null; this.scrollDirty = false; this.scrollAt = -1e9; this.trackAt = -1e9; this.edges = null;
     this.drag = null; this.dragged = false;
     this.last = 0; this.acc = 0; this.dirty = true;
     this.counts = { frames: 0, updates: 0, renders: 0, loops: 0 };   // for tests
@@ -39,7 +40,9 @@ export class Stage {
     this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
     const gltf = await loadModel(this.options.url);
+    await yieldMain();                                         // from here to her first picture the work is cut into pieces: taps and scrolls are answered in between
     const model = prepareModel(gltf, this.scene);
+    await yieldMain();
     this.root = model.root; this.framing = model.framing;
     // Black dots were seen along the hair on a real phone: at this small size the outline pass on the thin hair ribbons fights the hair surface in the depth buffer.
     // The hair is drawn without that pass here (the body, clothes and face keep their outlines); the viewer at /plana/ is unchanged.
@@ -50,7 +53,8 @@ export class Stage {
     this.animator = new PlanaAnimator(this.root, { reducedMotion: this.reduced, onEvent: () => this.wake() });
     this.animator.start('idle');
     this.face.animator = this.animator;
-    this.geo = {}; for (const pose of ['perch', 'cross', 'stretch']) this.geo[pose] = seatGeometry(this.animator.rig, pose);
+    await yieldMain();
+    this.geo = {}; for (const pose of ['perch', 'cross', 'stretch']) { this.geo[pose] = seatGeometry(this.animator.rig, pose); await yieldMain(); }
     this.boxes = new Map();
     this.H = Math.max(1, this.framing.height);
     this.camera = new THREE.OrthographicCamera(-HALF_W, HALF_W, this.H + TOP_PAD, -LOW_PAD, 3.4, 6.8);   // she fits inside about 1.6 m either side of z = 0: a tight depth range keeps the depth buffer precise on phones
@@ -62,9 +66,24 @@ export class Stage {
     this.resize();
     this.animator.apply(0);
     updateSun(this.camera);
-    try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }   // shaders and textures are ready before she appears
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }   // shaders are ready before she appears
+    try { await this.warm(); } catch (error) { console.warn(error); }                                              // so are her textures, face shapes and skeleton
     this.ready = true;
     this.renderer.render(this.scene, this.camera);
+  }
+  // The first draw of a model this size uploads all its textures, builds the face-shape data and links the shaders in one go, which froze the page for a moment.
+  // Drawing her one piece at a time (the canvas is not on screen yet) does the same work in small steps, with a pause between them for taps and scrolls.
+  async warm() {
+    const pieces = []; this.root.traverse(o => { if (o.isMesh) pieces.push([o, o.visible]); });
+    const pause = pacer(8);
+    try {
+      for (const [mesh] of pieces) mesh.visible = false;
+      for (const [mesh, was] of pieces) {
+        if (!was) continue;
+        mesh.visible = true; this.renderer.render(this.scene, this.camera); mesh.visible = false;
+        await pause();
+      }
+    } finally { for (const [mesh, was] of pieces) mesh.visible = was; }
   }
 
   // ---------- size and the screen ----------
@@ -191,7 +210,8 @@ export class Stage {
     this.side = seat.yaw >= 0 ? 1 : -1;
     this.yawGoal = seat.yaw;
     this.sit = { pose: seat.pose, yaw: seat.yaw };
-    this.anchor = { el: seat.el, dx: this.x - r.left, dy: this.y - r.top };
+    const t = seat.track ? seat.track() : null;                     // a seat on a part of an element (the album sleeve) is anchored to that part: it moves and grows with it
+    this.anchor = t ? { el: seat.el, track: seat.track, fx: (this.x - t.x) / t.w, dy: 0, s0: this.s } : { el: seat.el, dx: this.x - r.left, dy: this.y - r.top, s0: this.s };
     this.animator.go(seat.pose);
     this.layoutHit();
   }
@@ -304,6 +324,7 @@ export class Stage {
         this.write(); this.dirty = true; busy = true;
       }
     } else if (this.goal) busy = true;                              // waiting for the walk to start (a stand-up or a crossfade comes first)
+    if (this.anchor && this.anchor.track && performance.now() - this.trackAt > 300) { this.trackAt = performance.now(); this.scrollDirty = true; }   // the picture can change size without a scroll (the browser's address bar slides away, the cover loads)
     if (this.anchor && this.scrollDirty) { this.scrollDirty = false; this.followAnchor(); }
     // she turns to her heading; she looks at the visitor less while she is on her way
     if (this.yaw !== this.yawGoal) {
@@ -321,11 +342,12 @@ export class Stage {
     const an = this.anchor, el = an.el;
     if (!el || !el.isConnected) { this.leaveSeat('gone'); return; }
     const r = el.getBoundingClientRect();
-    const x = r.left + an.dx, y = r.top + an.dy, fp = this.footprint, m = this.sit ? this.seatBox(this.sit.pose, this.sit.yaw) : { up: fp.h * 0.55, oy: 0, hipDx: 0 };
+    const t = an.track ? an.track() : null, k = this.s / an.s0, fp = this.footprint, m = this.sit ? this.seatBox(this.sit.pose, this.sit.yaw) : { up: fp.h * 0.55, oy: 0, hipDx: 0 };
+    const x = t ? t.x + an.fx * t.w : r.left + an.dx * k, y = t ? t.y + m.oy : r.top + an.dy * k;   // the offsets are in pixels of the figure's size when she sat down: they follow it when the screen (and so the figure) changes size; on the sleeve she sits exactly on its top edge
     const e = this.edges ? this.edges(el) : { top: 0, bottom: innerHeight }, seatY = y - m.oy, seatX = x + m.hipDx, head = seatY - m.up, low = seatY + (this.sit && this.sit.pose === 'perch' ? m.down : 0);
     if (r.height < 1 || head < 1 || seatY > innerHeight - 2 || seatX < -fp.w * 0.3 || seatX > innerWidth + fp.w * 0.3) { this.leaveSeat('away'); return; }
     this.els.hit.classList.toggle('is-over', head < e.top || low > e.bottom);   // past a sticky bar or the player she can still be seen, but she cannot be grabbed (and never catches a tap meant for it)
-    this.x = x; this.y = y; this.write();
+    if (Math.abs(x - this.x) > 0.2 || Math.abs(y - this.y) > 0.2) { this.x = x; this.y = y; this.write(); }
   }
   leaveSeat(why) {
     this.anchor = null; this.els.hit.classList.remove('is-over'); this.animator.go('idle'); this.yawGoal = this.restYaw(); this.layoutHit();

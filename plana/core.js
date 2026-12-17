@@ -75,12 +75,31 @@ export function prepareModel(gltf, scene) {
     }
   }
   root.updateMatrixWorld(true);
+  const cheap = atBindPose(skinned.concat(outlines));
+  if (cheap) { const boxes = new Map(); for (const m of cheap) { if (!boxes.has(m.geometry)) boxes.set(m.geometry, new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute('position'))); m.boundingBox = boxes.get(m.geometry); } }
   const box = new THREE.Box3().setFromObject(root);
   const faceMesh = skinned.find(m => m.name.startsWith('Body_face'));
   const faceBox = faceMesh ? new THREE.Box3().setFromObject(faceMesh) : null;
+  if (cheap) for (const m of cheap) m.boundingBox = null;   // back to the usual: the box of a posed mesh is worked out from its bones when asked for
   const faceY = faceBox ? (faceBox.min.y + faceBox.max.y) / 2 : box.max.y - 0.2;
   const framing = { height: box.max.y - box.min.y, width: box.max.x - box.min.x, bottom: box.min.y, faceY };
   return { root, skinned, outlines, toonSwaps, morphs, framing, textures: textureStats(gltf) };
+}
+
+// When every bone still sits exactly where the skin was made for (it does in this file), a skinned mesh is the same shape as its plain geometry, so its box is the geometry's box.
+// That saves moving 100,000+ vertices through the bones one by one in JavaScript, which froze the page for a moment while she loaded. Any bone posed differently: null, and the exact way is used.
+const _m = new THREE.Matrix4();
+function atBindPose(meshes) {
+  for (const mesh of meshes) {
+    const bones = mesh.skeleton && mesh.skeleton.bones;
+    if (!bones || !mesh.geometry || !mesh.geometry.getAttribute('position')) return null;
+    if (mesh.morphTargetInfluences && mesh.morphTargetInfluences.some(v => v !== 0)) return null;
+    for (let i = 0; i < bones.length; i++) {
+      const e = _m.multiplyMatrices(bones[i].matrixWorld, mesh.skeleton.boneInverses[i]).elements;
+      for (let k = 0; k < 16; k++) if (Math.abs(e[k] - (k % 5 === 0 ? 1 : 0)) > 1e-4) return null;
+    }
+  }
+  return meshes;
 }
 
 function textureStats(gltf) {

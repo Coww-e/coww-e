@@ -90,8 +90,8 @@ export class World {
     const blockers = [], surfaces = [];
     const addBox = (r, kind, weight, el) => { if (visible(r, vw, vh)) blockers.push({ ...r, kind, weight, el }); };
     const add = (el, kind, weight) => { if (el) addBox(box(el), kind, weight, el); };
-    // own: the box of the element itself, when the surface is only a part of it (the sleeve inside the music popup's picture); the seat follows the element
-    const surface = (el, kind, face, r = el && box(el), own = r) => { if (el && r && visible(r, vw, vh)) surfaces.push({ el, x0: r.x, x1: r.r, y: r.y, ex: own.x, ey: own.y, kind, face }); };
+    // own: the box of the element itself, when the surface is only a part of it (the sleeve inside the music popup's picture); track: where that part is now, so a seat on it follows it when the picture is resized
+    const surface = (el, kind, face, r = el && box(el), own = r, track = null) => { if (el && r && visible(r, vw, vh)) surfaces.push({ el, x0: r.x, x1: r.r, y: r.y, ex: own.x, ey: own.y, kind, face, track }); };
     const panelEl = this.panelEl(nav);
     const panel = panelEl ? box(panelEl) : null;
     const modal = nav.menu || nav.profile || nav.about || !!nav.viewer;   // dialogs sit in the top layer: the page behind them is dimmed and out of reach, so only the dialog counts
@@ -140,7 +140,7 @@ export class World {
     const list = panelEl.querySelector('.catalogue');
     if (list) addBox(box(list), 'content', 2.5, list);
     surface(heading, 'block', 0); surface(ruler, 'block', 0); surface(controls, 'block', 0);
-    surface(stage, 'art', 0, this.sleeve(stage), art);                  // the top edge of the album sleeve: the place to sit while the record plays
+    surface(stage, 'art', 0, this.sleeve(stage), art, () => this.sleeve(stage));                  // the top edge of the album sleeve: the place to sit while the record plays
     surface(panelEl, 'popup', 0);
     return true;
   }
@@ -263,7 +263,7 @@ export class World {
           if (corner && snap.blockers.some(k => (k.kind === 'image' || k.kind === 'music' || k.kind === 'note') && !own(k) && overlap(low, k) > low.w * low.h * 0.15)) continue;   // the legs need the gutter
           const hair = rect(sx + m.hx0, f.y, m.hx1 - m.hx0, m.hdown);                                       // the hair hangs down behind her: thin strands, so it counts for less than the body
           if (snap.blockers.some(k => hard(k) && !own(k) && overlap(hair, k) > 0.2 * k.w * k.h)) continue;   // but it must not hide a label or a time
-          const l = { el: f.el, kind: f.kind, pose, yaw, sx, sy: f.y, stand, top: f.ey, left: f.ex, parts: [[body, 1, 0], [low, 1, f.face], [hair, 0.3, f.face]] };
+          const l = { el: f.el, kind: f.kind, pose, yaw, sx, sy: f.y, stand, top: f.ey, left: f.ex, track: f.track, parts: [[body, 1, 0], [low, 1, f.face], [hair, 0.3, f.face]] };
           const c = this.seatCover(snap, l);
           l.cover = c.all; l.covers = c.each;
           out.push(l);

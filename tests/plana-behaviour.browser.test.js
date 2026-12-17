@@ -332,6 +332,55 @@ test('her button and the mini-player leave the same space under them, a little o
   await ctx.close();
 });
 
+test('on the album sleeve in the music popup she sits with her legs hanging in front of it, and her seat follows the picture when the screen changes size', { skip, timeout: 200000 }, async () => {
+  const { ctx, page } = await open({ vp: PHONE });
+  await page.click('#tab-music'); await sleep(1200);
+  await page.evaluate(() => { const d = window.planaLayer.director; d.hold = 0; d.musicHold = -1e9; document.querySelector('#grid .item[data-entry-kind="music"] .music-card-open').click(); });
+  await page.waitForSelector('#viewerPlay', { state: 'visible', timeout: 30000 }); await sleep(2500);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await until(page, () => { const d = window.planaLayer.director; return d.state === 'perched' && d.seat && d.seat.el && d.seat.el.id === 'vinylStage'; }, null, 90000);
+  await sleep(1500);
+  const where = () => page.evaluate(() => {
+    const { stage, director, world } = window.planaLayer, m = stage.seatBox(stage.sit.pose, stage.sit.yaw), sleeve = world.sleeve(document.getElementById('vinylStage'));
+    return { pose: stage.sit.pose, yaw: stage.sit.yaw, y: stage.y, seatY: stage.y - m.oy, sleeveTop: sleeve.y, sleeveL: sleeve.x, sleeveR: sleeve.x + sleeve.w, seatX: stage.x + m.hipDx, vh: innerHeight, perched: director.state === 'perched' };
+  });
+  const first = await where();
+  assert.strictEqual(first.pose, 'perch', 'legs hang in front of the sleeve, not cross-legged in the air');
+  assert.ok(Math.abs(first.seatY - first.sleeveTop) < 2, 'she sits on the top edge of the sleeve: ' + JSON.stringify(first));
+  // the address bar slides in: the screen is a little shorter, the picture is smaller and the sleeve moves; she goes with it
+  await page.setViewportSize({ width: PHONE.width, height: PHONE.height - 110 });
+  await until(page, y => Math.abs(window.planaLayer.stage.y - y) > 4, first.y, 15000);
+  await sleep(800);
+  const smaller = await where();
+  assert.ok(smaller.perched, 'she stays sitting');
+  assert.ok(Math.abs(smaller.seatY - smaller.sleeveTop) < 2.5, 'still on the top edge after the screen got shorter: ' + JSON.stringify(smaller));
+  assert.ok(smaller.seatX >= smaller.sleeveL - 40 && smaller.seatX <= smaller.sleeveR + 40, 'and still over the sleeve');
+  await page.setViewportSize({ width: PHONE.width, height: PHONE.height });
+  await sleep(2500);
+  const back = await where();
+  assert.ok(Math.abs(back.seatY - back.sleeveTop) < 2.5, 'and back again after it grew: ' + JSON.stringify(back));
+  await ctx.close();
+});
+
+test('while she loads the page keeps answering (no long freeze, even on a slow processor), and drawing her piece by piece leaves nothing hidden or changed', { skip, timeout: 150000 }, async () => {
+  const ctx = await newContext({ vp: PHONE }), page = await ctx.newPage();
+  await ctx.addInitScript(() => { window.__long = []; try { new PerformanceObserver(list => { for (const e of list.getEntries()) window.__long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* no long-task support */ } });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });   // four times slower than this computer: closer to a phone
+  await page.goto('https://site.test/?planaDebug&planaDropMs=0');
+  await page.waitForFunction(() => window.planaLayer && window.planaLayer.stage && window.planaLayer.stage.visible, null, { timeout: 120000 });
+  const seen = await page.evaluate(() => {
+    const meshes = []; window.planaLayer.stage.root.traverse(o => { if (o.isMesh) meshes.push({ name: o.name, visible: o.visible, boxKept: !!o.isSkinnedMesh && o.boundingBox !== null }); });
+    return { long: window.__long, meshes };
+  });
+  assert.ok(seen.meshes.length > 20, 'the model is there');
+  const worst = Math.max(0, ...seen.long);
+  assert.ok(worst < 1000, 'no single stretch of work longer than a second while she loads (the longest was ' + worst + ' ms; one piece used to take about 1800 ms at this speed)');
+  assert.deepStrictEqual(seen.meshes.filter(m => !m.visible).map(m => m.name).filter(n => !/hair.*outline/i.test(n)), [], 'only the hair outlines (hidden on purpose) are off');
+  assert.ok(seen.meshes.filter(m => /hair.*outline/i.test(m.name)).every(m => !m.visible), 'the hair outlines stay off');
+  assert.strictEqual(seen.meshes.filter(m => m.boxKept).length, 0, 'her skinned meshes keep no fixed box (it is worked out from the bones when asked for)');
+  await ctx.close();
+});
+
 test('what listens to the music and what points at things never calls the player', { skip: false }, () => {
   for (const file of ['music.js', 'point.js', 'drops.js']) {
     const src = fs.readFileSync(path.join(ROOT, 'plana/embed', file), 'utf8').replace(/\/\/.*$/gm, '');

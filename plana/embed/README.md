@@ -5,6 +5,7 @@ One small transparent canvas that carries Plana over the archive. It is added to
 | file | job |
 | --- | --- |
 | `layer.js` | entry: the bottom-left button, session-only hide/restore, lazy loading, wiring |
+| `pace.js` | `yieldMain()` / `pacer()`: gives the page back to the browser between the pieces of her loading |
 | `stage.js` | the one renderer and animator; places her with a CSS transform; walking, sitting on a surface (`sitAt`, `seatBox`), being dragged |
 | `world.js` | what is on the page (element boxes only), which panel is open, where she may stand, and every seat she could take (`seats`) |
 | `director.js` | what she decides to do and when; reacts to panels opening |
@@ -21,6 +22,7 @@ One small transparent canvas that carries Plana over the archive. It is added to
 - The canvas lives in a zero-sized `popover="manual"` element (browser top layer, so it stays above the archive's `<dialog>`s). It takes no pointer events except a box around her body (the grab area).
 - It is moved with `transform: translate3d`, so no layout work happens when she moves.
 - It loads after the page has settled (`requestIdleCallback`), not at all on Save-Data or 2G (the button loads her on a tap), and not while she is hidden for the session.
+- **Loading never freezes the page.** After the idle callback she waits for a calm second (no tap, key, wheel or scroll for 1 s, never longer than 8 s in all). Then the work is cut into pieces with a pause between them (`pace.js`: `scheduler.yield()` or a zero timeout): the module imports, the model parse, `prepareModel`, the animator, each seat pose, the setup of the panels, and the first draw, which `Stage.warm()` does one mesh at a time (the canvas is not on screen yet) so the texture uploads, the face-shape data and the shader links are not one long task. `prepareModel` (core.js) takes the box of the skinned meshes from their plain geometry when every bone still sits at the pose the skin was made for (the framing numbers are the same as the slow way; any other pose falls back to the exact way). A tap during loading is answered between pieces; the largest single piece measured is one mesh's first draw. The timings were measured on a desktop with software WebGL, not on a phone.
 - Everything stops when she is hidden (the button) or the page is in the background: no `requestAnimationFrame`, no animation updates, no drawing. A full-screen page or popup that leaves no clear place also hides her until there is room again.
 - No shadows. One render loop, one WebGL context. No network use after the model download.
 
