@@ -160,8 +160,14 @@ function clearImageFocus(){
  applyImageFocus();
 }
 // CSS grid fills the next free slot in list order, so a newer card never sits below or after an older one.
-const fitCard=item=>{item.style.gridRowEnd='span '+Math.ceil((item.offsetHeight+parseFloat(getComputedStyle(item).marginBottom))/4)};
-const cardSizes=new ResizeObserver(changes=>changes.forEach(change=>fitCard(change.target)));
+const measureCardSpan=item=>Math.ceil((item.offsetHeight+parseFloat(getComputedStyle(item).marginBottom))/4);
+// Read every card's geometry before writing any grid placement. This keeps a large archive render
+// from forcing one synchronous layout per card while preserving the exact existing row-span formula.
+function fitCards(items){
+ const measured=items.filter(item=>item.isConnected).map(item=>[item,measureCardSpan(item)]);
+ measured.forEach(([item,span])=>{item.style.gridRowEnd='span '+span});
+}
+const cardSizes=new ResizeObserver(changes=>fitCards(changes.map(change=>change.target)));
 let shownHtml='';
 var gridVersion=0,syncedCards='';
 function render(){
@@ -192,7 +198,9 @@ function render(){
  $('grid').innerHTML=html;gridVersion++;
  cardSizes.disconnect();
  $('grid').classList.toggle('is-ordered',list.length>0);
- $('grid').querySelectorAll('.item').forEach(item=>{fitCard(item);cardSizes.observe(item)});
+ const cards=[...$('grid').querySelectorAll('.item')];
+ fitCards(cards);
+ cards.forEach(item=>cardSizes.observe(item));
  $('grid').style.minHeight='';
  if(focusedImageId&&!Array.from($('grid').querySelectorAll('.item')).some(item=>item.dataset.entryId===focusedImageId))focusedImageId=null;
  applyImageFocus();
