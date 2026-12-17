@@ -128,7 +128,7 @@ async function load(){
  catch(error){console.error(error);if(request===loadRequest){$('count').textContent='ARCHIVE UNAVAILABLE';retryLoad()}return false}
  // A slower, older request must never replace newer results.
  if(request!==loadRequest)return false;
- entries=fetched;entriesLoaded=true;$('count').textContent='ENTRIES';
+ entries=fetched;entriesLoaded=true;window.COWCOS_ARCHIVE_ENTRIES=entries;$('count').textContent='ENTRIES';
  syncPlayerWithEntries();render();
  window.dispatchEvent(new CustomEvent('cowcos:archive-updated',{detail:{entries}}));
  return true;
