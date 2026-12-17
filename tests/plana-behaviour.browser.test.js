@@ -128,6 +128,30 @@ const wrists = page => page.evaluate(() => {
 const boxOf = (page, selector) => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, selector);
 const near = (p, box, slack) => p.x >= box.left - slack && p.x <= box.right + slack && p.y >= box.top - slack && p.y <= box.bottom + slack;
 
+/* ---------- archive layout performance regression ---------- */
+test('archive card row spans preserve the exact layout formula on phone sizes', { skip, timeout: 60000 }, async () => {
+  const ctx = await newContext({ vp: PHONE });
+  const page = await ctx.newPage();
+  try {
+    await page.goto('https://site.test/?plana=0');
+    await page.waitForSelector('#grid .item', { timeout: 30000 });
+    const check = async () => page.evaluate(() => [...document.querySelectorAll('#grid .item')].map(item => {
+      const expected = Math.ceil((item.offsetHeight + parseFloat(getComputedStyle(item).marginBottom)) / 4);
+      const actual = Number((item.style.gridRowEnd || '').replace('span ', ''));
+      return { id: item.dataset.entryId, expected, actual };
+    }));
+    for (const size of [PHONE, { width: 360, height: 800 }, { width: 412, height: 915 }]) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const rows = await check();
+      assert.ok(rows.length > 0, 'archive cards are rendered');
+      assert.ok(rows.every(row => row.actual === row.expected), 'every card keeps its original measured masonry row span: ' + JSON.stringify(rows));
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
 /* ---------- the welcome ---------- */
 test('welcome: one of her welcome lines, once per session, again in a new session, and dismissing it keeps it away', { skip, timeout: 120000 }, async () => {
   const first = await open({ welcomed: false });
