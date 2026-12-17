@@ -1065,3 +1065,31 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 @media(max-height:650px){#jayeAgent .jv-body{padding-top:9px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}.ja-shell{gap:8px}.ja-intro h1{font-size:25px}.ja-intro p{font-size:11px}.ja-suggestions button{min-height:36px;padding:6px 9px;font-size:10.5px}}
 @media(max-width:360px){.ja-suggestions{gap:6px}.ja-suggestions button{font-size:10.5px}}
 @media(prefers-reduced-motion:reduce){#jayeAgent *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Agent editorial revision: remove generic assistant bubbles and boxed prompt tiles. */
+#jayeAgent .jv-body{max-width:720px;padding-left:24px;padding-right:24px}
+.ja-shell{gap:0}
+.ja-intro{padding:clamp(22px,5vh,46px) 0 25px;border-bottom:1px solid #242629}
+.ja-eyebrow{font-size:9px;letter-spacing:.22em;color:#85888d}
+.ja-intro h1{margin:14px 0 8px;font-size:clamp(29px,7vw,42px);font-weight:500;letter-spacing:-.055em}
+.ja-intro p{font-size:12px;color:#a2a4a8}
+.ja-suggestions{display:flex;flex-direction:column;gap:0;padding:15px 0 17px;border-bottom:1px solid #242629}
+.ja-suggest-label{padding:0 0 8px;color:#777b80;font-size:8px;font-weight:700;letter-spacing:.2em}
+.ja-suggestions button{display:flex;justify-content:space-between;align-items:center;min-height:37px;padding:7px 0;border:0;border-bottom:1px solid #1d2023;border-radius:0;background:transparent;color:#d8dade;font:400 12px/1.4 var(--sans);text-align:left}
+.ja-suggestions button:last-child{border-bottom:0}
+.ja-suggestions button span{color:#777b80;font-size:12px}
+.ja-suggestions button:active{background:transparent;color:#fff}
+.ja-chat{gap:18px;padding:22px 0}
+.ja-message{max-width:100%;padding:0;border:0;border-radius:0;background:transparent;overflow-wrap:anywhere}
+.ja-message.is-user{align-self:flex-end;max-width:86%;padding:0 12px;border:0;border-right:1px solid #777;background:transparent;text-align:right}
+.ja-message.is-agent{align-self:flex-start;max-width:94%;padding-left:0}
+.ja-message p{font-size:13px;line-height:1.75;color:#e1e2e4}
+.ja-message.is-user p{color:#aeb1b5}
+.ja-message.is-pending p{color:#777b80}
+.ja-compose{min-height:54px;border:0;border-top:1px solid #55595e;border-bottom:1px solid #292c30;border-radius:0;background:transparent;padding:5px 0}
+.ja-compose:focus-within{border-color:#aaaeb4}
+.ja-compose textarea{font-size:13px}
+.ja-compose button{background:#e8e9ea;color:#08090a;border-radius:50%;width:36px;height:36px;flex-basis:36px}
+.ja-privacy{padding-top:10px;font-size:8px;letter-spacing:.025em}
+@media(max-height:650px){.ja-intro{padding:12px 0 14px}.ja-intro h1{margin:8px 0 5px}.ja-suggestions{padding:8px 0 10px}.ja-suggestions button{min-height:31px}.ja-chat{padding:12px 0;gap:12px}}
