@@ -14,6 +14,7 @@
   profile:icon('<circle cx="12" cy="7.200" r="4.200"/><path d="M4.200 20.800c0-3.900 3.500-6.300 7.800-6.300s7.800 2.400 7.800 6.300z"/>'),
   learn:icon('<path d="M12 6.800C10.200 5.200 7.600 4.500 3 4.500v14c4.600 0 7.200.7 9 2.300 1.800-1.600 4.400-2.300 9-2.300v-14c-4.600 0-7.200.7-9 2.300zM12 6.800v14"/>'),
   support:icon('<circle cx="12" cy="12" r="9"/><path d="M9.300 9.400a2.750 2.750 0 0 1 5.4.7c0 1.900-2.7 2.200-2.7 4"/><circle class="dot" cx="12" cy="17.200" r="1"/>'),
+  agent:icon('<path d="M4 5.5h16v11H9l-5 3v-14z"/><path d="M8 9.5h8M8 13h5"/>'),
   signin:icon('<path d="M13.500 3.800h6.200v16.400h-6.200M3.800 12h11.200M10.800 7.600l4.400 4.400-4.400 4.400"/>'),
   back:icon('<path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/>'),
   close:icon('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
@@ -26,7 +27,7 @@
  /* ---------- Frame: the navigation panel, the profile popup and three pages ---------- */
  const links=(me.links||[]).filter(link=>/^https:\/\//.test(link.url||'')),main=links[0];
  const away=url=>'href="'+safe(url)+'" target="_blank" rel="noopener noreferrer"';
- const NAV=[['feed','Feed'],['studio','Studio'],['profile','Profile'],['learn','Learn']];
+ const NAV=[['feed','Feed'],['studio','Studio'],['profile','Profile'],['learn','Learn'],['agent','Agent']];
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
@@ -85,6 +86,8 @@
   faq('Can I reuse content from the archive?','Please request permission from the relevant rights holder before reusing original content, visuals, or code.')+
   '</section>');
 
+ const agent=page('jayeAgent','Agent','', '<section class="ja-shell" aria-label="Agent chat"><div class="ja-intro"><span class="ja-eyebrow">COWCOS ASSISTANT</span><h1>How can I help?</h1><p>Ask a question or describe something that is not working.</p></div><div class="ja-suggestions" id="agentSuggestions"><button type="button" data-agent-prompt="How does COWCOS work?">About COWCOS</button><button type="button" data-agent-prompt="Help me troubleshoot a page that will not load.">Troubleshoot a problem</button><button type="button" data-agent-prompt="I need help with my Archive access.">Archive access</button><button type="button" data-agent-prompt="How can I contact the owner?">Contact the owner</button></div><div class="ja-chat" id="agentChat" role="log" aria-live="polite" aria-relevant="additions"></div><form class="ja-compose" id="agentForm"><label class="ja-sr" for="agentInput">Your question</label><textarea id="agentInput" rows="1" maxlength="2000" placeholder="Ask Agent…" required></textarea><button type="submit" aria-label="Send message">'+icon('<path d="M4 12L20 4l-5 16-3-7-8-1zM12 13l8-9"/>')+'</button></form><p class="ja-privacy">This chat is temporary. Messages are not saved and disappear when you leave Agent.</p></section>');
+
  const legal=page('jayeLegal','Legal &amp; Policies','Legal &amp; Policies',
   '<div class="jlegal-intro"><p class="jlegal-kicker">COWCOS / SITE INFORMATION</p><p>This page explains the terms for using Cowcos, how the archive is currently operated, and how its original material may be used.</p><p class="jlegal-updated">EFFECTIVE 4 DECEMBER 2026 · LAST REVIEWED 4 DECEMBER 2026</p></div>'+
   '<nav class="jlegal-index" aria-label="Legal sections"><a href="#jlegal-privacy">01 Privacy</a><a href="#jlegal-terms">02 Terms</a><a href="#jlegal-rights">03 Copyright</a><a href="#jlegal-license">04 License</a><a href="#jlegal-contact">05 Contact</a></nav>'+
@@ -121,7 +124,7 @@
  const legalBody=legal.querySelector('.jv-body');legalBody.querySelector('.jv-title')?.remove();legalBody.querySelector('.jv-foot')?.remove();legalBody.querySelector('.jlegal-intro')?.remove();legalBody.querySelector('.jlegal-index')?.remove();const supportBody=support.querySelector('.jv-body');const quickHelp=supportBody.querySelector('.jq-faq');quickHelp?.remove();supportBody.insertAdjacentHTML('beforeend',legalBody.innerHTML);if(quickHelp)supportBody.append(quickHelp);support.querySelector('.jv-title')?.remove();support.querySelector('.jv-foot')?.remove();legal.remove();support.removeAttribute('aria-labelledby');support.setAttribute('aria-label','Policies & Support');
 
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
- const dialogs={menu,profile},pages={studio,learn,support};
+ const dialogs={menu,profile},pages={studio,learn,support,agent};
  const known=name=>name in dialogs||name in pages;
  // The wordmark is set in the 700 weight, which nothing on the page uses until the drawer opens. Fetch it shortly after load so the letters do not reflow on the first open.
  setTimeout(()=>{if(document.fonts&&document.fonts.load)document.fonts.load('700 38px "Jaye Sans"','Cowcos').catch(()=>{})},1000);
@@ -232,6 +235,31 @@
   else if(ev.target.closest('[data-menu]'))go('menu',true);
   else if(el!==menu){const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination);}
  }));
+
+ // Agent conversation exists only in memory while this page is open.
+ const agentChat=byId('agentChat'),agentForm=byId('agentForm'),agentInput=byId('agentInput');
+ let agentBusy=false;
+ const agentMessage=(role,value)=>{
+  const item=document.createElement('div');item.className='ja-message '+(role==='user'?'is-user':'is-agent');
+  const label=document.createElement('span');label.className='ja-message-label';label.textContent=role==='user'?'YOU':'AGENT';
+  const body=document.createElement('p');body.textContent=value;item.append(label,body);agentChat.append(item);agentChat.scrollTop=agentChat.scrollHeight;return item;
+ };
+ async function sendAgentMessage(value){
+  const question=String(value||'').trim();if(!question||agentBusy)return;
+  agentBusy=true;byId('agentSuggestions').hidden=true;agentMessage('user',question);agentInput.value='';
+  const pending=agentMessage('agent','Connecting to Agent…');pending.classList.add('is-pending');
+  try{
+   const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question})});
+   if(!response.ok)throw new Error(response.status===404?'Agent service is not connected yet.':'Agent could not respond. Please try again.');
+   const data=await response.json();
+   if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Agent returned an empty response. Please try again.');
+   pending.remove();agentMessage('agent',data.reply.trim());
+  }catch(error){pending.remove();agentMessage('agent',error.message||'Agent is temporarily unavailable.');}
+  finally{agentBusy=false;agentInput.disabled=false;agentForm.querySelector('button').disabled=false;agentInput.focus({preventScroll:true});}
+ }
+ agentForm.addEventListener('submit',ev=>{ev.preventDefault();if(agentBusy)return;agentInput.disabled=true;agentForm.querySelector('button').disabled=true;sendAgentMessage(agentInput.value)});
+ byId('agentSuggestions').addEventListener('click',ev=>{const button=ev.target.closest('[data-agent-prompt]');if(button)sendAgentMessage(button.dataset.agentPrompt)});
+ 
  menu.addEventListener('click',ev=>{
   const target=ev.target.closest('[data-go]')?.dataset.go;
   if(!target)return;
