@@ -1093,3 +1093,27 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .ja-compose button{background:#e8e9ea;color:#08090a;border-radius:50%;width:36px;height:36px;flex-basis:36px}
 .ja-privacy{padding-top:10px;font-size:8px;letter-spacing:.025em}
 @media(max-height:650px){.ja-intro{padding:12px 0 14px}.ja-intro h1{margin:8px 0 5px}.ja-suggestions{padding:8px 0 10px}.ja-suggestions button{min-height:31px}.ja-chat{padding:12px 0;gap:12px}}
+
+/* Agent framed chat refresh */
+#jayeAgent .jv-body{max-width:760px;padding:clamp(10px,2.5vh,22px) 16px max(12px,env(safe-area-inset-bottom,0px))}
+#jayeAgent .ja-shell{gap:0;min-height:0;overflow:hidden;border:1px solid #34363d;border-radius:22px;background:radial-gradient(ellipse at 50% 100%,#171522 0%,#101114 42%,#0b0c0e 78%)}
+#jayeAgent .ja-head{display:flex;align-items:center;gap:12px;flex:0 0 60px;padding:0 17px;border-bottom:1px solid #292b30;background:#101114}
+#jayeAgent .ja-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#eee8ff;color:#6950c8;font-size:20px}
+#jayeAgent .ja-head strong{font-size:15px;font-weight:600}
+#jayeAgent .ja-reset{display:grid;place-items:center;width:38px;height:38px;margin-left:auto;border:0;border-radius:50%;background:transparent;color:#b8bbc2;font-size:25px;font-weight:300}
+#jayeAgent .ja-intro{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;min-height:150px;padding:20px 12px 14px;border:0;text-align:center}
+#jayeAgent .ja-orbit{display:grid;place-items:center;width:64px;height:64px;margin:0 0 18px;border:1px solid #d7c8ff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e5d9ff 75%);color:#8060d9;font-size:35px}
+#jayeAgent .ja-greeting{margin:0 0 5px;color:#8f929a;font-size:12px;letter-spacing:.04em}
+#jayeAgent .ja-intro h1{margin:0 0 8px;font-size:clamp(27px,6vw,36px);font-weight:500;letter-spacing:-.045em}
+#jayeAgent .ja-intro>p:last-child{max-width:34ch;margin:0;color:#92959c;font-size:12px;line-height:1.55}
+#jayeAgent .ja-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:0 0 auto;padding:8px 16px 18px;border:0}
+#jayeAgent .ja-suggestions button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:8px 12px;border:1px solid #34363d;border-radius:24px;background:#141619;color:#d5d6da;font:400 11px/1.35 var(--sans);text-align:left}
+#jayeAgent .ja-chat{flex:1 1 0;padding:12px 17px;gap:15px}
+#jayeAgent .ja-message.is-user{max-width:86%;padding:10px 13px;border:1px solid #383b43;border-radius:16px 16px 4px 16px;background:#1c1e24;text-align:left}
+#jayeAgent .ja-message.is-agent{max-width:94%;padding:10px 13px;border:1px solid #2b2d33;border-radius:16px 16px 16px 4px;background:#121417}
+#jayeAgent .ja-compose{flex:0 0 auto;align-items:center;min-height:58px;margin:0 12px 8px;padding:6px 7px 6px 15px;border:1px solid #34363d;border-radius:18px;background:#111316}
+#jayeAgent .ja-compose button{width:38px;height:38px;flex-basis:38px;border-radius:50%;background:#e8e9ed;color:#111}
+#jayeAgent .ja-privacy{padding:0 8px 10px;font-size:8px}
+#jayeAgent .ja-suggestions[hidden],#jayeAgent .ja-intro[hidden]{display:none}
+@media(max-width:380px){#jayeAgent .jv-body{padding-left:9px;padding-right:9px}#jayeAgent .ja-head{flex-basis:54px;padding-inline:13px}#jayeAgent .ja-suggestions{gap:6px;padding-inline:10px}}
+@media(max-height:650px){#jayeAgent .ja-head{flex-basis:50px}#jayeAgent .ja-orbit{width:46px;height:46px;margin-bottom:8px}#jayeAgent .ja-intro{min-height:110px;padding:10px}#jayeAgent .ja-intro h1{font-size:26px}#jayeAgent .ja-suggestions{padding-bottom:9px}#jayeAgent .ja-suggestions button{min-height:35px}#jayeAgent .ja-compose{min-height:49px}}
