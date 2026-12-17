@@ -128,14 +128,15 @@ async function load(){
  catch(error){console.error(error);if(request===loadRequest){$('count').textContent='ARCHIVE UNAVAILABLE';retryLoad()}return false}
  // A slower, older request must never replace newer results.
  if(request!==loadRequest)return false;
- entries=fetched;entriesLoaded=true;$('count').textContent='ENTRIES';
+ entries=fetched;entriesLoaded=true;window.COWCOS_ARCHIVE_ENTRIES=entries;$('count').textContent='ENTRIES';
  syncPlayerWithEntries();render();
- window.dispatchEvent(new Event('cowcos:archive-updated'));
+ window.dispatchEvent(new CustomEvent('cowcos:archive-updated',{detail:{entries}}));
  return true;
 }
 // ordering:end
 addEventListener('online',()=>{if(!entriesLoaded){clearTimeout(retryTimer);retryTimer=0;load()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!entriesLoaded&&!retryTimer)load()});
+window.COWCOS_OPEN_ENTRY=id=>{const entry=entries.find(item=>item.id===id);if(entry)openEntryViewer(entry)};
 let focusedImageId=null;
 function applyImageFocus(){
  const grid=$('grid');
