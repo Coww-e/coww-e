@@ -158,6 +158,10 @@
    }
   });
   const top=[...stack].reverse().find(name=>name in pages);
+  if(top!=='agent'){
+   if(agentRequest)agentRequest.abort();
+   agentChat.replaceChildren();byId('agentSuggestions').hidden=false;agentInput.value='';agentBusy=false;
+  }
   if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
@@ -238,7 +242,7 @@
 
  // Agent conversation exists only in memory while this page is open.
  const agentChat=byId('agentChat'),agentForm=byId('agentForm'),agentInput=byId('agentInput');
- let agentBusy=false;
+ let agentBusy=false,agentRequest=null;
  const agentMessage=(role,value)=>{
   const item=document.createElement('div');item.className='ja-message '+(role==='user'?'is-user':'is-agent');
   const label=document.createElement('span');label.className='ja-message-label';label.textContent=role==='user'?'YOU':'AGENT';
@@ -249,13 +253,14 @@
   agentBusy=true;byId('agentSuggestions').hidden=true;agentMessage('user',question);agentInput.value='';
   const pending=agentMessage('agent','Connecting to Agent…');pending.classList.add('is-pending');
   try{
-   const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question})});
+   agentRequest=new AbortController();
+   const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question}),signal:agentRequest.signal});
    if(!response.ok)throw new Error(response.status===404?'Agent service is not connected yet.':'Agent could not respond. Please try again.');
    const data=await response.json();
    if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Agent returned an empty response. Please try again.');
    pending.remove();agentMessage('agent',data.reply.trim());
-  }catch(error){pending.remove();agentMessage('agent',error.message||'Agent is temporarily unavailable.');}
-  finally{agentBusy=false;agentInput.disabled=false;agentForm.querySelector('button').disabled=false;agentInput.focus({preventScroll:true});}
+  }catch(error){pending.remove();if(error.name!=='AbortError')agentMessage('agent',error.message||'Agent is temporarily unavailable.');}
+  finally{agentBusy=false;agentRequest=null;agentInput.disabled=false;agentForm.querySelector('button').disabled=false;agentInput.focus({preventScroll:true});}
  }
  agentForm.addEventListener('submit',ev=>{ev.preventDefault();if(agentBusy)return;agentInput.disabled=true;agentForm.querySelector('button').disabled=true;sendAgentMessage(agentInput.value)});
  byId('agentSuggestions').addEventListener('click',ev=>{const button=ev.target.closest('[data-agent-prompt]');if(button)sendAgentMessage(button.dataset.agentPrompt)});
