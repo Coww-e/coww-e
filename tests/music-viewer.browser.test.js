@@ -840,6 +840,14 @@ test('the home picture is the looping video with a still statue over it: placed 
     assert.ok(Math.abs(at.left + 0.0875) < 0.001 && Math.abs(at.top + 0.1044) < 0.001 && Math.abs(at.width - 0.6305) < 0.001 && Math.abs(at.angle - 2.956) < 0.01, 'placed where the design has it: ' + JSON.stringify([at.left, at.top, at.width, at.angle]));
     assert.ok(at.reachesBelowFrame, 'as in the design, her lower edge reaches a little past the frame');
     assert.ok(at.sideways <= 0, 'no sideways scrolling');
+    const layout = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(); return { mark: q('.brand-mark').left, tabs: q('.toolbar .tabs').left, count: q('#count').left, grid: q('#grid').left, gap: q('.toolbar').top - q('.archive-stage-space').bottom, screen: innerHeight }; });
+    if (viewport.width <= 650) {
+      assert.ok(Math.abs(layout.mark - (layout.tabs - 8)) < 0.6 && Math.abs(layout.grid - (layout.tabs - 8)) < 0.6, 'on a phone the header avatar and the picture grid start 8px further left than the tabs: ' + JSON.stringify(layout));
+      assert.strictEqual(Math.round(layout.count), Math.round(layout.tabs), 'the ENTRIES label and the tabs keep their place');
+      assert.ok(Math.abs(layout.gap - ((viewport.width <= 390 ? 14 : 17) + layout.screen * 0.04)) < 1.5, 'the tabs row starts 4% of the screen height lower: ' + JSON.stringify(layout));
+    } else {
+      assert.ok(Math.abs(layout.grid - layout.count) < 0.6 && Math.abs(layout.gap - 42) < 1, 'on wider screens the grid and the tabs row keep their place: ' + JSON.stringify(layout));
+    }
     await page.evaluate(() => scrollTo({ top: 140, behavior: 'instant' })); await sleep(400);
     const later = await read();
     assert.deepStrictEqual(later.relative.map(n => Math.round(n * 1000)), at.relative.map(n => Math.round(n * 1000)), 'while the page scrolls the statue stays where it is on the frame');
