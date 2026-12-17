@@ -114,8 +114,8 @@
     currentId = item.id;
     button.dataset.entryId = item.id;
     button.setAttribute('aria-label', (item.kind === 'music' ? 'Open song: ' : 'Read note: ') + item.title);
-    kindNode.textContent = item.kind === 'music' ? 'MUSIC' : 'NOTE';
-    titleNode.textContent = '';
+    kindNode.textContent = '';
+    titleNode.textContent = item.subtitle ? item.title + ' — ' + item.subtitle : item.title;
     if (animate && !reducedMotion.matches && button.animate && !animating) {
       animating = true;
       button.animate([
