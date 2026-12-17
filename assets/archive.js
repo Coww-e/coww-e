@@ -165,7 +165,10 @@ const measureCardSpan=item=>Math.ceil((item.offsetHeight+parseFloat(getComputedS
 // from forcing one synchronous layout per card while preserving the exact existing row-span formula.
 function fitCards(items){
  const measured=items.filter(item=>item.isConnected).map(item=>[item,measureCardSpan(item)]);
- measured.forEach(([item,span])=>{item.style.gridRowEnd='span '+span});
+ measured.forEach(([item,span])=>{
+  const placement='span '+span;
+  if(item.style.gridRowEnd!==placement)item.style.gridRowEnd=placement;
+ });
 }
 const cardSizes=new ResizeObserver(changes=>fitCards(changes.map(change=>change.target)));
 let shownHtml='';
