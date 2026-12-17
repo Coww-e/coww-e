@@ -180,9 +180,9 @@
   else reducedMotion.addListener(syncTimer);
   if ('IntersectionObserver' in window && stage) {
     observer = new IntersectionObserver(records => {
-      visible = records.some(record => record.isIntersecting);
+      visible = records.some(record => record.isIntersecting && record.intersectionRatio >= 0.1);
       syncTimer();
-    }, { threshold: 0 });
+    }, { threshold: [0, 0.1] });
     observer.observe(stage);
   }
   window.addEventListener('cowcos:archive-updated', event => {
