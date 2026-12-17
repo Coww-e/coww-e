@@ -60,14 +60,24 @@
     const ids = new Set(items.map(item => item.id));
     const saved = readState();
     if (preserve && previousId && ids.has(previousId)) {
-      const remaining = order.slice(position).filter(id => ids.has(id) && id !== previousId);
-      order = [previousId, ...remaining, ...shuffle(items.map(item => item.id).filter(id => id !== previousId && !remaining.includes(id)))];
+      // Keep the visible entry and every not-yet-shown entry in its existing order.
+      const remaining = order.slice(position + 1).filter(id => ids.has(id));
+      const kept = new Set([previousId, ...remaining]);
+      order = [previousId, ...remaining, ...shuffle(items.map(item => item.id).filter(id => !kept.has(id)))];
+      position = 0;
+    } else if (preserve && previousId) {
+      // If the visible entry was deleted, continue with the next unseen entry;
+      // do not reintroduce entries already shown in this cycle.
+      const remaining = order.slice(position + 1).filter(id => ids.has(id));
+      const kept = new Set(remaining);
+      order = [...remaining, ...shuffle(items.map(item => item.id).filter(id => !kept.has(id)))];
       position = 0;
     } else if (saved && saved.currentId && ids.has(String(saved.currentId))) {
       const savedOrder = saved.order.map(String).filter((id, index, list) => ids.has(id) && list.indexOf(id) === index);
-      const remaining = savedOrder.slice(Math.max(0, Number(saved.position) || 0) + 1);
       const current = String(saved.currentId);
-      order = [current, ...remaining.filter(id => id !== current), ...shuffle(items.map(item => item.id).filter(id => !remaining.includes(id)))];
+      const remaining = savedOrder.slice(Math.max(0, Number(saved.position) || 0) + 1).filter(id => id !== current);
+      const kept = new Set([current, ...remaining]);
+      order = [current, ...remaining, ...shuffle(items.map(item => item.id).filter(id => !kept.has(id)))];
       position = 0;
     } else {
       order = shuffle(items.map(item => item.id));
@@ -79,16 +89,24 @@
   }
 
   function stop() {
-    clearInterval(timer);
+    clearTimeout(timer);
     timer = 0;
   }
   function canRotate() {
     return items.length > 1 && visible && !document.hidden && !reducedMotion.matches &&
       !(stage && stage.getBoundingClientRect().bottom <= 0);
   }
-  function syncTimer() {
+  function scheduleNext() {
     stop();
-    if (canRotate()) timer = setInterval(() => advance(1, true), INTERVAL);
+    if (!canRotate()) return;
+    timer = setTimeout(() => {
+      timer = 0;
+      advance(1, true);
+      scheduleNext();
+    }, INTERVAL);
+  }
+  function syncTimer() {
+    scheduleNext();
   }
   function show(id, animate = true, direction = 1) {
     const item = items.find(candidate => candidate.id === String(id));
@@ -123,7 +141,9 @@
     } else position = next;
     show(order[position], true, direction);
     saveState();
-    if (!automatic) syncTimer();
+    // Start the next seven-second interval after the current slide transition,
+    // whether this change came from autoplay, a swipe, or the keyboard.
+    syncTimer();
   }
 
   button.addEventListener('click', () => {
@@ -145,7 +165,11 @@
     advance(dx < 0 ? 1 : -1);
     setTimeout(() => { suppressClick = false; }, 350);
   });
-  button.addEventListener('pointercancel', () => { pointerStart = null; });
+  button.addEventListener('pointercancel', () => {
+    if (pointerStart) suppressClick = true;
+    pointerStart = null;
+    setTimeout(() => { suppressClick = false; }, 350);
+  });
   button.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
