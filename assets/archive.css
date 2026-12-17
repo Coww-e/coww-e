@@ -909,3 +909,29 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 @media(max-width:390px){
  .toolbar{margin-top:calc(14px + 2vh);margin-top:calc(14px + 2svh)}
 }
+
+/* Rotating archive feature: transparent outline, anchored beneath the tagline. */
+.archive-stage-space{overflow:visible}
+.archive-stage-marks{pointer-events:none}
+.hm-signature{left:84.35%}
+.hm-feature{
+  left:60.8%;top:67.2%;width:36.8%;min-height:5.6%;
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+  padding:1.05% 1.35%;border:1px solid rgba(24,24,24,.72);border-radius:0;
+  background:transparent;color:#20201d;text-align:left;pointer-events:auto;
+  cursor:pointer;touch-action:pan-y;overflow:hidden;
+  font:500 clamp(7px,1.48vw,12px)/1.15 var(--sans);
+  -webkit-tap-highlight-color:transparent;
+}
+.hm-feature[hidden]{display:none}
+.hm-feature:focus-visible{outline:1px solid #20201d;outline-offset:3px}
+.hm-feature-copy{display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
+.hm-feature-kind{font-size:.72em;letter-spacing:.13em;font-weight:600;white-space:nowrap}
+.hm-feature-title{font-size:1em;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-feature-arrow{flex:0 0 auto;font-size:1.2em;line-height:1}
+@media(max-width:650px){
+ .hm-feature{border-width:1px;padding:1.15% 1.5%;font-size:clamp(6px,1.8vw,9px);min-height:6.2%}
+}
+@media(prefers-reduced-motion:reduce){
+ .hm-feature{scroll-behavior:auto}
+}
