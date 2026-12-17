@@ -913,7 +913,7 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 /* Rotating archive feature: transparent outline, anchored beneath the tagline. */
 .archive-stage-space{overflow:visible}
 .archive-stage-marks{pointer-events:none}
-.hm-signature{left:84.35%}
+.hm-signature{left:83.309%}
 .hm-feature{
   left:62.8%;top:71.44%;width:26.19%;height:3.885%;min-height:0;max-height:3.885%;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
