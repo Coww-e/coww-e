@@ -18,7 +18,7 @@ function setup() {
       { choices: [{ delta: { content: 'Welcome to CowOne. I can help explain the site.' } }] },
       { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 32, completion_tokens: 12, completion_tokens_details: { reasoning_tokens: 0 } } },
     ];
-    const body = chunks.map(chunk => 'data: ' + JSON.stringify(chunk) + '\n\n').join('') + 'data: [DONE]\\n\\n';
+    const body = chunks.map(chunk => 'data: ' + JSON.stringify(chunk) + '\n\n').join('') + 'data: [DONE]\n\n';
     return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
   };
   return calls;
