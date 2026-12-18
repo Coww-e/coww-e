@@ -282,7 +282,6 @@ async function ask(input, clientSignal, onToken) {
               onToken(piece);
             }
             if (chunk && chunk.usage) usage = chunk.usage;
-            if (choice && choice.finish_reason) finished = true;
           }
         }
         const tail = buffer.trim();
