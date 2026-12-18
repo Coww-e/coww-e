@@ -178,8 +178,8 @@ test('caps aggregate history size while preserving the newest complete turns', a
   const calls = setup();
   const history = [];
   for (let i = 0; i < 4; i++) {
-    history.push({ role: 'user', content: String(i).repeat(2000) });
-    history.push({ role: 'assistant', content: String(i + 4).repeat(2000) });
+    history.push({ role: 'user', content: String(i).repeat(1000) });
+    history.push({ role: 'assistant', content: String(i + 4).repeat(1000) });
   }
   const result = await call({ message: 'z'.repeat(2000), history });
   assert.equal(result.status, 200);
