@@ -167,11 +167,11 @@ function localBrain(message) {
     return 'You’re welcome.';
   if (/\b(what(?: is|\x27s) your name|what(?: is|\x27s) yo(?:ur)? name|your name|name are you|who are you)\b/.test(text))
     return 'My name is Clove.';
-  if (/\b(who made you|who created you|who built you|who created cowcos|who owns cowcos|who is the owner|who is the creator)\b/.test(text))
+  if (/\b(who made you|who created you|who built you|who created cowone|who owns cowone|who is the owner|who is the creator)\b/.test(text))
     return 'Jay created CowOne and Clove.';
   if (/\b(which model|what model|what ai model)\b/.test(text))
     return 'I’m Clove, the AI assistant built for CowOne.';
-  if (/\b(what is cowcos|about cowcos|cowcos website)\b/.test(text))
+  if (/\b(what is cowone|about cowone|cowone website)\b/.test(text))
     return 'CowOne is a personal archive for images, music and notes.';
   if (/\b(feed|browse the feed)\b/.test(text))
     return 'Feed is where you can browse the archive’s published entries.';
@@ -181,7 +181,9 @@ function localBrain(message) {
     return 'Learn contains longer-form content and useful information.';
   if (/\b(profile|public profile)\b/.test(text))
     return 'The public Profile shows the archive’s public information.';
-  if (/\b(support|contact|help with my account|access issue|sign.?in|login)\b/.test(text))
+  if (/\b(email|contact|support|how can i reach|reach you)\b/.test(text))
+    return 'You can contact CowOne support at Telekinesisk8@gmail.com.';
+  if (/\b(help with my account|access issue|sign.?in|login)\b/.test(text))
     return 'For account or access help, open Policies & Support. Never share your password or verification codes.';
   if (/\b(link|website|url|open cowone)\b/.test(text))
     return 'You can visit CowOne here: https://coww-e.vercel.app';
