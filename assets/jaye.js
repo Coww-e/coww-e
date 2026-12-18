@@ -86,7 +86,20 @@
   faq('Can I reuse content from the archive?','Please request permission from the relevant rights holder before reusing original content, visuals, or code.')+
   '</section>');
 
- const agent=page('jayeAgent','Agent','', '<section class="ja-shell" aria-label="Agent chat"><header class="ja-head"><span class="ja-mark" aria-hidden="true">✦</span><strong>AI Agent</strong><button type="button" class="ja-reset" id="agentReset" aria-label="Start a new conversation" title="New conversation">＋</button></header><div class="ja-intro" id="agentWelcome"><span class="ja-orbit" aria-hidden="true">✦</span><p class="ja-greeting">COWCOS / AGENT</p><h1>How can I help?</h1><p>Ask about COWCOS, your archive, or anything you need help with.</p></div><div class="ja-suggestions" id="agentSuggestions"><button type="button" data-agent-prompt="How does COWCOS work?">About COWCOS <span>↗</span></button><button type="button" data-agent-prompt="Help me troubleshoot a page that will not load.">Troubleshoot a problem <span>↗</span></button><button type="button" data-agent-prompt="I need help with my Archive access.">Archive access <span>↗</span></button><button type="button" data-agent-prompt="How can I contact the owner?">Contact the owner <span>↗</span></button></div><div class="ja-chat" id="agentChat" role="log" aria-live="polite" aria-relevant="additions"></div><form class="ja-compose" id="agentForm"><label class="ja-sr" for="agentInput">Your question</label><textarea id="agentInput" rows="1" maxlength="2000" placeholder="Ask anything…" required></textarea><button type="submit" aria-label="Send message">'+icon('<path d="M4 12L20 4l-5 16-3-7-8-1zM12 13l8-9"/>')+'</button></form><p class="ja-privacy">Temporary conversation · Nothing is saved</p></section>');
+ // Agent: one framed panel. The orb and the ring around the panel are the only decoration; the rest is plain text on dark.
+ const SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c.7 5.600 3.400 8.300 9 9-5.600.7-8.300 3.400-9 9-.7-5.600-3.400-8.300-9-9 5.600-.7 8.300-3.400 9-9z"/></svg>';
+ const AGENT_PROMPTS=[['About Cowcos','How does COWCOS work?'],['Archive access','I need help with my Archive access.'],['Troubleshoot a problem','Help me troubleshoot a page that will not load.'],['Contact the owner','How can I contact the owner?']];
+ const agent=page('jayeAgent','AI Agent','',
+  '<section class="ja-chat" aria-label="Agent chat">'+
+  '<div class="ja-stage">'+
+  '<div class="ja-welcome" id="agentWelcome"><span class="ja-orb" aria-hidden="true">'+SPARK+'</span><p class="ja-hello" id="agentHello">Hello!</p><h2 class="ja-ask">How can I help?</h2>'+
+  '<div class="ja-chips" id="agentSuggestions">'+AGENT_PROMPTS.map(([label,text])=>'<button type="button" data-agent-prompt="'+safe(text)+'">'+safe(label)+icon('<path d="M5 12h13M13 6.500l5.500 5.500-5.500 5.500"/>')+'</button>').join('')+'</div></div>'+
+  '<div class="ja-log" id="agentChat" role="log" aria-live="polite" aria-relevant="additions"></div></div>'+
+  '<form class="ja-compose" id="agentForm"><label class="ja-sr" for="agentInput">Your question</label><textarea id="agentInput" rows="1" maxlength="2000" placeholder="Ask anything…" enterkeyhint="send" required></textarea>'+
+  '<div class="ja-foot"><span>Temporary chat · nothing is saved</span><button type="submit" class="ja-send" id="agentSend" aria-label="Send message" disabled>'+icon('<path d="M12 19V5M6 11l6-6 6 6"/>')+'</button></div></form>'+
+  '</section>');
+ // The page bar is the only header: Back, the agent's name, New conversation, Menu (no logo).
+ agent.querySelector('[data-menu]').insertAdjacentHTML('beforebegin','<button type="button" class="jv-btn ja-new" id="agentReset" aria-label="Start a new conversation" title="New conversation">'+icon('<path d="M12 5v14M5 12h14"/>')+'</button>');
 
  const legal=page('jayeLegal','Legal &amp; Policies','Legal &amp; Policies',
   '<div class="jlegal-intro"><p class="jlegal-kicker">COWCOS / SITE INFORMATION</p><p>This page explains the terms for using Cowcos, how the archive is currently operated, and how its original material may be used.</p><p class="jlegal-updated">EFFECTIVE 4 DECEMBER 2026 · LAST REVIEWED 4 DECEMBER 2026</p></div>'+
@@ -158,10 +171,8 @@
    }
   });
   const top=[...stack].reverse().find(name=>name in pages);
-  if(top!=='agent'){
-   if(agentRequest)agentRequest.abort();
-   agentChat.replaceChildren();byId('agentSuggestions').hidden=false;agentInput.value='';agentBusy=false;
-  }
+  if(top!=='agent')resetAgent();else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
+  if(top==='agent')fitAgent();
   if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
@@ -234,36 +245,57 @@
   text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
   new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
  })();
- [menu,profile,studio,learn,support].forEach(el=>el.addEventListener('click',ev=>{
+ [menu,profile,studio,learn,support,agent].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
   else if(el!==menu){const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination);}
  }));
 
- // Agent conversation exists only in memory while this page is open.
- const agentChat=byId('agentChat'),agentForm=byId('agentForm'),agentInput=byId('agentInput');
+// Agent conversation exists only in memory while this page is open.
+ const agentChat=byId('agentChat'),agentForm=byId('agentForm'),agentInput=byId('agentInput'),agentSend=byId('agentSend'),agentWelcome=byId('agentWelcome'),agentHello=byId('agentHello');
  let agentBusy=false,agentRequest=null;
- const agentMessage=(role,value)=>{
-  const item=document.createElement('div');item.className='ja-message '+(role==='user'?'is-user':'is-agent');
+ const agentGreeting=()=>{const user=window.Clerk&&window.Clerk.user,name=user?String(user.firstName||user.username||'').trim():'';return name?'Hello, '+name+'!':'Hello!'};
+ const agentSync=()=>{agentInput.style.height='auto';agentInput.style.height=!agent.hidden&&agentInput.value?Math.min(agentInput.scrollHeight,120)+'px':'';agentSend.disabled=agentBusy||!agentInput.value.trim()};
+ const agentMessage=(role,value,state)=>{
+  const item=document.createElement('div');item.className='ja-msg '+(role==='user'?'is-user':'is-agent')+(state?' is-'+state:'');
+  if(role!=='user'&&!state){const orb=document.createElement('span');orb.className='ja-orb ja-orb-xs';orb.setAttribute('aria-hidden','true');orb.innerHTML=SPARK;item.append(orb)}
   const body=document.createElement('p');body.textContent=value;item.append(body);agentChat.append(item);agentChat.scrollTop=agentChat.scrollHeight;return item;
  };
+ function resetAgent(){
+  if(agentRequest)agentRequest.abort();
+  agentRequest=null;agentBusy=false;agentChat.replaceChildren();agentWelcome.hidden=false;agentInput.value='';agentHello.textContent=agentGreeting();agentSync();
+ }
  async function sendAgentMessage(value){
   const question=String(value||'').trim();if(!question||agentBusy)return;
-  agentBusy=true;byId('agentSuggestions').hidden=true;byId('agentWelcome').hidden=true;agentMessage('user',question);agentInput.value='';
-  const pending=agentMessage('agent','Connecting to Agent…');pending.classList.add('is-pending');
+  agentBusy=true;agentWelcome.hidden=true;agentMessage('user',question);agentInput.value='';agentSync();
+  const pending=agentMessage('agent','Connecting to Agent…','pending'),request=agentRequest=new AbortController();
   try{
-   agentRequest=new AbortController();
-   const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question}),signal:agentRequest.signal});
+   const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question}),signal:request.signal});
    if(!response.ok)throw new Error(response.status===404?'Agent service is not connected yet.':'Agent could not respond. Please try again.');
    const data=await response.json();
    if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Agent returned an empty response. Please try again.');
    pending.remove();agentMessage('agent',data.reply.trim());
-  }catch(error){pending.remove();if(error.name!=='AbortError')agentMessage('agent',error.message||'Agent is temporarily unavailable.');}
-  finally{agentBusy=false;agentRequest=null;agentInput.disabled=false;agentForm.querySelector('button').disabled=false;agentInput.focus({preventScroll:true});}
+  }catch(error){pending.remove();if(error.name!=='AbortError')agentMessage('agent',error.message||'Agent is temporarily unavailable.','error')}
+  finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync();agentInput.focus({preventScroll:true})}}
  }
- agentForm.addEventListener('submit',ev=>{ev.preventDefault();if(agentBusy)return;agentInput.disabled=true;agentForm.querySelector('button').disabled=true;sendAgentMessage(agentInput.value)});
- byId('agentSuggestions').addEventListener('click',ev=>{const button=ev.target.closest('[data-agent-prompt]');if(button)sendAgentMessage(button.dataset.agentPrompt)});byId('agentReset').addEventListener('click',()=>{if(agentRequest)agentRequest.abort();agentRequest=null;agentBusy=false;agentChat.replaceChildren();byId('agentSuggestions').hidden=false;byId('agentWelcome').hidden=false;agentInput.disabled=false;agentInput.value='';agentForm.querySelector('button').disabled=false;agentInput.focus({preventScroll:true})});
- 
+ agentInput.addEventListener('input',agentSync);
+ agentInput.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing&&matchMedia('(pointer: fine)').matches){ev.preventDefault();agentForm.requestSubmit()}});
+ agentForm.addEventListener('submit',ev=>{ev.preventDefault();sendAgentMessage(agentInput.value)});
+ byId('agentSuggestions').addEventListener('click',ev=>{const button=ev.target.closest('[data-agent-prompt]');if(button)sendAgentMessage(button.dataset.agentPrompt)});
+ byId('agentReset').addEventListener('click',()=>{resetAgent();agentInput.focus({preventScroll:true})});
+ // On a phone the keyboard covers the lower part of the page: the page follows the part that is still visible, so the field stays above the keys.
+ function fitAgent(){
+  if(agent.hidden)return;
+  const vv=window.visualViewport;if(!vv)return;
+  const was=agent.clientHeight;
+  agent.style.setProperty('--ja-top',Math.round(vv.offsetTop)+'px');
+  agent.style.setProperty('--ja-vh',Math.round(vv.height)+'px');
+  agent.classList.toggle('is-short',vv.height<640);
+  if(agent.clientHeight<was&&agentChat.children.length)agentChat.scrollTop=agentChat.scrollHeight;
+ }
+ if(window.visualViewport){visualViewport.addEventListener('resize',fitAgent);visualViewport.addEventListener('scroll',fitAgent)}
+ agentHello.textContent=agentGreeting();
+
  menu.addEventListener('click',ev=>{
   const target=ev.target.closest('[data-go]')?.dataset.go;
   if(!target)return;
