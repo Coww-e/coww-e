@@ -174,17 +174,17 @@ test('enforces the per-session message limit', async () => {
 });
 
 
-test('caps aggregate history size while preserving the newest complete turns', async () => {
+test('caps aggregate history at 500 characters while preserving the newest complete turns', async () => {
   const calls = setup();
   const history = [];
   for (let i = 0; i < 4; i++) {
-    history.push({ role: 'user', content: String(i).repeat(1000) });
-    history.push({ role: 'assistant', content: String(i + 4).repeat(1000) });
+    history.push({ role: 'user', content: String(i).repeat(100) });
+    history.push({ role: 'assistant', content: String(i + 4).repeat(100) });
   }
   const result = await call({ message: 'z'.repeat(2000), history });
   assert.equal(result.status, 200);
   const sent = calls[0].body.messages.slice(1, -1);
-  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 6000);
+  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 500);
   assert.equal(sent.at(-1).role, 'assistant');
   assert.equal(calls[0].body.messages.at(-1).content.length, 2000);
 });
