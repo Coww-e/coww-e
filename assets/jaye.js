@@ -271,7 +271,7 @@
   }
   agentChat.append(item);
   // Keep the visible transcript bounded, including repeated error messages.
-  while(agentChat.children.length>24)agentChat.firstElementChild?.remove();
+  while(agentChat.children.length>15)agentChat.firstElementChild?.remove();
   agentChat.scrollTop=agentChat.scrollHeight;return item;
  };
  function resetAgent(){
