@@ -185,7 +185,7 @@ function localBrain(message) {
     return 'Learn contains longer-form content and useful information.';
   if (/^(?:where can i find|how do i use|what is|tell me about) (?:the )?(?:public )?profile[?.! ]*$/.test(text))
     return 'The public Profile shows the archive’s public information.';
-  if (/^(?:what is|what's|give me|show me) (?:the )?(?:support )?email[?.! ]*$|^(?:how can i contact|how do i contact|how can i reach) (?:cowone|support|you)[?.! ]*$/.test(text))
+  if (/^(?:what is|what's|give me|show me) (?:(?:the|your) )?(?:support )?email[?.! ]*$|^(?:how can i contact|how do i contact|how can i reach) (?:cowone|support|you)[?.! ]*$/.test(text))
     return 'You can contact CowOne support at Telekinesisk8@gmail.com.';
   if (/\b(help with my account|access issue|sign.?in|login)\b/.test(text))
     return 'For account or access help, open Policies & Support. Never share your password or verification codes.';
