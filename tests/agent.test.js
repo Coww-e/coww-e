@@ -59,7 +59,7 @@ test.after(() => {
 
 test('sends the selected Nemotron model request and returns only the assistant reply', async () => {
   const calls = setup();
-  const result = await call({ message: 'What is COWCOS?' });
+  const result = await call({ message: 'Can you explain how this archive handles private visitor data?' });
   assert.equal(result.status, 200);
   assert.equal(result.json.reply, 'Welcome to COWCOS. I can help explain the site.');
   assert.equal(calls.length, 1);
@@ -67,11 +67,11 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.equal(calls[0].options.headers.authorization, 'Bearer fake-openrouter-key-never-real');
   assert.equal(calls[0].body.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
   const system = calls[0].body.messages[0].content;
-  assert.match(system, /You are CowOne Agent/);
-  assert.match(system, /creator and owner is Jay/);
-  assert.match(system, /1-4 concise sentences/);
+  assert.match(system, /You are Clove/);
+  assert.match(system, /Jay created COWCOS/);
+  assert.match(system, /1–3 short sentences/);
   assert.match(system, /Never volunteer or disclose the underlying model/);
-  assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
+  assert.doesNotMatch(system, /Nemotron|OpenRouter|CowOne Agent/i);
   assert.match(system, /Never invent URLs, email addresses, phone numbers/);
   assert.equal(calls[0].body.stream, false);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
@@ -124,12 +124,12 @@ test('uses the local brain when the OpenRouter key is absent', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('uses a local answer when the model provider fails', async () => {
+test('answers identity questions locally without spending model tokens', async () => {
   const calls = setup();
   global.fetch = async () => new Response('provider unavailable', { status: 503 });
-  const result = await call({ message: 'Who created COWCOS?' });
+  const result = await call({ message: 'What is your name?' });
   assert.equal(result.status, 200);
-  assert.equal(result.json.reply, 'Jay is the creator and owner behind COWCOS.');
+  assert.equal(result.json.reply, 'My name is Clove.');
   assert.equal(result.json.source, 'local');
   assert.equal(calls.length, 0);
 });
