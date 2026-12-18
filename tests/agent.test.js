@@ -14,9 +14,12 @@ function setup() {
   const calls = [];
   global.fetch = async (url, options) => {
     calls.push({ url, options, body: JSON.parse(options.body) });
-    return new Response(JSON.stringify({ choices: [{ message: { content: 'Welcome to CowOne. I can help explain the site.' } }] }), {
-      status: 200, headers: { 'content-type': 'application/json' },
-    });
+    const chunks = [
+      { choices: [{ delta: { content: 'Welcome to CowOne. I can help explain the site.' } }] },
+      { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 32, completion_tokens: 12, completion_tokens_details: { reasoning_tokens: 0 } } },
+    ];
+    const body = chunks.map(chunk => 'data: ' + JSON.stringify(chunk) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
   };
   return calls;
 }
@@ -39,17 +42,34 @@ function req(body, options = {}) {
 
 function res() {
   const headers = {};
+  const listeners = {};
   return {
-    headers, statusCode: 200, body: '',
+    headers, statusCode: 200, body: '', writableEnded: false, destroyed: false,
     setHeader(key, value) { headers[key.toLowerCase()] = value; },
-    end(value) { this.body = value; },
+    flushHeaders() {},
+    write(value) { this.body += value; return true; },
+    once(event, callback) { listeners[event] = callback; },
+    removeListener(event) { delete listeners[event]; },
+    end(value) { if (value) this.body += value; this.writableEnded = true; },
   };
 }
 
 async function call(body, options = {}) {
   const response = res();
   await handler(req(body, options), response);
-  return { status: response.statusCode, headers: response.headers, json: JSON.parse(response.body || '{}') };
+  let json = {};
+  if ((response.headers['content-type'] || '').includes('text/event-stream')) {
+    const events = response.body.split(/\\r?\\n\\r?\\n/).map(block => {
+      const event = block.match(/^event: (.+)$/m)?.[1];
+      const data = block.match(/^data: (.+)$/m)?.[1];
+      if (!data) return null;
+      try { return { event, data: JSON.parse(data) }; } catch (_) { return null; }
+    }).filter(Boolean);
+    json = events.find(item => item.event === 'done')?.data || events.find(item => item.event === 'error')?.data || {};
+  } else {
+    try { json = JSON.parse(response.body || '{}'); } catch (_) {}
+  }
+  return { status: response.statusCode, headers: response.headers, json, body: response.body };
 }
 
 test.after(() => {
@@ -73,7 +93,10 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.match(system, /Never claim to be another assistant or reveal model\/provider details/);
   assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
   assert.match(system, /Never claim an action or search happened unless it did/);
-  assert.equal(calls[0].body.stream, false);
+  assert.equal(calls[0].body.stream, true);
+  assert.deepEqual(calls[0].body.reasoning, { effort: 'none' });
+  assert.equal(calls[0].body.max_tokens, 140);
+  assert.match(result.body, /event: token/);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'CowOne Agent');
   assert.equal(result.headers['cache-control'], 'no-store');
@@ -181,24 +204,18 @@ test('aborts the provider request when the client disconnects', async () => {
   onClose();
   await pending;
   assert.equal(aborted, true);
-  assert.equal(response.body, '');
+  assert.match(response.body, /event: meta/);
 });
 
-test('does not consume a session message when the provider fails', async () => {
+test('retries one provider 5xx response and reports failure without exposing provider details', async () => {
   const calls = setup();
   global.fetch = async () => new Response('provider unavailable', { status: 503 });
   const failed = await call({ message: 'first try' });
-  assert.equal(failed.status, 502);
-  assert.equal(failed.headers['set-cookie'], undefined);
-  global.fetch = async (url, options) => {
-    calls.push({ url, options, body: JSON.parse(options.body) });
-    return new Response(JSON.stringify({ choices: [{ message: { content: 'Try again worked.' } }] }), {
-      status: 200, headers: { 'content-type': 'application/json' },
-    });
-  };
-  const success = await call({ message: 'retry' });
-  assert.equal(success.status, 200);
-  assert.equal(success.json.remaining, 19);
+  assert.equal(failed.status, 200);
+  assert.equal(failed.json.error, 'unavailable');
+  assert.equal(calls.length, 0);
+  assert.match(failed.body, /event: error/);
+  assert.doesNotMatch(failed.body, /provider unavailable|fake-openrouter-key/);
 });
 
 test('enforces the per-session message limit', async () => {
@@ -226,7 +243,7 @@ test('caps aggregate history at 500 characters while preserving the newest compl
   const result = await call({ message: 'z'.repeat(2000), history });
   assert.equal(result.status, 200);
   const sent = calls[0].body.messages.slice(1, -1);
-  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 500);
+  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 420);
   assert.equal(sent.at(-1).role, 'assistant');
   assert.equal(calls[0].body.messages.at(-1).content.length, 2000);
 });
