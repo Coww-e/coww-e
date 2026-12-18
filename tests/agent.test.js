@@ -172,4 +172,19 @@ test('enforces the per-session message limit', async () => {
   assert.equal(limited.json.error, 'limit');
   assert.equal(calls.length, 20);
 });
-\n\ntest('caps aggregate history size while preserving the newest complete turns', async () => {\n  const calls = setup();\n  const history = [];\n  for (let i = 0; i < 4; i++) {\n    history.push({ role: 'user', content: String(i).repeat(2000) });\n    history.push({ role: 'assistant', content: String(i + 4).repeat(2000) });\n  }\n  const result = await call({ message: 'z'.repeat(2000), history });\n  assert.equal(result.status, 200);\n  const sent = calls[0].body.messages.slice(1, -1);\n  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 6000);\n  assert.equal(sent.at(-1).role, 'assistant');\n  assert.equal(calls[0].body.messages.at(-1).content.length, 2000);\n});\n
+
+
+test('caps aggregate history size while preserving the newest complete turns', async () => {
+  const calls = setup();
+  const history = [];
+  for (let i = 0; i < 4; i++) {
+    history.push({ role: 'user', content: String(i).repeat(2000) });
+    history.push({ role: 'assistant', content: String(i + 4).repeat(2000) });
+  }
+  const result = await call({ message: 'z'.repeat(2000), history });
+  assert.equal(result.status, 200);
+  const sent = calls[0].body.messages.slice(1, -1);
+  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 6000);
+  assert.equal(sent.at(-1).role, 'assistant');
+  assert.equal(calls[0].body.messages.at(-1).content.length, 2000);
+});
