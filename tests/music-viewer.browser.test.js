@@ -1023,3 +1023,49 @@ test('lock-screen metadata uses the selected track and its own cover artwork', {
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
+
+test('profile card: "Visit in room" opens a full-screen Room page, pages come from the profile settings, and Back returns to the card', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  const room = () => page.evaluate(() => ({ open: !document.getElementById('jayeRoom').hidden, card: document.getElementById('jayeProfile').open, count: document.getElementById('roomCount').textContent, title: document.querySelector('#roomPage .jr-title')?.textContent || null, empty: Boolean(document.querySelector('.jr-empty')), media: document.querySelectorAll('#roomPage img, #roomPage video').length, markup: document.querySelectorAll('#roomPage script, #roomPage [onerror]').length }));
+  await page.click('#menuBtn');
+  await page.click('#jayeMenu .jn-row[data-go="profile"]');
+  const button = page.locator('.jp-latest .jp-room');
+  await button.waitFor({ state: 'visible', timeout: 5000 });
+  assert.strictEqual((await button.textContent()).trim(), 'Visit in room');
+  const placed = await page.evaluate(() => { const b = document.querySelector('.jp-room').getBoundingClientRect(), c = document.querySelector('.jp-card').getBoundingClientRect(), l = document.querySelector('.jp-latest-card').getBoundingClientRect(); return { below: b.top >= l.bottom, centred: Math.abs((b.left + b.right) / 2 - (c.left + c.right) / 2) < 2 }; });
+  assert.deepStrictEqual(placed, { below: true, centred: true }, 'the button sits under Latest addition, in the middle');
+  await button.click();
+  await page.waitForFunction(() => !document.getElementById('jayeRoom').hidden && !document.getElementById('jayeProfile').open, null, { timeout: 5000 });
+  await page.evaluate(() => Promise.all(document.getElementById('jayeRoom').getAnimations().map(a => a.finished.catch(() => {}))));
+  const frame = await page.evaluate(() => { const r = document.getElementById('jayeRoom').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; });
+  assert.deepStrictEqual(frame, [0, 0, 390, 844, 390, 844], 'the Room fills the whole screen');
+  assert.ok((await room()).empty, 'with no pages set it says so instead of showing nothing');
+  await page.click('#jayeRoom [data-close]');
+  await page.waitForFunction(() => document.getElementById('jayeProfile').open && document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
+  // the owner's settings (assets/profile.js) decide what is in the room; unsafe addresses and markup never reach the page
+  await page.evaluate(() => {
+    window.JAYE_PROFILE.room.pages = [
+      { title: 'First', image: location.origin + '/red.png', caption: 'a caption', text: 'One.\n\nTwo.' },
+      { title: 'Second', text: 'Only words.' },
+      { title: '<b>Third</b>', image: 'javascript:alert(1)', video: 'http://insecure.test/x.mp4', caption: '<img src=x onerror=alert(1)>' }
+    ];
+    window.dispatchEvent(new Event('cowcos:archive-updated'));
+  });
+  await page.click('.jp-room');
+  await page.waitForFunction(() => document.getElementById('roomCount').textContent === '1/3', null, { timeout: 5000 });
+  assert.strictEqual((await room()).media, 1, 'the page image is shown');
+  await page.click('#roomNext');
+  assert.strictEqual((await room()).title, 'Second');
+  await page.click('#roomNext');
+  const last = await room();
+  assert.strictEqual(last.count, '3/3');
+  assert.strictEqual(last.title, '<b>Third</b>', 'text is shown as text');
+  assert.strictEqual(last.media + last.markup, 0, 'javascript:, plain-http addresses and markup in captions are dropped');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('roomNext').disabled), true, 'no page after the last one');
+  await page.keyboard.press('ArrowLeft');
+  assert.strictEqual((await room()).count, '2/3');
+  await page.click('#jayeRoom [data-close]');
+  await page.waitForFunction(() => document.getElementById('jayeProfile').open, null, { timeout: 5000 });
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});

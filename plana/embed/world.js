@@ -12,7 +12,7 @@ const rect = (x, y, w, h) => ({ x, y, w, h, r: x + w, b: y + h });
 const lineBox = el => { const r = document.createRange(); r.selectNodeContents(el); const q = r.getBoundingClientRect(); return q.width > 1 ? rect(q.left, q.top, q.width, q.height) : box(el); };
 
 // the navigation panels the archive can show, by the names the site uses
-const PAGES = [['studio', 'jayeStudio'], ['learn', 'jayeLearn'], ['support', 'jayeSupport']];
+const PAGES = [['studio', 'jayeStudio'], ['learn', 'jayeLearn'], ['support', 'jayeSupport'], ['room', 'jayeRoom']];
 // the ways she can sit: [pose, yaw in degrees (+ faces right), corner]. Side on at a corner the legs hang outside the card; everywhere else the figure turns towards the visitor.
 const SEATING = [['perch', 0], ['perch', 30], ['perch', -30], ['perch', 62], ['perch', -62], ['perch', 75, true], ['perch', -75, true],
   ['cross', 0], ['cross', 24], ['cross', -24], ['stretch', 78], ['stretch', -78]];

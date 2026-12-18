@@ -65,6 +65,8 @@
   const latestVisual=newestImage
    ?'<span class="jp-latest-thumb"><img src="'+esc(newestImage)+'" alt="" loading="lazy"></span>'
    :'<span class="jp-latest-thumb jp-latest-placeholder" aria-hidden="true">'+(newestKind==='MUSIC'?'♫':newestKind==='NOTE'?'Aa':'＋')+'</span>';
+  const room=roomSettings();
+  window.JAYE_ROOM=room;
   const bar=[['image',images],['note',notes],['music',music]].map(([kind,value])=>'<span class="jp-fingerprint-'+kind+'" style="width:'+percent(value)+'%"></span>').join('');
   return '<section class="jp-archive" aria-label="Archive overview">'+
    '<div class="jp-archive-heading"><span>ARCHIVE INDEX</span><strong>'+String(total).padStart(2,'0')+' ENTRIES</strong></div>'+
@@ -81,12 +83,21 @@
      '<span><i class="jp-legend-music"></i>SOUND '+percent(music)+'%</span>'+
     '</div></div>'+
    '<div class="jp-latest"><div class="jp-section-label"><span>LATEST ADDITION</span><span>'+(newest?archiveDate(newest.created_at):'—')+'</span></div>'+
-    '<div class="jp-latest-card">'+latestVisual+'<div class="jp-latest-copy"><span>'+esc(newestKind)+'</span><strong>'+esc(newestTitle)+'</strong></div></div></div>'+
+    '<div class="jp-latest-card">'+latestVisual+'<div class="jp-latest-copy"><span>'+esc(newestKind)+'</span><strong>'+esc(newestTitle)+'</strong></div></div>'+
+    (room.enabled?'<div class="jp-room-wrap"><button type="button" class="jp-room" data-go="room">'+esc(room.label)+'</button></div>':'')+'</div>'+
    '<div class="jp-chronology">'+
     '<div><span>FIRST ENTRY</span><strong>'+(oldest?archiveDate(oldest.created_at):'—')+'</strong></div>'+
     '<div><span>LAST UPDATED</span><strong>'+(lastUpdated?archiveDate(lastUpdated):'—')+'</strong></div>'+
    '</div></section>';
  }
+ // "Visit in room": the label, whether it shows, and the room's pages are set in assets/profile.js (config.room).
+ // A saved profile may carry the same shape later as profile.room, which then takes priority.
+ const roomSettings=()=>{
+  const base=config.room&&typeof config.room==='object'?config.room:{};
+  const saved=profile.room&&typeof profile.room==='object'?profile.room:{};
+  const merged={...base,...saved};
+  return {enabled:merged.enabled!==false,label:String(merged.label||'').trim().slice(0,40)||'Visit in room',pages:Array.isArray(merged.pages)?merged.pages:[]};
+ };
  const headerMark=document.querySelector('.top .brand-mark');
  function syncHeaderLogo(image){
   if(!headerMark)return;

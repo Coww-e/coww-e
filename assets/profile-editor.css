@@ -1,7 +1,8 @@
 /* Cowcos profile popup: scoped styles only. */
 dialog.jn-profile{
- width:min(393px,calc(95.79% - 26.78px));
- min-height:min(473px,calc(100dvh - 32px));
+ width:min(400.86px,calc((95.79% - 26.78px) * 1.02));   /* 2% wider than before */
+ max-width:calc(100% - 12px);                              /* the browser's own dialog limit would cap the extra 2% on a phone */
+ min-height:min(506px,calc(100dvh - 32px));                /* 7% taller than before, room for "Visit in room" */
  max-height:calc(100dvh - 32px);
  overflow:visible;
  overscroll-behavior:contain;
@@ -329,3 +330,37 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-chronology{
  transform:translateY(12px)!important;
 }
+
+
+/* "Visit in room": one outlined rectangle across the card, under Latest addition. */
+.jp-room-wrap{display:flex;justify-content:center;margin-top:12px}
+.jp-room{width:100%;height:36px;padding:0 22px;border:1px solid #171a1c;border-radius:3px;background:transparent;color:#171a1c;font:600 12.5px/1 var(--sans);letter-spacing:-.005em;cursor:pointer}
+.jp-room:active{background:rgba(23,26,28,.07)}
+.jp-room:focus-visible{outline:2px solid #171a1c;outline-offset:3px}
+
+
+/* Room: the full-screen page the button opens. Paper white, serif, one page at a time with a 1/N counter. */
+#jayeRoom.jv{background:#fff;color:#2b2e31;color-scheme:light}
+#jayeRoom .jv-bar{background:#fff;border-bottom-color:transparent}
+#jayeRoom .jv-btn{color:#171a1c}
+#jayeRoom .jv-where{visibility:hidden}   /* keeps the middle slot, so Menu stays at the right edge */
+#jayeRoom .jv-foot{display:none}
+#jayeRoom .jv-body{max-width:640px;padding:0 24px}
+.jr{display:flex;flex-direction:column;min-height:calc(100dvh - 62px)}
+.jr-page{flex:1;padding:44px 0 22px}
+.jr-title{margin:0;text-align:center;color:#1b1d1f;font:italic 400 28px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+.jr-media{margin:26px -24px 0}
+.jr-media img,.jr-media video{display:block;width:100%;max-height:62dvh;object-fit:contain;background:#f3f3f1}
+.jr-caption{margin:12px 0 0;color:#8d9093;font:italic 12px/1.5 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
+.jr-text{margin:26px 0 0;color:#4b4f53;font:400 14.5px/1.9 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
+.jr-text p{margin:0;white-space:pre-line}
+.jr-text p+p{margin-top:1.2em}
+.jr-empty{margin:28dvh 0 0;text-align:center;color:#8d9093;font:italic 16px/1.5 Georgia,"Times New Roman",serif}
+.jr-count{position:fixed;top:calc(62px + 10px);right:12px;z-index:3;padding:7px 13px;border-radius:999px;background:#23262b;color:#fff;font:500 14px/1 var(--sans);font-variant-numeric:tabular-nums}
+.jr-nav{position:sticky;bottom:0;display:flex;justify-content:space-between;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(255,255,255,0),#fff 38%)}
+.jr-nav[hidden],.jr-count[hidden]{display:none}
+.jr-nav button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid rgba(23,26,28,.16);border-radius:50%;background:#fff;color:#171a1c;cursor:pointer}
+.jr-nav button:disabled{opacity:.3;cursor:default}
+.jr-nav .jn-icon{width:20px;height:20px;stroke-width:1.7}
+#jayeRoom button:focus-visible{outline:2px solid #171a1c;outline-offset:2px}
+.jp-card{padding-bottom:31px}   /* the close button moved to the top, so the card needs less room at the bottom: the button fits inside the +7% */
