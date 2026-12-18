@@ -99,7 +99,7 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.match(result.body, /event: token/);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'CowOne Agent');
-  assert.equal(result.headers['cache-control'], 'no-store');
+  assert.equal(result.headers['cache-control'], 'no-cache, no-transform');
   assert.match(result.headers['set-cookie'], /HttpOnly/);
   assert.match(result.headers['set-cookie'], /SameSite=Strict/);
   assert.ok(!JSON.stringify(result).includes('fake-openrouter-key-never-real'));
@@ -234,7 +234,7 @@ test('enforces the per-session message limit', async () => {
 });
 
 
-test('caps aggregate history at 500 characters while preserving the newest complete turns', async () => {
+test('caps aggregate history at 420 characters while preserving the newest complete turns', async () => {
   const calls = setup();
   const history = [];
   for (let i = 0; i < 4; i++) {
