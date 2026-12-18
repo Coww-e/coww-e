@@ -123,6 +123,15 @@ test('answers Clove identity locally without using model tokens', async () => {
   assert.equal(calls.length, 0);
 });
 
+test('answers CowOne support contact locally without model tokens', async () => {
+  const calls = setup();
+  const result = await call({ message: 'What is your support email?' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.reply, 'You can contact CowOne support at Telekinesisk8@gmail.com.');
+  assert.equal(result.json.source, 'local');
+  assert.equal(calls.length, 0);
+});
+
 test('uses the local brain when the OpenRouter key is absent', async () => {
   const calls = setup();
   delete process.env.OPENROUTER_API_KEY;
