@@ -253,7 +253,7 @@
 
 // Agent conversation exists only in memory while this page is open.
  const agentChat=byId('agentChat'),agentForm=byId('agentForm'),agentInput=byId('agentInput'),agentSend=byId('agentSend'),agentWelcome=byId('agentWelcome'),agentHello=byId('agentHello');
- let agentBusy=false,agentRequest=null;
+ let agentBusy=false,agentRequest=null,agentHistory=[];
  const agentGreeting=()=>{const user=window.Clerk&&window.Clerk.user,name=user?String(user.firstName||user.username||'').trim():'';return name?'Hello, '+name+'!':'Hello!'};
  const agentSync=()=>{agentInput.style.height='auto';agentInput.style.height=!agent.hidden&&agentInput.value?Math.min(agentInput.scrollHeight,120)+'px':'';agentSend.disabled=agentBusy||!agentInput.value.trim()};
  const agentMessage=(role,value,state)=>{
@@ -263,18 +263,19 @@
  };
  function resetAgent(){
   if(agentRequest)agentRequest.abort();
-  agentRequest=null;agentBusy=false;agentChat.replaceChildren();agentWelcome.hidden=false;agentInput.value='';agentHello.textContent=agentGreeting();agentSync();
+  agentRequest=null;agentBusy=false;agentHistory=[];agentChat.replaceChildren();agentWelcome.hidden=false;agentInput.value='';agentHello.textContent=agentGreeting();agentSync();
  }
  async function sendAgentMessage(value){
   const question=String(value||'').trim();if(!question||agentBusy)return;
   agentBusy=true;agentWelcome.hidden=true;agentMessage('user',question);agentInput.value='';agentSync();
   const pending=agentMessage('agent','Connecting to Agent…','pending'),request=agentRequest=new AbortController();
+  const history=agentHistory.slice(-8);
   try{
-   const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question}),signal:request.signal});
-   if(!response.ok)throw new Error(response.status===404?'Agent service is not connected yet.':'Agent could not respond. Please try again.');
+   const response=await fetch('/api/agent',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,history}),signal:request.signal});
+   if(!response.ok){const status=response.status;throw new Error(status===404?'Agent service is not connected yet.':status===503?'Agent is not configured yet. Please try again later.':status===429?'The Agent has reached its temporary message limit. Please try again later.':status===504?'The Agent is taking too long to respond. Please try again.':'Agent could not respond. Please try again.');}
    const data=await response.json();
    if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Agent returned an empty response. Please try again.');
-   pending.remove();agentMessage('agent',data.reply.trim());
+   const reply=data.reply.trim();pending.remove();agentMessage('agent',reply);agentHistory.push({role:'user',content:question},{role:'assistant',content:reply});if(agentHistory.length>8)agentHistory.splice(0,agentHistory.length-8);
   }catch(error){pending.remove();if(error.name!=='AbortError')agentMessage('agent',error.message||'Agent is temporarily unavailable.','error')}
   finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync();agentInput.focus({preventScroll:true})}}
  }
