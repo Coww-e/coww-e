@@ -11,7 +11,7 @@ const LIMIT = 20;
 const IP_DAILY_MAX = 50;
 const MAX_MESSAGE = 2000;
 const MAX_BODY = 14000;
-const KEEP_HISTORY = 8;
+const KEEP_HISTORY = 8;\nconst MAX_HISTORY_CHARS = 6000;
 const SESSION_SECONDS = 12 * 60 * 60;
 const AI_TIMEOUT_MS = 25000;
 const requestTimeout = () => Math.min(30000, Math.max(1000, Number(env('AGENT_AI_TIMEOUT_MS')) || AI_TIMEOUT_MS));
@@ -84,9 +84,7 @@ function payload(body) {
       else history.push({ role: item.role, content });
     }
   }
-  while (history.length && history[0].role !== 'user') history.shift();
-  while (history.length && history[history.length - 1].role !== 'assistant') history.pop();
-  return { message, history };
+  // Bound aggregate context as well as individual messages, leaving room for the current prompt.\n  let historyChars = history.reduce((total, item) => total + item.content.length, 0);\n  while (history.length && historyChars > MAX_HISTORY_CHARS) historyChars -= history.shift().content.length;\n  while (history.length && history[0].role !== 'user') history.shift();\n  while (history.length && history[history.length - 1].role !== 'assistant') history.pop();\n  return { message, history };
 }
 
 function sessionSecret() {
