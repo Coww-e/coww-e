@@ -14,6 +14,7 @@ const MAX_BODY = 14000;
 const KEEP_HISTORY = 8;
 const SESSION_SECONDS = 12 * 60 * 60;
 const AI_TIMEOUT_MS = 25000;
+const requestTimeout = () => Math.min(30000, Math.max(1000, Number(env('AGENT_AI_TIMEOUT_MS')) || AI_TIMEOUT_MS));
 const STORE_TIMEOUT_MS = 3000;
 const COOKIE = 'cowcos_agent';
 
@@ -169,9 +170,7 @@ const systemPrompt = [
 async function ask(input) {
   const key = env('NVIDIA_API_KEY');
   const controller = new AbortController();
-  const configuredTimeout = Number(env('AGENT_AI_TIMEOUT_MS'));
-  const timeout = Math.min(30000, Math.max(1000, configuredTimeout || AI_TIMEOUT_MS));
-  const timer = setTimeout(() => controller.abort(), timeout);
+  const timer = setTimeout(() => controller.abort(), requestTimeout());
   const messages = [
     { role: 'system', content: systemPrompt },
     ...input.history,
@@ -252,7 +251,7 @@ async function handler(req, res) {
         count = used;
       } else {
         const active = memory.busy.get(session.id);
-        if (active && Date.now() - active.t < timeout + 4000) return send(res, 409, { error: 'busy' });
+        if (active && Date.now() - active.t < requestTimeout() + 4000) return send(res, 409, { error: 'busy' });
         const current = memory.used.get(session.id);
         const used = Math.max(session.count, current ? current.count : 0);
         if (used >= LIMIT) return limited(LIMIT);
