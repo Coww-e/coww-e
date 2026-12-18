@@ -89,7 +89,7 @@
  // Agent: one framed panel. The orb and the ring around the panel are the only decoration; the rest is plain text on dark.
  const SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c.7 5.600 3.400 8.300 9 9-5.600.7-8.300 3.400-9 9-.7-5.600-3.400-8.300-9-9 5.600-.7 8.300-3.400 9-9z"/></svg>';
  const AGENT_PROMPTS=[['About Cowcos','How does COWCOS work?'],['Archive access','I need help with my Archive access.'],['Troubleshoot a problem','Help me troubleshoot a page that will not load.'],['Contact the owner','How can I contact the owner?']];
- const agent=page('jayeAgent','AI Agent','',
+ const agent=page('jayeAgent','Clove','',
   '<section class="ja-chat" aria-label="Agent chat">'+
   '<div class="ja-stage">'+
   '<div class="ja-welcome" id="agentWelcome"><span class="ja-orb" aria-hidden="true">'+SPARK+'</span><p class="ja-hello" id="agentHello">Hello!</p><h2 class="ja-ask">How can I help?</h2>'+
@@ -263,10 +263,10 @@
   if(role==='user')item.append(make('p','',value));
   else if(state==='error'){const card=make('div','ja-card');card.insertAdjacentHTML('afterbegin',icon('<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16.300v.2"/>'));card.append(make('p','',value));item.append(card)}
   else{
-   const orb=make('span','ja-orb ja-orb-xs');orb.setAttribute('aria-hidden','true');orb.innerHTML=SPARK;
+   const orb=make('span','ja-orb ja-orb-xs');orb.setAttribute('aria-hidden','true');orb.innerHTML='<img src="/assets/clove-avatar.jpg" alt="" aria-hidden="true">';
    const card=make('div','ja-card');
    if(state==='pending'){const line=make('p','ja-thinking','Thinking');line.insertAdjacentHTML('beforeend','<span class="ja-dots" aria-hidden="true"><i></i><i></i><i></i></span>');card.append(line)}
-   else{card.append(make('span','ja-who','AI Agent'));String(value).split(/\n{2,}/).forEach(part=>{if(part.trim())card.append(make('p','',part.trim()))})}
+   else{card.append(make('span','ja-who','Clove'));String(value).split(/\n{2,}/).forEach(part=>{if(part.trim())card.append(make('p','',part.trim()))})}
    item.append(orb,card);
   }
   agentChat.append(item);agentChat.scrollTop=agentChat.scrollHeight;return item;

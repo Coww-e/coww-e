@@ -1102,3 +1102,7 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 #jayeAgent.is-short .ja-chips{margin-top:16px;gap:7px}
 #jayeAgent.is-short .ja-chips button{min-height:38px}
 @media(max-width:340px){.ja-chips button{padding:0 12px 0 14px;font-size:13px}}
+
+/* Clove's chat PFP replaces the sparkle inside the exact same 26px avatar circle. */
+.ja-orb-xs{overflow:hidden;background:#050505;box-shadow:none!important}
+.ja-orb-xs img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
