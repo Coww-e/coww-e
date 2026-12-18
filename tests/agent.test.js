@@ -18,7 +18,7 @@ function setup() {
       { choices: [{ delta: { content: 'Welcome to CowOne. I can help explain the site.' } }] },
       { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 32, completion_tokens: 12, completion_tokens_details: { reasoning_tokens: 0 } } },
     ];
-    const body = chunks.map(chunk => 'data: ' + JSON.stringify(chunk) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
+    const body = chunks.map(chunk => 'data: ' + JSON.stringify(chunk) + '\n\n').join('') + 'data: [DONE]\\n\\n';
     return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
   };
   return calls;
@@ -59,7 +59,7 @@ async function call(body, options = {}) {
   await handler(req(body, options), response);
   let json = {};
   if ((response.headers['content-type'] || '').includes('text/event-stream')) {
-    const events = response.body.split(/\\r?\\n\\r?\\n/).map(block => {
+    const events = response.body.split(/\r?\n\r?\n/).map(block => {
       const event = block.match(/^event: (.+)$/m)?.[1];
       const data = block.match(/^data: (.+)$/m)?.[1];
       if (!data) return null;
@@ -208,12 +208,13 @@ test('aborts the provider request when the client disconnects', async () => {
 });
 
 test('retries one provider 5xx response and reports failure without exposing provider details', async () => {
-  const calls = setup();
-  global.fetch = async () => new Response('provider unavailable', { status: 503 });
+  setup();
+  let attempts = 0;
+  global.fetch = async () => { attempts++; return new Response('provider unavailable', { status: 503 }); };
   const failed = await call({ message: 'first try' });
   assert.equal(failed.status, 200);
   assert.equal(failed.json.error, 'unavailable');
-  assert.equal(calls.length, 0);
+  assert.equal(attempts, 2);
   assert.match(failed.body, /event: error/);
   assert.doesNotMatch(failed.body, /provider unavailable|fake-openrouter-key/);
 });
