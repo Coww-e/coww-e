@@ -269,7 +269,7 @@
    else{card.append(make('span','ja-who','Clove'));String(value).split(/\n{2,}/).forEach(part=>{if(part.trim())card.append(make('p','',part.trim()))})}
    item.append(orb,card);
   }
-  agentChat.append(item);agentChat.scrollTop=agentChat.scrollHeight;return item;
+  agentChat.append(item);\n  // Keep the visible transcript bounded, including repeated error messages.\n  while(agentChat.children.length>24)agentChat.firstElementChild?.remove();\n  agentChat.scrollTop=agentChat.scrollHeight;return item;
  };
  function resetAgent(){
   if(agentRequest)agentRequest.abort();
