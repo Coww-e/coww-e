@@ -114,12 +114,24 @@ test('validates message length, content type and method', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('returns a safe configuration error when the OpenRouter key is absent', async () => {
-  setup();
+test('uses the local brain when the OpenRouter key is absent', async () => {
+  const calls = setup();
   delete process.env.OPENROUTER_API_KEY;
-  const result = await call({ message: 'hello' });
-  assert.equal(result.status, 503);
-  assert.deepEqual(result.json, { error: 'not_configured' });
+  const result = await call({ message: 'What is COWCOS?' });
+  assert.equal(result.status, 200);
+  assert.match(result.json.reply, /personal archive/i);
+  assert.equal(result.json.source, 'local');
+  assert.equal(calls.length, 0);
+});
+
+test('uses a local answer when the model provider fails', async () => {
+  const calls = setup();
+  global.fetch = async () => new Response('provider unavailable', { status: 503 });
+  const result = await call({ message: 'Who created COWCOS?' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.reply, 'Jay is the creator and owner behind COWCOS.');
+  assert.equal(result.json.source, 'local');
+  assert.equal(calls.length, 0);
 });
 
 test('does not consume a session message when the provider fails', async () => {
