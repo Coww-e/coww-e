@@ -26,10 +26,10 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
-          for f in plana/embed/*.js plana/anim/*.js plana/*.js api/plana-chat.js tests/plana-behaviour.browser.test.js; do node --check "$f" 2>/dev/null || node --input-type=module --check < "$f"; done
+          for f in plana/embed/*.js plana/anim/*.js plana/*.js api/plana-chat.js api/agent.js tests/plana-behaviour.browser.test.js tests/agent.test.js; do node --check "$f" 2>/dev/null || node --input-type=module --check < "$f"; done
 
       - name: Plana unit tests
-        run: node --test tests/plana-chat.test.js tests/plana-drops.test.js tests/plana-point.test.js
+        run: node --test tests/plana-chat.test.js tests/agent.test.js tests/plana-drops.test.js tests/plana-point.test.js
 
       - name: Install browser test dependencies
         run: npm install --no-save --no-package-lock playwright@1.57.0 three@0.180.0
