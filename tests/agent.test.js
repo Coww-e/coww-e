@@ -159,6 +159,31 @@ test('uses the local brain when the OpenRouter key is absent', async () => {
   assert.equal(calls.length, 0);
 });
 
+test('aborts the provider request when the client disconnects', async () => {
+  setup();
+  let onClose;
+  let aborted = false;
+  const response = res();
+  response.once = (event, callback) => { if (event === 'close') onClose = callback; };
+  response.writableEnded = false;
+  response.end = function (value) { this.writableEnded = true; this.body = value; };
+  global.fetch = (url, options) => new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => {
+      aborted = true;
+      const error = new Error('aborted');
+      error.name = 'AbortError';
+      reject(error);
+    }, { once: true });
+  });
+  const pending = handler(req({ message: 'Please explain the archive.' }), response);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(typeof onClose, 'function');
+  onClose();
+  await pending;
+  assert.equal(aborted, true);
+  assert.equal(response.body, '');
+});
+
 test('does not consume a session message when the provider fails', async () => {
   const calls = setup();
   global.fetch = async () => new Response('provider unavailable', { status: 503 });
