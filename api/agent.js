@@ -1,12 +1,12 @@
 'use strict';
-// COWCOS Agent: server-side only. The browser never receives the NVIDIA key.
+// COWCOS Agent: server-side only. The browser never receives the OpenRouter key.
 // POST /api/agent { message, history? } -> { reply, remaining, limit }
 // Conversation history is supplied by the page and is never persisted.
 
 const crypto = require('node:crypto');
 
-const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
-const ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const LIMIT = 20;
 const IP_DAILY_MAX = 50;
 const MAX_MESSAGE = 2000;
@@ -92,7 +92,7 @@ function payload(body) {
 function sessionSecret() {
   const configured = env('AGENT_SESSION_SECRET');
   if (configured) return configured;
-  const key = env('NVIDIA_API_KEY');
+  const key = env('OPENROUTER_API_KEY');
   return key ? crypto.createHash('sha256').update('cowcos-agent-session|' + key).digest('hex') : '';
 }
 
@@ -180,7 +180,7 @@ async function ask(input) {
     const response = await fetch(ENDPOINT, {
       method: 'POST',
       signal: controller.signal,
-      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', accept: 'application/json' },
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', accept: 'application/json', 'HTTP-Referer': 'https://coww-e.vercel.app', 'X-OpenRouter-Title': 'COWCOS Agent' },
       body: JSON.stringify({
         model: MODEL,
         messages,
@@ -188,7 +188,7 @@ async function ask(input) {
         top_p: 0.9,
         max_tokens: 500,
         stream: false,
-        chat_template_kwargs: { enable_thinking: false },
+        
       }),
     });
     if (!response.ok) {
