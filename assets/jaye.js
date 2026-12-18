@@ -290,7 +290,7 @@
    if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Agent returned an empty response. Please try again.');
    const reply=data.reply.trim();pending.remove();agentMessage('agent',reply);agentHistory.push({role:'user',content:question},{role:'assistant',content:reply});if(agentHistory.length>8)agentHistory.splice(0,agentHistory.length-8);
   }catch(error){pending.remove();if(error.name!=='AbortError')agentMessage('agent',error.message||'Agent is temporarily unavailable.','error')}
-  finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync();agentInput.focus({preventScroll:true})}}
+  finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync()}}
  }
  agentInput.addEventListener('input',agentSync);
  agentInput.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing&&matchMedia('(pointer: fine)').matches){ev.preventDefault();agentForm.requestSubmit()}});
