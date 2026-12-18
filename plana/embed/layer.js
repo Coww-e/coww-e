@@ -110,9 +110,7 @@ function start() {
   function apply() {
     if (!stage) return;
     // while she is hidden by the visitor the page is not watched at all; while only a full-screen page covers her, it is (to know when there is room again)
-    if (userHidden && worldOn) { world.stop(); worldOn = false; }
-    else if (!userHidden && !worldOn) { world.start(); worldOn = true; }
-    const want = !userHidden && !autoHidden && !inChat();
+    // Clove is a full-screen view: stop page-layout observers while it is open.\n    const watchWorld = !userHidden && !inChat();\n    if (watchWorld && !worldOn) { world.start(); worldOn = true; }\n    else if (!watchWorld && worldOn) { world.stop(); worldOn = false; }\n    const want = !userHidden && !autoHidden && !inChat();
     if (want && !stage.visible) {
       if (els.layer.showPopover && !els.layer.matches(':popover-open')) { try { els.layer.showPopover(); } catch (_) { /* already open */ } }
       stage.resize(); director.dirty = true; director.pending = null; director.attendUntil = -1;   // nothing half-done from before she was hidden
