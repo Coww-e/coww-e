@@ -386,6 +386,30 @@ test('on the album sleeve in the music popup she sits with her legs hanging in f
   await ctx.close();
 });
 
+test('her size stays the same while the browser bars slide in and out as the page scrolls (a phone), and follows a real change of the screen (turning it)', { skip, timeout: 120000 }, async () => {
+  const { ctx, page, problems } = await open({ vp: PHONE });
+  const size = () => page.evaluate(() => { const st = window.planaLayer.stage; return { char: st.charPx, canvas: st.els.canvas.style.width + 'x' + st.els.canvas.style.height, vh: innerHeight, touch: matchMedia('(pointer: coarse)').matches }; });
+  const first = await size();
+  assert.ok(first.touch, 'the phone is a touch screen here');
+  // the address bar and the bottom bar slide in: the page gets a little shorter; they slide away: a little taller (about a tenth either way)
+  for (const dy of [-110, 0, 110, -80, 80, 0]) {
+    await page.setViewportSize({ width: PHONE.width, height: PHONE.height + dy }); await sleep(900);
+    const now = await size();
+    assert.strictEqual(now.vh, PHONE.height + dy);
+    assert.strictEqual(now.canvas, first.canvas, 'her canvas keeps its size when the page height is ' + now.vh + ': ' + JSON.stringify({ first, now }));
+    assert.ok(Math.abs(now.char - first.char) < 0.01, 'and so does she: ' + JSON.stringify({ first, now }));
+  }
+  // turning the phone is a real change: the width changes and she is sized for the new screen
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width }); await sleep(1500);
+  const turned = await size();
+  assert.ok(turned.char < first.char - 10, 'she is smaller on the short, wide screen: ' + JSON.stringify({ first, turned }));
+  await page.setViewportSize({ width: PHONE.width, height: PHONE.height }); await sleep(1500);
+  const back = await size();
+  assert.ok(Math.abs(back.char - first.char) < 0.01 && back.canvas === first.canvas, 'and the same as before when it is turned back: ' + JSON.stringify({ first, back }));
+  assert.deepStrictEqual(problems, []);
+  await ctx.close();
+});
+
 test('while she loads the page keeps answering (no long freeze, even on a slow processor), and drawing her piece by piece leaves nothing hidden or changed', { skip, timeout: 150000 }, async () => {
   const ctx = await newContext({ vp: PHONE }), page = await ctx.newPage();
   await ctx.addInitScript(() => { window.__long = []; try { new PerformanceObserver(list => { for (const e of list.getEntries()) window.__long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* no long-task support */ } });

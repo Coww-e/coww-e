@@ -88,23 +88,36 @@ export class Stage {
 
   // ---------- size and the screen ----------
   // the character is a fraction of the screen height, so a phone and a desktop both get a figure of a sensible size
+  // The height she is sized from. On a phone the browser's own bars (address bar, bottom bar) slide away and back while the page scrolls, and every time they do the page
+  // gets a tenth taller or shorter; sized from the current height she would grow and shrink with every scroll. So on a touch screen the height she was sized from stays while
+  // the width is the same and the height moves by less than a fifth (the bars); a turn of the phone or any bigger change (split screen, a keyboard that resizes the page) counts.
+  sizeHeight() {
+    const w = innerWidth, h = innerHeight, b = this.sizeBasis;
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    if (touch && b && b.w === w && Math.abs(h - b.h) <= 0.2 * b.h) return b.h;
+    this.sizeBasis = { w, h };
+    return h;
+  }
   resize() {
     if (!this.H) return;
-    const vh = innerHeight, goal = this.goal, oldS = this.s;           // a walk that is under way when the screen turns goes on (to a point that is still on the screen)
+    const vh = this.sizeHeight(), goal = this.goal, oldS = this.s;     // a walk that is under way when the screen turns goes on (to a point that is still on the screen)
     this.charPx = clamp(vh * 0.16, 96, 190);
     this.charPx = Math.min(this.charPx, vh * 0.34);
     this.s = this.charPx / this.H;                                  // pixels per metre of the scene
-    const w = Math.round(2 * HALF_W * this.s), h = Math.round((this.H + TOP_PAD + LOW_PAD) * this.s);
+    const w = Math.round(2 * HALF_W * this.s), h = Math.round((this.H + TOP_PAD + LOW_PAD) * this.s), pr = this.guard.pr || Math.min(devicePixelRatio || 1, 2);
+    const same = w === this.cw && h === this.ch && pr === this.pr;   // the page moved (the browser bars) but she is the same size: leave the canvas alone, a resize would clear it
     this.cw = w; this.ch = h;
     this.feet = { x: w / 2, y: (this.H + TOP_PAD) * this.s };       // where her feet are inside the canvas
-    const { body, canvas } = this.els;
-    body.style.width = w + 'px'; body.style.height = h + 'px';
-    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-    this.pr = this.guard.pr || Math.min(devicePixelRatio || 1, 2);
-    this.renderer.setPixelRatio(this.pr);
-    this.renderer.setSize(w, h, false);
-    this.footprint = { w: Math.round(0.46 * this.s), h: Math.round(this.H * this.s * 0.97) };
-    this.boxes.clear();
+    if (!same) {
+      const { body, canvas } = this.els;
+      body.style.width = w + 'px'; body.style.height = h + 'px';
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      this.pr = pr;
+      this.renderer.setPixelRatio(this.pr);
+      this.renderer.setSize(w, h, false);
+      this.footprint = { w: Math.round(0.46 * this.s), h: Math.round(this.H * this.s * 0.97) };
+      this.boxes.clear();
+    }
     this.layoutHit();
     this.clampInside();
     this.dirty = true; this.place(this.x, this.y);
