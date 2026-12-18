@@ -171,15 +171,16 @@
    }
   });
   const top=[...stack].reverse().find(name=>name in pages);
-  if(top!=='agent')resetAgent();else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
+  if(top!=='agent'){stopAgentViewport();resetAgent()}else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
   document.documentElement.classList.toggle('jv-agent',top==='agent');
-  if(top==='agent')fitAgent();
   if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
    if(open&&el.hidden){el.hidden=false;el.scrollTop=0;if(name==='studio')drawStudio();if(name==='learn')fillDemo()}
    else if(!open)el.hidden=true;
   });
+  // Measure only after Agent is visible; viewport listeners exist only during its session.
+  if(top==='agent'){startAgentViewport();fitAgent()}
   document.documentElement.classList.toggle('jv-lock',Boolean(top));
   document.querySelector('.shell').inert=Boolean(top);
   menuButton.setAttribute('aria-expanded',shown('menu'));
@@ -297,17 +298,33 @@
  agentForm.addEventListener('submit',ev=>{ev.preventDefault();sendAgentMessage(agentInput.value)});
  byId('agentSuggestions').addEventListener('click',ev=>{const button=ev.target.closest('[data-agent-prompt]');if(button)sendAgentMessage(button.dataset.agentPrompt)});
  byId('agentReset').addEventListener('click',()=>{resetAgent();agentInput.focus({preventScroll:true})});
- // On a phone the keyboard covers the lower part of the page: the page follows the part that is still visible, so the field stays above the keys.
+ // On a phone the keyboard covers the lower part of the page: follow the visible viewport only while Agent is open.
+ const agentViewport=window.visualViewport;
+ let agentViewportActive=false;
  function fitAgent(){
-  if(agent.hidden)return;
-  const vv=window.visualViewport;if(!vv)return;
+  if(agent.hidden||!agentViewport)return;
   const was=agent.clientHeight;
-  agent.style.setProperty('--ja-top',Math.round(vv.offsetTop)+'px');
-  agent.style.setProperty('--ja-vh',Math.round(vv.height)+'px');
-  agent.classList.toggle('is-short',vv.height<640);
+  agent.style.setProperty('--ja-top',Math.round(agentViewport.offsetTop)+'px');
+  agent.style.setProperty('--ja-vh',Math.round(agentViewport.height)+'px');
+  agent.classList.toggle('is-short',agentViewport.height<640);
   if(agent.clientHeight<was&&agentChat.children.length)agentChat.scrollTop=agentChat.scrollHeight;
  }
- if(window.visualViewport){visualViewport.addEventListener('resize',fitAgent);visualViewport.addEventListener('scroll',fitAgent)}
+ function startAgentViewport(){
+  if(!agentViewport||agentViewportActive)return;
+  agentViewport.addEventListener('resize',fitAgent);
+  agentViewport.addEventListener('scroll',fitAgent);
+  agentViewportActive=true;
+ }
+ function stopAgentViewport(){
+  if(agentViewport&&agentViewportActive){
+   agentViewport.removeEventListener('resize',fitAgent);
+   agentViewport.removeEventListener('scroll',fitAgent);
+  }
+  agentViewportActive=false;
+  agent.style.removeProperty('--ja-top');
+  agent.style.removeProperty('--ja-vh');
+  agent.classList.remove('is-short');
+ }
  agentHello.textContent=agentGreeting();
 
  menu.addEventListener('click',ev=>{
