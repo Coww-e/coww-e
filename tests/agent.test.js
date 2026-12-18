@@ -66,6 +66,13 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.equal(calls[0].url, 'https://openrouter.ai/api/v1/chat/completions');
   assert.equal(calls[0].options.headers.authorization, 'Bearer fake-openrouter-key-never-real');
   assert.equal(calls[0].body.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
+  const system = calls[0].body.messages[0].content;
+  assert.match(system, /You are CowOne Agent/);
+  assert.match(system, /creator and owner is Jay/);
+  assert.match(system, /1-4 concise sentences/);
+  assert.match(system, /Never volunteer or disclose the underlying model/);
+  assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
+  assert.match(system, /Never invent URLs, email addresses, phone numbers/);
   assert.equal(calls[0].body.stream, false);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'COWCOS Agent');
