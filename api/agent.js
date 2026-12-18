@@ -279,14 +279,18 @@ async function handler(req, res) {
       if (cfg) {
         ip = ipKey(req, secret);
         const cap = Number(env('AGENT_IP_DAILY_MAX')) || IP_DAILY_MAX;
-        const [hits] = await redis(cfg, [['INCR', ip], ['EXPIRE', ip, '90000']]);
+        const sessionKey = 'cowcos:agent:session:' + session.id;
+        // Reserve both counters in one Upstash pipeline instead of two sequential
+        // network round trips. This reduces pre-model latency without changing limits.
+        const [hits, , used] = await redis(cfg, [
+          ['INCR', ip], ['EXPIRE', ip, '90000'],
+          ['INCR', sessionKey], ['EXPIRE', sessionKey, String(SESSION_SECONDS + 3600)],
+        ]);
         if (hits > cap) {
           await redis(cfg, [['DECR', ip]]).catch(() => {});
           ip = null;
           return send(res, 429, { error: 'rate' });
         }
-        const sessionKey = 'cowcos:agent:session:' + session.id;
-        const [used] = await redis(cfg, [['INCR', sessionKey], ['EXPIRE', sessionKey, String(SESSION_SECONDS + 3600)]]);
         if (used > LIMIT) {
           await redis(cfg, [['DECR', sessionKey], ['DECR', ip]]).catch(() => {});
           ip = null;
