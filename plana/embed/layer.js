@@ -113,7 +113,8 @@ function start() {
     // Clove is a full-screen view: stop page-layout observers while it is open.
     const watchWorld = !userHidden && !inChat();
     if (watchWorld && !worldOn) { world.start(); worldOn = true; }
-    else if (!watchWorld && worldOn) { world.stop(); worldOn = false; }\n    const want = !userHidden && !autoHidden && !inChat();
+    else if (!watchWorld && worldOn) { world.stop(); worldOn = false; }
+    const want = !userHidden && !autoHidden && !inChat();
     if (want && !stage.visible) {
       if (els.layer.showPopover && !els.layer.matches(':popover-open')) { try { els.layer.showPopover(); } catch (_) { /* already open */ } }
       stage.resize(); director.dirty = true; director.pending = null; director.attendUntil = -1;   // nothing half-done from before she was hidden
