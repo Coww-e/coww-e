@@ -302,7 +302,7 @@
    const card=pending.querySelector('.ja-card');
    card.replaceChildren();
    const who=document.createElement('span');who.className='ja-who';who.textContent='Clove';card.append(who);
-   String(reply).split(/\\n{2,}/).forEach(part=>{if(part.trim())card.append(agentMessageParagraph(part.trim()))});
+   String(reply).split(/\n{2,}/).forEach(part=>{if(part.trim())card.append(agentMessageParagraph(part.trim()))});
    pending.classList.remove('is-pending');
    agentChat.scrollTop=agentChat.scrollHeight;
   };
@@ -318,7 +318,7 @@
    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',finalReply='';
    const consume=block=>{
     let event='message',data='';
-    for(const line of block.split(/\\r?\\n/)){
+    for(const line of block.split(/\r?\n/)){
      if(line.startsWith('event:'))event=line.slice(6).trim();
      else if(line.startsWith('data:'))data+=line.slice(5).trim();
     }
@@ -331,7 +331,7 @@
    while(true){
     const part=await reader.read();if(part.done)break;
     buffer+=decoder.decode(part.value,{stream:true});
-    const blocks=buffer.split(/\\r?\\n\\r?\\n/);buffer=blocks.pop()||'';
+    const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||'';
     for(const block of blocks)consume(block);
    }
    buffer+=decoder.decode();
