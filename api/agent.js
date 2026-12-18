@@ -12,7 +12,7 @@ const IP_DAILY_MAX = 50;
 const MAX_MESSAGE = 2000;
 const MAX_BODY = 14000;
 const KEEP_HISTORY = 8;
-const MAX_HISTORY_CHARS = 6000;
+const MAX_HISTORY_CHARS = 500;
 const SESSION_SECONDS = 12 * 60 * 60;
 const AI_TIMEOUT_MS = 25000;
 const requestTimeout = () => Math.min(30000, Math.max(1000, Number(env('AGENT_AI_TIMEOUT_MS')) || AI_TIMEOUT_MS));
