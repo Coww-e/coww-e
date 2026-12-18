@@ -132,6 +132,23 @@ test('answers CowOne support contact locally without model tokens', async () => 
   assert.equal(calls.length, 0);
 });
 
+test('does not let incidental feature words hijack unrelated questions', async () => {
+  const calls = setup();
+  const result = await call({ message: 'Thanks for explaining how my music feed works; can you help me find a track?' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.source, 'model');
+  assert.equal(calls.length, 1);
+});
+
+test('uses a local feature answer only for a direct feature question', async () => {
+  const calls = setup();
+  const result = await call({ message: 'What is the feed?' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.source, 'local');
+  assert.match(result.json.reply, /published entries/i);
+  assert.equal(calls.length, 0);
+});
+
 test('uses the local brain when the OpenRouter key is absent', async () => {
   const calls = setup();
   delete process.env.OPENROUTER_API_KEY;
