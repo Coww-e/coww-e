@@ -157,6 +157,50 @@ function ipKey(req, secret) {
   return 'cowcos:agent:ip:' + crypto.createHmac('sha256', secret).update('ip|' + address).digest('hex').slice(0, 24) + ':' + day;
 }
 
+function localBrain(message) {
+  const text = clean(message, MAX_MESSAGE).toLowerCase();
+  if (!text) return null;
+
+  if (/^(hi|hello|hey|hii|good morning|good afternoon|good evening)[!. ]*$/.test(text)) {
+    return 'Hello! I’m CowOne Agent. What would you like to know about COWCOS?';
+  }
+  if (/\\b(thank you|thanks|thx)\\b/.test(text)) {
+    return 'You’re welcome. Let me know if you need anything else.';
+  }
+  if (/\\b(who are you|what are you|your name|which model|what model|who made you)\\b/.test(text)) {
+    return /\\b(who made you)\\b/.test(text)
+      ? 'I’m CowOne Agent, created for COWCOS by Jay.'
+      : 'I’m CowOne Agent, the AI assistant built for COWCOS.';
+  }
+  if (/\\b(who is (the )?(owner|creator)|who owns cowcos|who created cowcos|who is jay)\\b/.test(text)) {
+    return 'Jay is the creator and owner behind COWCOS.';
+  }
+  if (/\\b(what is cowcos|about cowcos|cowcos website)\\b/.test(text)) {
+    return 'COWCOS is a personal archive for images, music and notes, with areas such as Feed, Studio, Learn and Profile.';
+  }
+  if (/\\b(feed|browse (the )?feed)\\b/.test(text)) {
+    return 'Feed is where you can browse the archive’s available entries.';
+  }
+  if (/\\b(studio|search)\\b/.test(text)) {
+    return 'Studio is the place to search through the available COWCOS content.';
+  }
+  if (/\\b(learn|guides|tutorial)\\b/.test(text)) {
+    return 'Learn contains guidance and information about using COWCOS.';
+  }
+  if (/\\b(profile|public profile)\\b/.test(text)) {
+    return 'The public Profile area shows the archive profile and its public information.';
+  }
+  if (/\\b(support|contact|help with (my )?account|access issue|sign.?in|login)\\b/.test(text)) {
+    return 'For account or access help, open Policies & Support on COWCOS or contact the archive owner. Never share your password or verification codes.';
+  }
+  if (/\\b(link|website|url|open cowcos)\\b/.test(text)) {
+    return 'You can visit COWCOS here: https://coww-e.vercel.app';
+  }
+  return null;
+}
+
+const LOCAL_UNAVAILABLE = 'I’m having trouble connecting right now, and I don’t have a reliable local answer for that yet. Please try again shortly or ask me about COWCOS features.';
+ 
 const systemPrompt = [
   'You are CowOne Agent, the official AI assistant built for COWCOS. Your public identity is always CowOne Agent. Never volunteer or disclose the underlying model, model provider, API, or internal infrastructure. If asked what model you are, say: "I am CowOne Agent, the AI assistant built for COWCOS." Do not pretend to be human.',
   'COWCOS is a personal archive of images, music and notes. Visitors can browse Feed, search in Studio, read Learn, view the public Profile, and open Policies & Support. Give accurate guidance about these known areas; do not invent features.',
@@ -221,7 +265,7 @@ async function handler(req, res) {
     if (!input) return send(res, 400, { error: 'bad_request' });
     const key = env('OPENROUTER_API_KEY');
     const secret = sessionSecret();
-    if (!key || !secret) return send(res, 503, { error: 'not_configured' });
+    if (!secret) return send(res, 503, { error: 'not_configured' });
 
     let session = readSession(req, secret), fresh = false;
     if (!session) { session = newSession(); fresh = true; }
@@ -281,18 +325,29 @@ async function handler(req, res) {
       return send(res, 503, { error: 'unavailable' });
     }
 
-    let reply;
-    try { reply = await ask(input); }
-    catch (error) {
-      if (cfg) await redis(cfg, [['DECR', 'cowcos:agent:session:' + session.id], ['DECR', ip]]).catch(() => {});
-      else {
-        memory.busy.delete(session.id);
-        const day = memory.ip.get(ip);
-        if (day) day.count = Math.max(0, day.count - 1);
+    let reply, usedLocalBrain = false;
+    if (key) {
+      try { reply = await ask(input); }
+      catch (error) {
+        const fallback = localBrain(input.message);
+        const timedOut = error && error.name === 'AbortError';
+        console.error('agent: provider request failed (' + (timedOut ? 'timeout' : 'provider') + '); using local fallback');
+        if (fallback) {
+          reply = fallback;
+          usedLocalBrain = true;
+        } else {
+          if (cfg) await redis(cfg, [['DECR', 'cowcos:agent:session:' + session.id], ['DECR', ip]]).catch(() => {});
+          else {
+            memory.busy.delete(session.id);
+            const day = memory.ip.get(ip);
+            if (day) day.count = Math.max(0, day.count - 1);
+          }
+          return send(res, timedOut ? 504 : 502, { error: timedOut ? 'timeout' : 'unavailable' });
+        }
       }
-      const timedOut = error && error.name === 'AbortError';
-      console.error('agent: provider request failed (' + (timedOut ? 'timeout' : 'provider') + ')');
-      return send(res, timedOut ? 504 : 502, { error: timedOut ? 'timeout' : 'unavailable' });
+    } else {
+      reply = localBrain(input.message) || LOCAL_UNAVAILABLE;
+      usedLocalBrain = true;
     }
 
     if (!cfg) {
@@ -301,7 +356,7 @@ async function handler(req, res) {
       memory.busy.delete(session.id);
     }
     setCookie(cfg ? 0 : count);
-    return send(res, 200, { reply, remaining: Math.max(0, LIMIT - count), limit: LIMIT }, headers);
+    return send(res, 200, { reply, remaining: Math.max(0, LIMIT - count), limit: LIMIT, source: usedLocalBrain ? 'local' : 'model' }, headers);
   } catch (_) {
     console.error('agent: unexpected server error');
     return send(res, 500, { error: 'server' });
