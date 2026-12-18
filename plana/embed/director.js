@@ -35,7 +35,7 @@ export class Director {
     if (!this.snap || this.dirty) { this.snap = this.world.snapshot(this.stage.footprint, this.stage.bounds()); this.dirty = false; }
     return this.snap;
   }
-  rest(seconds) { this.state = 'rest'; this.wait = seconds; this.seat = null; }
+  rest(seconds) { this.state = 'rest'; this.wait = seconds; this.seat = null; if (this.music && this.music.playing) this.musicDue = this.time + 0.15; }
   // The seat she rode on is gone (the card went away) or about to leave the screen (the page scrolled it out of view): she gets up by herself, and when it is the screen that left her, she runs back into view.
   lost(why) {
     this.dirty = true; this.seat = null; this.pending = null;
@@ -71,7 +71,7 @@ export class Director {
       if ((this.stuck += dt) > 1.2) { this.stuck = 0; st.stopWalk(); this.seat = null; this.pending = null; this.rest(1.5); return; }
     } else this.stuck = 0;
     if (this.engaged && (this.state === 'rest' || this.state === 'perched')) return;     // no wandering off, no standing up, while the visitor has her menu or chat open
-    if (this.musicDue >= 0 && this.time >= this.musicDue) { this.musicDue = -1; this.musicStep(); }
+    if (this.musicDue >= 0 && this.time >= this.musicDue) { this.musicDue = -1; const started = this.musicStep(); if (!started && this.music && this.music.playing && !['held', 'perched', 'rest'].includes(this.state)) this.musicDue = this.time + 0.6; }
     switch (this.state) {
       case 'rest':
         if ((this.wait -= dt) <= 0) this.decide();
@@ -144,7 +144,7 @@ export class Director {
   }
   sit() {
     const l = this.seat, st = this.stage;
-    const r = l && l.el.isConnected ? l.el.getBoundingClientRect() : null;
+    const r = l && l.el && l.el.isConnected ? l.el.getBoundingClientRect() : null;
     const t = l && l.track ? l.track() : null;                                                       // (the album sleeve inside the music popup: its own place counts)
     if (!r || r.height < 1 || Math.abs(r.top - l.top) > 8 || Math.abs(r.left - l.left) > 8 || (t && Math.abs(t.y - l.sy) > 8)) { this.dirty = true; this.rest(rnd(1, 2)); return; }   // it moved while she walked over
     this.state = 'perched'; this.stay = rnd(10, 22); this.lastPerch = this.time; this.last = { pose: l.pose, el: l.el };
