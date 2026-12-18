@@ -2,7 +2,7 @@ name: Cowcos quality checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/clove-response-speed-reliability]
   pull_request:
     branches: [main]
 
