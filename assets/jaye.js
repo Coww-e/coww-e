@@ -172,6 +172,7 @@
   });
   const top=[...stack].reverse().find(name=>name in pages);
   if(top!=='agent')resetAgent();else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
+  document.documentElement.classList.toggle('jv-agent',top==='agent');
   if(top==='agent')fitAgent();
   if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
@@ -258,8 +259,17 @@
  const agentSync=()=>{agentInput.style.height='auto';agentInput.style.height=!agent.hidden&&agentInput.value?Math.min(agentInput.scrollHeight,120)+'px':'';agentSend.disabled=agentBusy||!agentInput.value.trim()};
  const agentMessage=(role,value,state)=>{
   const item=document.createElement('div');item.className='ja-msg '+(role==='user'?'is-user':'is-agent')+(state?' is-'+state:'');
-  if(role!=='user'&&!state){const orb=document.createElement('span');orb.className='ja-orb ja-orb-xs';orb.setAttribute('aria-hidden','true');orb.innerHTML=SPARK;item.append(orb)}
-  const body=document.createElement('p');body.textContent=value;item.append(body);agentChat.append(item);agentChat.scrollTop=agentChat.scrollHeight;return item;
+  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
+  if(role==='user')item.append(make('p','',value));
+  else if(state==='error'){const card=make('div','ja-card');card.insertAdjacentHTML('afterbegin',icon('<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16.300v.2"/>'));card.append(make('p','',value));item.append(card)}
+  else{
+   const orb=make('span','ja-orb ja-orb-xs');orb.setAttribute('aria-hidden','true');orb.innerHTML=SPARK;
+   const card=make('div','ja-card');
+   if(state==='pending'){const line=make('p','ja-thinking','Thinking');line.insertAdjacentHTML('beforeend','<span class="ja-dots" aria-hidden="true"><i></i><i></i><i></i></span>');card.append(line)}
+   else{card.append(make('span','ja-who','AI Agent'));String(value).split(/\n{2,}/).forEach(part=>{if(part.trim())card.append(make('p','',part.trim()))})}
+   item.append(orb,card);
+  }
+  agentChat.append(item);agentChat.scrollTop=agentChat.scrollHeight;return item;
  };
  function resetAgent(){
   if(agentRequest)agentRequest.abort();
@@ -268,7 +278,7 @@
  async function sendAgentMessage(value){
   const question=String(value||'').trim();if(!question||agentBusy)return;
   agentBusy=true;agentWelcome.hidden=true;agentMessage('user',question);agentInput.value='';agentSync();
-  const pending=agentMessage('agent','Connecting to Agent…','pending'),request=agentRequest=new AbortController();
+  const pending=agentMessage('agent','','pending'),request=agentRequest=new AbortController();
   const history=agentHistory.slice(-8);
   try{
    const response=await fetch('/api/agent',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,history}),signal:request.signal});
