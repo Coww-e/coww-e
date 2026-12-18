@@ -227,6 +227,7 @@ async function ask(input, clientSignal, onToken) {
     { role: 'user', content: input.message },
   ];
   let firstTokenAt = 0;
+  let emitted = false;
   let providerStatus = 0;
   let usage = null;
   try {
@@ -279,6 +280,7 @@ async function ask(input, clientSignal, onToken) {
             if (typeof piece === 'string' && piece) {
               if (!firstTokenAt) firstTokenAt = Date.now();
               visible += piece;
+              emitted = true;
               onToken(piece);
             }
             if (chunk && chunk.usage) usage = chunk.usage;
@@ -291,7 +293,7 @@ async function ask(input, clientSignal, onToken) {
             try {
               const chunk = JSON.parse(raw), choice = chunk.choices && chunk.choices[0];
               const piece = choice && choice.delta && choice.delta.content;
-              if (typeof piece === 'string' && piece) { if (!firstTokenAt) firstTokenAt = Date.now(); visible += piece; onToken(piece); }
+              if (typeof piece === 'string' && piece) { if (!firstTokenAt) firstTokenAt = Date.now(); visible += piece; emitted = true; onToken(piece); }
               if (chunk.usage) usage = chunk.usage;
             } catch (_) {}
           }
@@ -314,7 +316,7 @@ async function ask(input, clientSignal, onToken) {
       } catch (error) {
         if (clientSignal && clientSignal.aborted) throw error;
         if (controller.signal.aborted || error.name === 'AbortError') throw error;
-        if (attempt === 0 && !error.status) {
+        if (attempt === 0 && !error.status && !emitted) {
           await new Promise(resolve => setTimeout(resolve, 250));
           continue;
         }
