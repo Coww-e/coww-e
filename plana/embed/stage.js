@@ -115,6 +115,9 @@ export class Stage {
       this.pr = pr;
       this.renderer.setPixelRatio(this.pr);
       this.renderer.setSize(w, h, false);
+    }
+    // Geometry is scale-dependent even when rounded canvas dimensions are unchanged.
+    if (!this.footprint || oldS !== this.s) {
       this.footprint = { w: Math.round(0.46 * this.s), h: Math.round(this.H * this.s * 0.97) };
       this.boxes.clear();
     }
