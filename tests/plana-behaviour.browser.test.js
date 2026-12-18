@@ -315,6 +315,21 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
   await ctx.close();
 });
 
+test('the Agent chat has no Plana: she and her button are gone while it is open, and both are back when it closes', { skip, timeout: 120000 }, async () => {
+  const { ctx, page } = await open({ vp: PHONE });
+  await ready(page);
+  const state = () => page.evaluate(() => ({ shown: window.planaLayer.stage.visible, button: getComputedStyle(document.getElementById('planaToggle')).display !== 'none' }));
+  assert.deepStrictEqual(await state(), { shown: true, button: true });
+  await page.click('#menuBtn'); await page.waitForSelector('#jayeMenu [data-go="agent"]', { state: 'visible' });
+  await page.click('#jayeMenu [data-go="agent"]');
+  await until(page, () => !window.planaLayer.stage.visible, null, 15000);
+  assert.deepStrictEqual(await state(), { shown: false, button: false }, 'neither she nor her button is on the chat');
+  await page.click('#jayeAgent [data-close]');
+  await until(page, () => window.planaLayer.stage.visible, null, 20000);
+  assert.deepStrictEqual(await state(), { shown: true, button: true }, 'both return when the chat is closed');
+  await ctx.close();
+});
+
 /* ---------- music ---------- */
 test('while a track plays she sits on its card, follows a track change, and gets up some time after a pause; she never touches the player', { skip, timeout: 240000 }, async () => {
   const { ctx, page } = await open({ vp: DESKTOP });
