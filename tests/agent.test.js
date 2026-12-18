@@ -1,15 +1,15 @@
-// Agent API tests. The provider is mocked; no NVIDIA request or real API key is used.
+// Agent API tests. The provider is mocked; no OpenRouter request or real API key is used.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const handler = require('../api/agent.js');
 
 const originalFetch = global.fetch;
-const ENV = ['NVIDIA_API_KEY', 'AGENT_SESSION_SECRET', 'AGENT_AI_TIMEOUT_MS', 'AGENT_IP_DAILY_MAX',
+const ENV = ['OPENROUTER_API_KEY', 'AGENT_SESSION_SECRET', 'AGENT_AI_TIMEOUT_MS', 'AGENT_IP_DAILY_MAX',
   'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN'];
 
 function setup() {
   for (const key of ENV) delete process.env[key];
-  process.env.NVIDIA_API_KEY = 'fake-nvidia-key-never-real';
+  process.env.OPENROUTER_API_KEY = 'fake-openrouter-key-never-real';
   process.env.AGENT_SESSION_SECRET = 'fake-session-secret';
   const calls = [];
   global.fetch = async (url, options) => {
@@ -63,15 +63,16 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.equal(result.status, 200);
   assert.equal(result.json.reply, 'Welcome to COWCOS. I can help explain the site.');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, 'https://integrate.api.nvidia.com/v1/chat/completions');
-  assert.equal(calls[0].options.headers.authorization, 'Bearer fake-nvidia-key-never-real');
-  assert.equal(calls[0].body.model, 'nvidia/nemotron-3-ultra-550b-a55b');
+  assert.equal(calls[0].url, 'https://openrouter.ai/api/v1/chat/completions');
+  assert.equal(calls[0].options.headers.authorization, 'Bearer fake-openrouter-key-never-real');
+  assert.equal(calls[0].body.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
   assert.equal(calls[0].body.stream, false);
-  assert.equal(calls[0].body.chat_template_kwargs.enable_thinking, false);
+  assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
+  assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'COWCOS Agent');
   assert.equal(result.headers['cache-control'], 'no-store');
   assert.match(result.headers['set-cookie'], /HttpOnly/);
   assert.match(result.headers['set-cookie'], /SameSite=Strict/);
-  assert.ok(!JSON.stringify(result).includes('fake-nvidia-key-never-real'));
+  assert.ok(!JSON.stringify(result).includes('fake-openrouter-key-never-real'));
 });
 
 test('passes only a bounded user/assistant history and ignores client system messages', async () => {
@@ -90,7 +91,7 @@ test('passes only a bounded user/assistant history and ignores client system mes
   assert.equal(calls[0].body.messages[3].content, 'And what about Studio?');
 });
 
-test('rejects cross-origin requests before contacting NVIDIA', async () => {
+test('rejects cross-origin requests before contacting OpenRouter', async () => {
   const calls = setup();
   const result = await call({ message: 'hello' }, { origin: 'https://example.invalid' });
   assert.equal(result.status, 403);
@@ -106,9 +107,9 @@ test('validates message length, content type and method', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('returns a safe configuration error when the NVIDIA key is absent', async () => {
+test('returns a safe configuration error when the OpenRouter key is absent', async () => {
   setup();
-  delete process.env.NVIDIA_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   const result = await call({ message: 'hello' });
   assert.equal(result.status, 503);
   assert.deepEqual(result.json, { error: 'not_configured' });
