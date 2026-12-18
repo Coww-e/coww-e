@@ -206,8 +206,8 @@ const systemPrompt = [
 
 function outputBudget(message) {
   const text = String(message || '').toLowerCase();
-  if (message.length < 90 && !/\\b(explain|compare|difference|why|how|steps|detail|analy[sz]e|write|draft|plan)\\b/.test(text)) return 80;
-  if (message.length > 500 || /\\b(in detail|step by step|comprehensive|deep dive|long explanation)\\b/.test(text)) return 220;
+  if (message.length < 90 && !/\b(explain|compare|difference|why|how|steps|detail|analy[sz]e|write|draft|plan)\b/.test(text)) return 80;
+  if (message.length > 500 || /\b(in detail|step by step|comprehensive|deep dive|long explanation)\b/.test(text)) return 220;
   return 140;
 }
 
@@ -266,7 +266,7 @@ async function ask(input, clientSignal, onToken) {
           const part = await reader.read();
           if (part.done) break;
           buffer += decoder.decode(part.value, { stream: true });
-          const lines = buffer.split(/\\r?\\n/);
+          const lines = buffer.split(/\r?\n/);
           buffer = lines.pop() || '';
           for (const line of lines) {
             if (!line.startsWith('data:')) continue;
@@ -341,7 +341,7 @@ function beginStream(res, headers = {}) {
 }
 function streamEvent(res, event, data) {
   if (res.destroyed || res.writableEnded) return false;
-  res.write('event: ' + event + '\\ndata: ' + JSON.stringify(data) + '\\n\\n');
+  res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n');
   return true;
 }
 
