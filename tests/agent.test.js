@@ -70,9 +70,9 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.match(system, /You are Clove/);
   assert.match(system, /Jay created COWCOS/);
   assert.match(system, /1–3 short sentences/);
-  assert.match(system, /Never volunteer or disclose the underlying model/);
+  assert.match(system, /Never identify yourself as CowOne Agent or reveal model\/provider details/);
   assert.doesNotMatch(system, /Nemotron|OpenRouter|CowOne Agent/i);
-  assert.match(system, /Never invent URLs, email addresses, phone numbers/);
+  assert.match(system, /Never claim an action or search happened unless it did/);
   assert.equal(calls[0].body.stream, false);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'COWCOS Agent');
@@ -114,22 +114,21 @@ test('validates message length, content type and method', async () => {
   assert.equal(calls.length, 0);
 });
 
+test('answers Clove identity locally without using model tokens', async () => {
+  const calls = setup();
+  const result = await call({ message: 'What’s your name?' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.reply, 'My name is Clove.');
+  assert.equal(result.json.source, 'local');
+  assert.equal(calls.length, 0);
+});
+
 test('uses the local brain when the OpenRouter key is absent', async () => {
   const calls = setup();
   delete process.env.OPENROUTER_API_KEY;
   const result = await call({ message: 'What is COWCOS?' });
   assert.equal(result.status, 200);
   assert.match(result.json.reply, /personal archive/i);
-  assert.equal(result.json.source, 'local');
-  assert.equal(calls.length, 0);
-});
-
-test('answers identity questions locally without spending model tokens', async () => {
-  const calls = setup();
-  global.fetch = async () => new Response('provider unavailable', { status: 503 });
-  const result = await call({ message: 'What is your name?' });
-  assert.equal(result.status, 200);
-  assert.equal(result.json.reply, 'My name is Clove.');
   assert.equal(result.json.source, 'local');
   assert.equal(calls.length, 0);
 });
