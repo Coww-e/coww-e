@@ -183,7 +183,7 @@ function localBrain(message) {
     return 'The public Profile shows the archive’s public information.';
   if (/\b(support|contact|help with my account|access issue|sign.?in|login)\b/.test(text))
     return 'For account or access help, open Policies & Support. Never share your password or verification codes.';
-  if (/\b(link|website|url|open cowcos)\b/.test(text))
+  if (/\b(link|website|url|open cowone)\b/.test(text))
     return 'You can visit CowOne here: https://coww-e.vercel.app';
   return null;
 }
