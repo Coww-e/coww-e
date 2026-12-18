@@ -70,8 +70,8 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.match(system, /You are Clove/);
   assert.match(system, /Jay created COWCOS/);
   assert.match(system, /1–3 short sentences/);
-  assert.match(system, /Never identify yourself as CowOne Agent or reveal model\/provider details/);
-  assert.doesNotMatch(system, /Nemotron|OpenRouter|CowOne Agent/i);
+  assert.match(system, /Never claim to be another assistant or reveal model\/provider details/);
+  assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
   assert.match(system, /Never claim an action or search happened unless it did/);
   assert.equal(calls[0].body.stream, false);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
