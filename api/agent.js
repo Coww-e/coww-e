@@ -168,7 +168,7 @@ const systemPrompt = [
 ].join('\n');
 
 async function ask(input) {
-  const key = env('NVIDIA_API_KEY');
+  const key = env('OPENROUTER_API_KEY');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), requestTimeout());
   const messages = [
@@ -215,7 +215,7 @@ async function handler(req, res) {
     if (body === 'too_big') return send(res, 413, { error: 'too_big' });
     const input = payload(body);
     if (!input) return send(res, 400, { error: 'bad_request' });
-    const key = env('NVIDIA_API_KEY');
+    const key = env('OPENROUTER_API_KEY');
     const secret = sessionSecret();
     if (!key || !secret) return send(res, 503, { error: 'not_configured' });
 
