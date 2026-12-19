@@ -2,8 +2,11 @@
   const button = document.getElementById('heroFeature');
   if (!button) return;
 
+  // The feature's appearance is self-contained; the existing entry-opening action stays unchanged.
+  button.innerHTML = '<span class="hm-feature-icon" aria-hidden="true"></span><span class="hm-feature-copy"><span class="hm-feature-title"></span><span class="hm-feature-kind"></span></span>';
   const kindNode = button.querySelector('.hm-feature-kind');
   const titleNode = button.querySelector('.hm-feature-title');
+  const iconNode = button.querySelector('.hm-feature-icon');
   const stage = document.querySelector('.archive-stage-space');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const STORAGE_KEY = 'cowcos:hero-feature:v1';
@@ -114,8 +117,11 @@
     currentId = item.id;
     button.dataset.entryId = item.id;
     button.setAttribute('aria-label', (item.kind === 'music' ? 'Open song: ' : 'Read note: ') + item.title);
-    kindNode.textContent = '';
-    titleNode.textContent = item.subtitle ? item.title + ' — ' + item.subtitle : item.title;
+    titleNode.textContent = item.title;
+    kindNode.textContent = item.kind === 'music' ? (item.subtitle || 'MUSIC') : 'NOTES';
+    iconNode.innerHTML = item.kind === 'music'
+      ? '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M6 3.5h8l5 5V21H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.5V9h5M9 13h7M9 16.5h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
     if (animate && !reducedMotion.matches && button.animate && !animating) {
       animating = true;
       button.animate([
