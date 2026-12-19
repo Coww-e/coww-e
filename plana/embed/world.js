@@ -97,6 +97,11 @@ export class World {
     const modal = nav.menu || nav.profile || nav.about || !!nav.viewer;   // dialogs sit in the top layer: the page behind them is dimmed and out of reach, so only the dialog counts
     if (nav.page) {                                           // a full-screen page: its bar and its reading column
       add(panelEl.querySelector('.jv-bar'), 'ui', 3); add(panelEl.querySelector('.jv-body, .jv-main, main') || panelEl.firstElementChild, 'content', 2.5);
+    } else if (nav.profile && panel) {
+      // Profile fills the viewport, but its actual reading surface is the centred .jp-card (max 520px).
+      // Keep that whole column protected; the genuinely empty desktop gutters remain available.
+      add(panelEl.querySelector('.jv-bar'), 'ui', 3);
+      add(panelEl.querySelector('.jp-card'), 'content', 2.5);
     } else if (modal && panel) {
       if (nav.viewer === 'music' && this.musicParts(panelEl, addBox, surface)) { /* the parts of the music popup are the blockers */ }
       else { blockers.push({ ...panel, kind: 'panel', weight: 3, el: panelEl }); if (!nav.menu) surface(panelEl, 'popup', 1.5, panel); }
