@@ -454,17 +454,18 @@ test('her size stays the same while the browser bars slide in and out as the pag
 
 test('while she loads the page keeps answering (no long freeze, even on a slow processor), and drawing her piece by piece leaves nothing hidden or changed', { skip, timeout: 150000 }, async () => {
   const ctx = await newContext({ vp: PHONE }), page = await ctx.newPage();
-  await ctx.addInitScript(() => { window.__long = []; try { new PerformanceObserver(list => { for (const e of list.getEntries()) window.__long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* no long-task support */ } });
+  await ctx.addInitScript(() => { window.__long = []; try { new PerformanceObserver(list => { for (const e of list.getEntries()) window.__long.push({ start: Math.round(e.startTime), duration: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* no long-task support */ } });
   const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });   // four times slower than this computer: closer to a phone
   await page.goto('https://site.test/?planaDebug&planaDropMs=0');
   await page.waitForFunction(() => window.planaLayer && window.planaLayer.stage && window.planaLayer.stage.visible, null, { timeout: 120000 });
   const seen = await page.evaluate(() => {
     const meshes = []; window.planaLayer.stage.root.traverse(o => { if (o.isMesh) meshes.push({ name: o.name, visible: o.visible, boxKept: !!o.isSkinnedMesh && o.boundingBox !== null }); });
-    return { long: window.__long, meshes };
+    return { long: window.__long, marks: performance.getEntriesByType('mark').filter(e => e.name.startsWith('plana:')).map(e => ({ name: e.name, at: Math.round(e.startTime) })), meshes };
   });
   assert.ok(seen.meshes.length > 20, 'the model is there');
-  const worst = Math.max(0, ...seen.long);
-  assert.ok(worst < 1000, 'no single stretch of work longer than a second while she loads (the longest was ' + worst + ' ms; one piece used to take about 1800 ms at this speed)');
+  const worst = seen.long.reduce((a, b) => !a || b.duration > a.duration ? b : a, null);
+  const phase = worst ? seen.marks.filter(m => m.at <= worst.start).at(-1)?.name || 'before first phase mark' : 'none';
+  assert.ok(!worst || worst.duration < 1000, 'no single stretch of work longer than a second while she loads (the longest was ' + JSON.stringify(worst) + ' during ' + phase + '; marks: ' + JSON.stringify(seen.marks) + ')');
   assert.deepStrictEqual(seen.meshes.filter(m => !m.visible).map(m => m.name).filter(n => !/hair.*outline/i.test(n)), [], 'only the hair outlines (hidden on purpose) are off');
   assert.ok(seen.meshes.filter(m => /hair.*outline/i.test(m.name)).every(m => !m.visible), 'the hair outlines stay off');
   assert.strictEqual(seen.meshes.filter(m => m.boxKept).length, 0, 'her skinned meshes keep no fixed box (it is worked out from the bones when asked for)');
