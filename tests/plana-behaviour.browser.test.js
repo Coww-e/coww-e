@@ -325,6 +325,13 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
   await resetQuietWindow();
   await visit('profile');
   await page.waitForFunction(() => document.getElementById('jayeProfile').open);
+  await page.waitForFunction(() => window.planaLayer.stage.visible, null, { timeout: 15000 });
+  const profilePlacement = await page.evaluate(() => {
+    const hit = document.querySelector('.plana-hit').getBoundingClientRect();
+    const card = document.querySelector('.jp-card').getBoundingClientRect();
+    return { overlaps: hit.left < card.right && hit.right > card.left && hit.top < card.bottom && hit.bottom > card.top, visible: window.planaLayer.stage.visible, card: [card.left, card.right], hit: [hit.left, hit.right] };
+  });
+  assert.strictEqual(profilePlacement.overlaps, false, 'on desktop Plana uses the empty side gutter and never covers the Profile column: ' + JSON.stringify(profilePlacement));
   const profileLines = [
     'That is Cvechz, who keeps it all.',
     'A little about the person behind this place.',
@@ -340,6 +347,17 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
   );
   assert.strictEqual(profileTipCount, 1, 'the Profile remark is visible exactly once');
   assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('profile'); }), false, 'Profile is not repeated in the same session');
+  // A phone has no real side gutter: Plana must step away rather than overlap the full-width Profile column.
+  await page.setViewportSize(PHONE);
+  await until(page, () => !window.planaLayer.stage.visible, null, 15000);
+  await page.setViewportSize(DESKTOP);
+  await until(page, () => window.planaLayer.stage.visible, null, 15000);
+  const restored = await page.evaluate(() => {
+    const hit = document.querySelector('.plana-hit').getBoundingClientRect();
+    const card = document.querySelector('.jp-card').getBoundingClientRect();
+    return hit.left < card.right && hit.right > card.left && hit.top < card.bottom && hit.bottom > card.top;
+  });
+  assert.strictEqual(restored, false, 'when desktop space returns Plana returns to a clear gutter, not over the Profile');
   await ctx.close();
 });
 test('the Agent chat has no Plana: she and her button are gone while it is open, and both are back when it closes', { skip, timeout: 120000 }, async () => {
