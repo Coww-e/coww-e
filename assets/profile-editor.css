@@ -377,16 +377,12 @@ dialog.jn-profile{
  animation:jv-in .44s cubic-bezier(.2,.85,.15,1);
 }
 dialog.jn-profile::backdrop{background:#f7f7f4;animation:none}
-.jn-profile .jp-card{box-sizing:border-box;width:100%;max-width:520px;min-height:100%;margin:0 auto;padding:30px 24px calc(40px + env(safe-area-inset-bottom,0px))}
-.jn-profile .jp-card{padding-top:56px}
-.jn-profile .jp-archive{margin-top:32px;padding-top:24px}
+.jn-profile .jp-card{box-sizing:border-box;display:flex;flex-direction:column;width:100%;max-width:520px;min-height:100%;margin:0 auto;padding:56px 24px calc(40px + env(safe-area-inset-bottom,0px))}
+.jn-profile .jp-archive{flex:1 0 auto;display:flex;flex-direction:column;margin-top:32px;padding-top:24px}
 .jn-profile .jp-archive-stats{margin-top:20px}
 .jn-profile .jp-fingerprint{margin-top:30px}
-.jn-profile .jp-latest{margin-top:28px;padding-top:22px}
+.jn-profile .jp-latest{margin:28px 0;padding-top:22px}
 .jn-profile .jp-latest-card{margin-top:16px}
 .jn-profile .jp-room-wrap{margin-top:22px}
-.jn-profile .jp-card{display:flex;flex-direction:column}
-.jn-profile .jp-archive{flex:1 0 auto;display:flex;flex-direction:column}
-.jn-profile .jp-latest{margin-bottom:28px}
 .jn-profile .jp-chronology{margin-top:auto;transform:none!important}
 @media(prefers-reduced-motion:reduce){dialog.jn-profile{animation:none}}

@@ -1045,6 +1045,7 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
   await page.waitForFunction(() => { const i = document.querySelector('#roomPage img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 });
   const sample = await room();
   assert.deepStrictEqual([sample.count, sample.title, sample.media], ['1/3', 'Welcome to the room', 1], 'the sample pages from assets/profile.js are in the room, picture loaded');
+  await page.waitForFunction(() => { const i = document.querySelector('#jayeRoom img.jr-sign'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 });
   const chrome = await page.evaluate(() => { const b = document.querySelector('#jayeRoom [data-close]'), i = b.querySelector('img.jr-sign'), n = document.getElementById('roomPrev').getBoundingClientRect(); return { signature: !!i && i.complete && i.naturalWidth > 0, arrow: b.querySelector('svg') !== null, label: b.getAttribute('aria-label'), height: i ? Math.round(i.getBoundingClientRect().height) : 0, slide: Math.round(n.width), lowGap: innerHeight - n.bottom <= 10 }; });
   assert.deepStrictEqual(chrome, { signature: true, arrow: false, label: 'Back', height: 30, slide: 38, lowGap: true }, 'the Back button is the signature, and the slide buttons are small and low');
   await page.click('#jayeRoom [data-close]');
