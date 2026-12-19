@@ -82,7 +82,7 @@ function start() {
         music = new Music(); director.music = music; music.onChange = () => director.onMusic();   // listens to the player; never controls it
         const dropMs = params.has('planaDebug') ? Number(params.get('planaDropMs')) : 0;          // a test knob (debug mode only): the pause between two dropped messages
         drops = new Drops({ talk, stage: s, world, director, music, reduced, interval: dropMs > 0 ? dropMs : undefined }); talk.drops = drops;
-        world.on((reason, nav) => { readInsets(); lift(); if (stage) { director.onWorld(reason, nav); talk.onWorld(reason, nav); hints.onWorld(reason, nav); drops.onWorld(reason, nav); } });
+        world.on((reason, nav) => { readInsets(); lift(); if (stage) { hints.onWorld(reason, nav); director.onWorld(reason, nav); talk.onWorld(reason, nav); drops.onWorld(reason, nav); } });
         addEventListener('scroll', () => { if (s.visible) s.scrolled(); }, { passive: true, capture: true });   // capture: a popup that scrolls inside itself carries her with it
         document.addEventListener('visibilitychange', () => { if (!document.hidden) s.wake(); });
         // she glances at where the visitor points or taps (never at the page content, only at the screen position)

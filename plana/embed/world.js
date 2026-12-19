@@ -12,7 +12,7 @@ const rect = (x, y, w, h) => ({ x, y, w, h, r: x + w, b: y + h });
 const lineBox = el => { const r = document.createRange(); r.selectNodeContents(el); const q = r.getBoundingClientRect(); return q.width > 1 ? rect(q.left, q.top, q.width, q.height) : box(el); };
 
 // the navigation panels the archive can show, by the names the site uses
-const PAGES = [['studio', 'jayeStudio'], ['learn', 'jayeLearn'], ['support', 'jayeSupport']];
+const PAGES = [['studio', 'jayeStudio'], ['learn', 'jayeLearn'], ['support', 'jayeSupport'], ['room', 'jayeRoom']];
 // the ways she can sit: [pose, yaw in degrees (+ faces right), corner]. Side on at a corner the legs hang outside the card; everywhere else the figure turns towards the visitor.
 const SEATING = [['perch', 0], ['perch', 30], ['perch', -30], ['perch', 62], ['perch', -62], ['perch', 75, true], ['perch', -75, true],
   ['cross', 0], ['cross', 24], ['cross', -24], ['stretch', 78], ['stretch', -78]];
@@ -97,6 +97,12 @@ export class World {
     const modal = nav.menu || nav.profile || nav.about || !!nav.viewer;   // dialogs sit in the top layer: the page behind them is dimmed and out of reach, so only the dialog counts
     if (nav.page) {                                           // a full-screen page: its bar and its reading column
       add(panelEl.querySelector('.jv-bar'), 'ui', 3); add(panelEl.querySelector('.jv-body, .jv-main, main') || panelEl.firstElementChild, 'content', 2.5);
+    } else if (nav.profile && panel) {
+      // Profile fills the viewport, but its actual reading surface is the centred .jp-card (max 520px).
+      // Keep that whole column protected; the genuinely empty desktop gutters remain available.
+      add(panelEl.querySelector('.jv-bar'), 'ui', 3);
+      const card = panelEl.querySelector('.jp-card');
+      if (card) { const r = box(card); addBox({ x: r.x - 16, y: r.y, w: r.w + 32, h: r.h, r: r.r + 16, b: r.b }, 'content', 2.5, card); }   // a little air beside the column, so her tap area does not touch it
     } else if (modal && panel) {
       if (nav.viewer === 'music' && this.musicParts(panelEl, addBox, surface)) { /* the parts of the music popup are the blockers */ }
       else { blockers.push({ ...panel, kind: 'panel', weight: 3, el: panelEl }); if (!nav.menu) surface(panelEl, 'popup', 1.5, panel); }

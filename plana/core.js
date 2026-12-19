@@ -52,6 +52,26 @@ export function loadModel(url, onProgress) {
   return new Promise((resolve, reject) => new GLTFLoader().load(url, resolve, onProgress, reject));
 }
 
+// Preserve every material slot on a mesh. GLTF geometry groups refer to material indices,
+// so replacing an array with only its first material silently drops the other surfaces.
+function applyToonMaterials(mesh, toonSwaps) {
+  const original = mesh.material;
+  const source = Array.isArray(original) ? original : [original];
+  let changed = false;
+  const converted = source.map(material => {
+    const data = material && material.userData && material.userData.plana;
+    if (!data || data.kind !== 'toon') return material;
+    changed = true;
+    return toonMaterial(material, data);
+  });
+  if (changed) {
+    const replacement = Array.isArray(original) ? converted : converted[0];
+    toonSwaps.push([mesh, original, replacement]);
+    mesh.material = replacement;
+  }
+  return source[0] || null;
+}
+
 // Turns the loaded GLB into what is drawn: toon materials, outline meshes, and a map of face shape name -> [[influences array, index], ...].
 export function prepareModel(gltf, scene) {
   const root = gltf.scene;
@@ -60,9 +80,7 @@ export function prepareModel(gltf, scene) {
   root.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
   for (const mesh of skinned) {
     mesh.frustumCulled = false;
-    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    const data = material.userData && material.userData.plana;
-    if (data && data.kind === 'toon') { const toon = toonMaterial(material, data); toonSwaps.push([mesh, material, toon]); mesh.material = toon; }
+    const material = applyToonMaterials(mesh, toonSwaps);
     let node = mesh, info = null;
     while (node && !info) { info = node.userData && node.userData.plana && node.userData.plana.outline; node = node.parent; }
     const colour = info && info.per_material && info.per_material[material.name] && info.per_material[material.name].color_srgb8;
@@ -83,6 +101,57 @@ export function prepareModel(gltf, scene) {
   if (cheap) for (const m of cheap) m.boundingBox = null;   // back to the usual: the box of a posed mesh is worked out from its bones when asked for
   const faceY = faceBox ? (faceBox.min.y + faceBox.max.y) / 2 : box.max.y - 0.2;
   const framing = { height: box.max.y - box.min.y, width: box.max.x - box.min.x, bottom: box.min.y, faceY };
+  return { root, skinned, outlines, toonSwaps, morphs, framing, textures: textureStats(gltf) };
+}
+
+
+// Embedded loading uses this incremental version so model preparation does not monopolise
+// the main thread on slower phones. The full-screen viewer keeps the synchronous API above.
+export async function prepareModelAsync(gltf, scene) {
+  const root = gltf.scene;
+  scene.add(root);
+  const outlines = [], toonSwaps = [], morphs = new Map(), skinned = [];
+  root.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
+  const yieldMain = () => new Promise(resolve => setTimeout(resolve, 0));
+  const pause = async i => { if ((i + 1) % 2 === 0) await yieldMain(); };
+  for (let i = 0; i < skinned.length; i++) {
+    const mesh = skinned[i];
+    mesh.frustumCulled = false;
+    const material = applyToonMaterials(mesh, toonSwaps);
+    let node = mesh, info = null;
+    while (node && !info) { info = node.userData && node.userData.plana && node.userData.plana.outline; node = node.parent; }
+    const colour = info && info.per_material && info.per_material[material.name] && info.per_material[material.name].color_srgb8;
+    if (info && colour) { const outline = outlineMesh(mesh, info, colour); mesh.parent.add(outline); outlines.push(outline); }
+    if (mesh.morphTargetDictionary) {
+      for (const [name, index] of Object.entries(mesh.morphTargetDictionary)) {
+        if (!morphs.has(name)) morphs.set(name, []);
+        morphs.get(name).push([mesh.morphTargetInfluences, index]);
+      }
+    }
+    await pause(i);
+  }
+  await yieldMain();
+  root.updateMatrixWorld(true);
+  const cheap = [];
+  const boxes = new Map();
+  const all = skinned.concat(outlines);
+  for (let i = 0; i < all.length; i++) {
+    const mesh = all[i], position = mesh.geometry && mesh.geometry.getAttribute('position');
+    if (position && atBindPose([mesh])) {
+      if (!boxes.has(mesh.geometry)) boxes.set(mesh.geometry, new THREE.Box3().setFromBufferAttribute(position));
+      mesh.boundingBox = boxes.get(mesh.geometry);
+      cheap.push(mesh);
+    }
+    await pause(i);
+  }
+  await yieldMain();
+  const box = new THREE.Box3().setFromObject(root);
+  const faceMesh = skinned.find(m => m.name.startsWith('Body_face'));
+  const faceBox = faceMesh ? new THREE.Box3().setFromObject(faceMesh) : null;
+  for (const mesh of cheap) mesh.boundingBox = null;
+  const faceY = faceBox ? (faceBox.min.y + faceBox.max.y) / 2 : box.max.y - 0.2;
+  const framing = { height: box.max.y - box.min.y, width: box.max.x - box.min.x, bottom: box.min.y, faceY };
+  await yieldMain();
   return { root, skinned, outlines, toonSwaps, morphs, framing, textures: textureStats(gltf) };
 }
 

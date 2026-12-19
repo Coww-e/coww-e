@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Sample picture: an arch of soft light">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c4d6"/><stop offset="1" stop-color="#ece9e2"/></linearGradient></defs>
+<rect width="800" height="1000" fill="#ece9e2"/>
+<path d="M170 860V420a230 230 0 0 1 460 0v440z" fill="url(#g)"/>
+<path d="M250 860V430a150 150 0 0 1 300 0v430z" fill="#1b1d1f" opacity=".86"/>
+<path d="M120 860h560" stroke="#1b1d1f" stroke-width="2"/>
+<circle cx="400" cy="300" r="26" fill="#ece9e2" opacity=".9"/>
+</svg>

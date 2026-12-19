@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Sample picture: a record on a pale ground">
+<rect width="800" height="1000" fill="#e8e6df"/>
+<circle cx="400" cy="470" r="300" fill="#1b1d1f"/>
+<g fill="none" stroke="#3a3d41" stroke-width="2">
+<circle cx="400" cy="470" r="268"/><circle cx="400" cy="470" r="236"/><circle cx="400" cy="470" r="204"/><circle cx="400" cy="470" r="172"/><circle cx="400" cy="470" r="140"/>
+</g>
+<circle cx="400" cy="470" r="86" fill="#8a6a55"/>
+<circle cx="400" cy="470" r="9" fill="#e8e6df"/>
+<path d="M130 860h540" stroke="#1b1d1f" stroke-width="2"/>
+<path d="M130 884h210" stroke="#8d9093" stroke-width="2"/>
+</svg>

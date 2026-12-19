@@ -136,8 +136,69 @@
   '<p class="jlegal-disclaimer">This page provides general information about using Cowcos and is not legal advice. It does not limit any right or remedy that applicable law does not permit to be excluded or restricted.</p>');
  const legalBody=legal.querySelector('.jv-body');legalBody.querySelector('.jv-title')?.remove();legalBody.querySelector('.jv-foot')?.remove();legalBody.querySelector('.jlegal-intro')?.remove();legalBody.querySelector('.jlegal-index')?.remove();const supportBody=support.querySelector('.jv-body');const quickHelp=supportBody.querySelector('.jq-faq');quickHelp?.remove();supportBody.insertAdjacentHTML('beforeend',legalBody.innerHTML);if(quickHelp)supportBody.append(quickHelp);support.querySelector('.jv-title')?.remove();support.querySelector('.jv-foot')?.remove();legal.remove();support.removeAttribute('aria-labelledby');support.setAttribute('aria-label','Policies & Support');
 
+ /* ---------- Room: the full-screen page behind "Visit in room" on the profile card ---------- */
+ const room=page('jayeRoom','Room','',
+  '<div class="jr"><article class="jr-page" id="roomPage" aria-live="polite"></article>'+
+  '<span class="jr-count" id="roomCount" aria-live="polite" hidden></span>'+
+  '<nav class="jr-nav" id="roomNav" aria-label="Room pages" hidden><button type="button" id="roomPrev" aria-label="Previous page">'+ICONS.back+'</button><button type="button" id="roomNext" aria-label="Next page">'+icon('<path d="M5 12h14M13 6l6 6-6 6"/>')+'</button></nav></div>');
+ // The Back button on the Room page is the owner's signature. It still goes back; if the picture is missing the arrow comes back.
+ // The picture (about 7 KB) is fetched once the page has settled, not during load, and no later than the first time the Room opens.
+ const loadSign=(()=>{
+  const back=room.querySelector('[data-close]'),sign=new Image();let started=false;
+  sign.className='jr-sign';sign.alt='';sign.decoding='async';
+  sign.addEventListener('error',()=>{back.classList.remove('has-sign');back.innerHTML=ICONS.back});
+  back.classList.add('has-sign');back.replaceChildren(sign);
+  return()=>{if(started)return;started=true;sign.src='/assets/room/signature.png'};
+ })();
+ if(document.readyState==='complete')setTimeout(loadSign,1500);else addEventListener('load',()=>setTimeout(loadSign,1500),{once:true});
+ const roomPage=byId('roomPage'),roomCount=byId('roomCount'),roomNav=byId('roomNav'),roomPrev=byId('roomPrev'),roomNext=byId('roomNext');
+ let roomItems=[],roomAt=0;
+ // Only https (or this site's own) addresses are used for media; anything else is dropped.
+ const roomUrl=value=>{try{const u=new URL(String(value||'').trim(),location.href);return u.protocol==='https:'||u.origin===location.origin?u.href:''}catch{return ''}};
+ const roomText=(value,max)=>String(value??'').replace(/\r\n?/g,'\n').trim().slice(0,max);
+ function roomPages(){
+  const source=window.JAYE_ROOM||me.room||{};
+  return (Array.isArray(source.pages)?source.pages:[]).slice(0,60).map(item=>item&&typeof item==='object'?{
+   title:roomText(item.title,120),caption:roomText(item.caption,240),text:roomText(item.text,4000),image:roomUrl(item.image),video:item.image?'':roomUrl(item.video)
+  }:null).filter(item=>item&&(item.title||item.caption||item.text||item.image||item.video));
+ }
+ function drawRoom(at){
+  roomPage.querySelectorAll('video').forEach(video=>{video.pause();video.removeAttribute('src');video.load()});
+  roomItems=roomPages();
+  roomAt=Math.max(0,Math.min(roomItems.length-1,at||0));
+  const item=roomItems[roomAt];
+  if(!item){
+   roomPage.innerHTML='<p class="jr-empty">Nothing is in the room yet.</p>';
+   roomCount.hidden=true;roomNav.hidden=true;return;
+  }
+  roomPage.innerHTML=
+   (item.title?'<h2 class="jr-title">'+safe(item.title)+'</h2>':'')+
+   (item.image?'<div class="jr-media"><img src="'+safe(item.image)+'" alt="'+safe(item.title)+'" decoding="async"></div>':item.video?'<div class="jr-media"><video src="'+safe(item.video)+'" controls playsinline preload="metadata"></video></div>':'')+
+   (item.caption?'<p class="jr-caption">'+safe(item.caption)+'</p>':'')+
+   (item.text?'<div class="jr-text">'+item.text.split(/\n{2,}/).map(part=>'<p>'+safe(part.trim())+'</p>').join('')+'</div>':'');
+  roomCount.textContent=(roomAt+1)+'/'+roomItems.length;
+  roomCount.hidden=roomItems.length<2;roomNav.hidden=roomItems.length<2;
+  roomPrev.disabled=roomAt===0;roomNext.disabled=roomAt===roomItems.length-1;
+  room.scrollTop=0;
+ }
+ const roomStep=by=>{const at=roomAt+by;if(!roomItems.length||at<0||at>=roomItems.length)return false;drawRoom(at);return true};
+ roomPrev.addEventListener('click',()=>roomStep(-1));
+ roomNext.addEventListener('click',()=>roomStep(1));
+ let roomFrom=null;
+ room.addEventListener('touchstart',ev=>{const t=ev.touches[0];roomFrom=ev.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+ room.addEventListener('touchend',ev=>{
+  if(!roomFrom)return;const t=ev.changedTouches[0],dx=t.clientX-roomFrom.x,dy=t.clientY-roomFrom.y;roomFrom=null;
+  if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.6)roomStep(dx<0?1:-1);
+ },{passive:true});
+ document.addEventListener('keydown',ev=>{
+  const target=ev.target;
+  if(room.hidden||ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey||target?.isContentEditable||target?.closest?.('video,input,textarea,select,button,a[href],[role="button"],[contenteditable="true"]'))return;
+  if(ev.key==='ArrowRight'&&roomStep(1))ev.preventDefault();
+  else if(ev.key==='ArrowLeft'&&roomStep(-1))ev.preventDefault();
+ });
+
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
- const dialogs={menu,profile},pages={studio,learn,support,agent};
+ const dialogs={menu,profile},pages={studio,learn,support,agent,room};
  const known=name=>name in dialogs||name in pages;
  // The wordmark is set in the 700 weight, which nothing on the page uses until the drawer opens. Fetch it shortly after load so the letters do not reflow on the first open.
  setTimeout(()=>{if(document.fonts&&document.fonts.load)document.fonts.load('700 38px "Jaye Sans"','Cowcos').catch(()=>{})},1000);
@@ -176,7 +237,7 @@
   if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
-   if(open&&el.hidden){el.hidden=false;el.scrollTop=0;if(name==='studio')drawStudio();if(name==='learn')fillDemo()}
+   if(open&&el.hidden){el.hidden=false;el.scrollTop=0;if(name==='studio')drawStudio();if(name==='learn')fillDemo();if(name==='room'){loadSign();drawRoom(0)}}
    else if(!open)el.hidden=true;
   });
   // Measure only after Agent is visible; viewport listeners exist only during its session.
@@ -247,10 +308,10 @@
   text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
   new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
  })();
- [menu,profile,studio,learn,support,agent].forEach(el=>el.addEventListener('click',ev=>{
+ [menu,profile,studio,learn,support,agent,room].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
-  else if(el!==menu){const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination);}
+  else if(el!==menu){const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination,el===profile);}
  }));
 
 // Agent conversation exists only in memory while this page is open.

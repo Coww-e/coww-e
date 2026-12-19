@@ -303,18 +303,64 @@ test('opening Music brings her remark and she shows where a song is started, wit
 /* ---------- sections ---------- */
 test('she remarks on Support and Profile once each, by where the visitor is, and not a second time', { skip, timeout: 120000 }, async () => {
   const { ctx, page } = await open({ vp: DESKTOP });
+  const resetQuietWindow = () => page.evaluate(() => {
+    const h = window.planaLayer.hints, t = window.planaLayer.talk;
+    h.last = -1e9; t.closedAt = -1e9;
+  });
   const visit = async key => {
-    await page.click('#menuBtn'); await page.waitForSelector('#jayeMenu [data-go="' + key + '"]', { state: 'visible' });
+    // Closing a page opened over the menu returns to the still-open menu.
+    // Only toggle the menu button when the menu is actually closed.
+    const menuOpen = await page.evaluate(() => document.getElementById('jayeMenu').open);
+    if (!menuOpen) await page.click('#menuBtn');
+    await page.waitForSelector('#jayeMenu [data-go="' + key + '"]', { state: 'visible' });
     await page.click('#jayeMenu [data-go="' + key + '"]');
   };
+  await resetQuietWindow();
   await visit('support');
   await until(page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), SUPPORT_LINES, 20000);
   assert.ok(await page.evaluate(() => window.planaLayer.hints.shown.has('support')));
-  // she has said it: asking again says nothing
   assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('support'); }), false, 'not twice in a session');
+  await page.click('#jayeSupport [data-close]');
+  await page.waitForFunction(() => document.getElementById('jayeSupport').hidden);
+  await resetQuietWindow();
+  await visit('profile');
+  await page.waitForFunction(() => document.getElementById('jayeProfile').open);
+  await page.waitForFunction(() => window.planaLayer.stage.visible, null, { timeout: 15000 });
+  const profilePlacement = await page.evaluate(() => {
+    const hit = document.querySelector('.plana-hit').getBoundingClientRect();
+    const card = document.querySelector('.jp-card').getBoundingClientRect();
+    return { overlaps: hit.left < card.right && hit.right > card.left && hit.top < card.bottom && hit.bottom > card.top, visible: window.planaLayer.stage.visible, card: [card.left, card.right], hit: [hit.left, hit.right] };
+  });
+  assert.strictEqual(profilePlacement.overlaps, false, 'on desktop Plana uses the empty side gutter and never covers the Profile column: ' + JSON.stringify(profilePlacement));
+  const profileLines = [
+    'That is Cvechz, who keeps it all.',
+    'A little about the person behind this place.',
+    'The curator of this little corner.'
+  ];
+  await page.waitForFunction(lines => {
+    const tips = [...document.querySelectorAll('.plana-tip')].map(e => e.textContent.trim());
+    return window.planaLayer.hints.shown.has('profile') && tips.some(t => lines.includes(t));
+  }, profileLines, { timeout: 20000 });
+  const profileTipCount = await page.evaluate(lines =>
+    [...document.querySelectorAll('.plana-tip')].filter(e => lines.includes(e.textContent.trim())).length,
+    profileLines
+  );
+  assert.strictEqual(profileTipCount, 1, 'the Profile remark is visible exactly once');
+  assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('profile'); }), false, 'Profile is not repeated in the same session');
+  // A phone has no real side gutter: Plana must step away rather than overlap the full-width Profile column.
+  await page.setViewportSize(PHONE);
+  await until(page, () => !window.planaLayer.stage.visible, null, 15000);
+  await page.setViewportSize(DESKTOP);
+  await until(page, () => window.planaLayer.stage.visible, null, 15000);
+  await until(page, () => !window.planaLayer.stage.goal, null, 20000);   // she may first appear where she stood and then walk out of the column
+  const restored = await page.evaluate(() => {
+    const hit = document.querySelector('.plana-hit').getBoundingClientRect();
+    const card = document.querySelector('.jp-card').getBoundingClientRect();
+    return hit.left < card.right && hit.right > card.left && hit.top < card.bottom && hit.bottom > card.top;
+  });
+  assert.strictEqual(restored, false, 'when desktop space returns Plana returns to a clear gutter, not over the Profile');
   await ctx.close();
 });
-
 test('the Agent chat has no Plana: she and her button are gone while it is open, and both are back when it closes', { skip, timeout: 120000 }, async () => {
   const { ctx, page } = await open({ vp: PHONE });
   await ready(page);
@@ -427,17 +473,18 @@ test('her size stays the same while the browser bars slide in and out as the pag
 
 test('while she loads the page keeps answering (no long freeze, even on a slow processor), and drawing her piece by piece leaves nothing hidden or changed', { skip, timeout: 150000 }, async () => {
   const ctx = await newContext({ vp: PHONE }), page = await ctx.newPage();
-  await ctx.addInitScript(() => { window.__long = []; try { new PerformanceObserver(list => { for (const e of list.getEntries()) window.__long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* no long-task support */ } });
+  await ctx.addInitScript(() => { window.__long = []; try { new PerformanceObserver(list => { for (const e of list.getEntries()) window.__long.push({ start: Math.round(e.startTime), duration: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* no long-task support */ } });
   const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });   // four times slower than this computer: closer to a phone
   await page.goto('https://site.test/?planaDebug&planaDropMs=0');
   await page.waitForFunction(() => window.planaLayer && window.planaLayer.stage && window.planaLayer.stage.visible, null, { timeout: 120000 });
   const seen = await page.evaluate(() => {
     const meshes = []; window.planaLayer.stage.root.traverse(o => { if (o.isMesh) meshes.push({ name: o.name, visible: o.visible, boxKept: !!o.isSkinnedMesh && o.boundingBox !== null }); });
-    return { long: window.__long, meshes };
+    return { long: window.__long, marks: performance.getEntriesByType('mark').filter(e => e.name.startsWith('plana:')).map(e => ({ name: e.name, at: Math.round(e.startTime) })), meshes };
   });
   assert.ok(seen.meshes.length > 20, 'the model is there');
-  const worst = Math.max(0, ...seen.long);
-  assert.ok(worst < 1000, 'no single stretch of work longer than a second while she loads (the longest was ' + worst + ' ms; one piece used to take about 1800 ms at this speed)');
+  const worst = seen.long.reduce((a, b) => !a || b.duration > a.duration ? b : a, null);
+  const phase = worst ? seen.marks.filter(m => m.at <= worst.start).at(-1)?.name || 'before first phase mark' : 'none';
+  assert.ok(!worst || worst.duration < 1000, 'no single stretch of work longer than a second while she loads (the longest was ' + JSON.stringify(worst) + ' during ' + phase + '; marks: ' + JSON.stringify(seen.marks) + ')');
   assert.deepStrictEqual(seen.meshes.filter(m => !m.visible).map(m => m.name).filter(n => !/hair.*outline/i.test(n)), [], 'only the hair outlines (hidden on purpose) are off');
   assert.ok(seen.meshes.filter(m => /hair.*outline/i.test(m.name)).every(m => !m.visible), 'the hair outlines stay off');
   assert.strictEqual(seen.meshes.filter(m => m.boxKept).length, 0, 'her skinned meshes keep no fixed box (it is worked out from the bones when asked for)');
