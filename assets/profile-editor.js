@@ -126,7 +126,7 @@
   for(const [i,p] of pages.entries()){
    if(!p.title)throw new Error('Add a title to page '+(i+1)+'.');
    if(p.image&&p.video)throw new Error('Use either an image or a video on page '+(i+1)+', not both.');
-   for(const value of [p.image,p.video])if(value&&!value.startsWith('/')&&!/^https:\/\//i.test(value))throw new Error('Media must use a site path or HTTPS URL.');
+   for(const value of [p.image,p.video])if(value){if(value.startsWith('/')){if(value.startsWith('//')||value.includes('..')||value.includes('\\\\'))throw new Error('Use a safe site-relative media path.')}else{let url;try{url=new URL(value)}catch{throw new Error('Media must use a site path or HTTPS URL.')}if(url.protocol!=='https:'||!url.hostname||url.username||url.password)throw new Error('Media must use a safe HTTPS URL.')}}
   }
   return {enabled:roomEnabled.checked,label:roomLabel.value.trim(),pages};
  }
