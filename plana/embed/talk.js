@@ -37,11 +37,11 @@ export class Talk {
       if (popover) e.setAttribute('popover', 'manual'); else { e.setAttribute('data-fallback', ''); e.hidden = true; }
       document.body.append(e); return e;
     };
-    this.panel = make('plana-talk', { role: 'group', 'aria-label': 'Plana' });
+    this.panel = make('plana-talk', { role: 'group', 'aria-label': this.characterName() });
     this.tip = make('plana-tip', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
 
     // a keyboard way in (out of sight until focused): the pointer way is tapping her
-    this.key = h('button', 'plana-key', 'Talk to Plana'); this.key.type = 'button'; this.key.hidden = true;
+    this.key = h('button', 'plana-key', 'Talk to ' + this.characterName()); this.key.type = 'button'; this.key.hidden = true;
     this.key.setAttribute('aria-haspopup', 'true'); this.key.addEventListener('click', () => this.toggle({ key: true }));
     if (button) button.after(this.key);
 
@@ -52,7 +52,7 @@ export class Talk {
     stage.onMoved = () => this.moved();
   }
 
-  // ---------- opening and closing ----------
+  characterName() { return this.world.nav().where === 'learn' ? 'Pixe' : 'Plana'; }\n\n  // ---------- opening and closing ----------
   get visible() { return !!this.stage.visible; }
   sync() { this.key.hidden = !this.visible; if (!this.visible) this.close(); }          // called when she is shown or hidden
   toggle({ key = false } = {}) {
@@ -169,11 +169,11 @@ export class Talk {
   opt(label, fn) { const b = h('button', 'pt-opt', label); b.type = 'button'; b.addEventListener('click', e => fn(e.detail === 0)); return b; }
 
   menuView() {
-    const m = h('div', 'pt-menu'); m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Plana');
+    const m = h('div', 'pt-menu'); m.setAttribute('role', 'group'); m.setAttribute('aria-label', this.characterName());
     m.append(this.opt('FAQ', kb => this.render('faq', { focus: kb })));
     // after the limit: no more text help, and Support takes its place
     if (this.limit.reached) m.append(this.opt('Support', kb => this.render('support', { focus: kb })));
-    else m.append(this.opt('Text Help', () => this.render('chat')));
+    else m.append(this.opt(this.world.nav().where === 'learn' ? 'Ask Pixe' : 'Text Help', () => this.render('chat')));
     return [m];
   }
   // The FAQ shows one question at a time: swipe it (or use the arrow keys, or the arrow on the right) for the next one, tap one to read its answer.
@@ -238,10 +238,10 @@ export class Talk {
 
   // ---------- Text Help ----------
   chatView() {
-    const log = h('div', 'pt-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'polite'); log.setAttribute('aria-label', 'Conversation with Plana'); log.hidden = true;
+    const log = h('div', 'pt-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'polite'); log.setAttribute('aria-label', 'Conversation with ' + this.characterName()); log.hidden = true;
     const form = h('form', 'pt-form'); form.noValidate = true;
     const input = h('input'); input.type = 'text'; input.maxLength = 300; input.placeholder = 'Message'; input.autocomplete = 'off'; input.enterKeyHint = 'send';
-    input.setAttribute('aria-label', 'Message to Plana'); input.value = this.draft;
+    input.setAttribute('aria-label', 'Message to ' + this.characterName()); input.value = this.draft;
     input.addEventListener('input', () => { this.draft = input.value; });
     const send = h('button'); send.type = 'submit'; send.setAttribute('aria-label', 'Send'); send.innerHTML = ARROW;
     form.append(input, send);
@@ -249,7 +249,7 @@ export class Talk {
     const note = h('p', 'pt-note'); note.setAttribute('aria-live', 'polite');
     const done = h('p', 'pt-limit', LIMIT_TEXT); done.hidden = true;
     this.c = { log, form, input, send, note, done };
-    return [this.head('Text Help'), log, form, note, done];
+    return [this.head(this.world.nav().where === 'learn' ? 'Ask Pixe' : 'Text Help'), log, form, note, done];
   }
   syncChat() {
     const c = this.c; if (!c) return;
@@ -257,7 +257,7 @@ export class Talk {
     for (const m of this.log) c.log.append(h('p', m.r === 'v' ? 'v' : 'p', m.t));
     if (this.pending) {
       c.log.append(h('p', 'v', this.pending.text));
-      const w = h('p', 'p w'); w.setAttribute('aria-label', 'Plana is replying'); w.append(h('i'), h('i'), h('i')); c.log.append(w);
+      const w = h('p', 'p w'); w.setAttribute('aria-label', this.characterName() + ' is replying'); w.append(h('i'), h('i'), h('i')); c.log.append(w);
     }
     c.log.hidden = !c.log.childNodes.length; c.log.scrollTop = c.log.scrollHeight;
     const done = this.limit.reached;
