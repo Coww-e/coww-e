@@ -352,6 +352,7 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
   await until(page, () => !window.planaLayer.stage.visible, null, 15000);
   await page.setViewportSize(DESKTOP);
   await until(page, () => window.planaLayer.stage.visible, null, 15000);
+  await until(page, () => !window.planaLayer.stage.goal, null, 20000);   // she may first appear where she stood and then walk out of the column
   const restored = await page.evaluate(() => {
     const hit = document.querySelector('.plana-hit').getBoundingClientRect();
     const card = document.querySelector('.jp-card').getBoundingClientRect();

@@ -101,7 +101,8 @@ export class World {
       // Profile fills the viewport, but its actual reading surface is the centred .jp-card (max 520px).
       // Keep that whole column protected; the genuinely empty desktop gutters remain available.
       add(panelEl.querySelector('.jv-bar'), 'ui', 3);
-      add(panelEl.querySelector('.jp-card'), 'content', 2.5);
+      const card = panelEl.querySelector('.jp-card');
+      if (card) { const r = box(card); addBox({ x: r.x - 16, y: r.y, w: r.w + 32, h: r.h, r: r.r + 16, b: r.b }, 'content', 2.5, card); }   // a little air beside the column, so her tap area does not touch it
     } else if (modal && panel) {
       if (nav.viewer === 'music' && this.musicParts(panelEl, addBox, surface)) { /* the parts of the music popup are the blockers */ }
       else { blockers.push({ ...panel, kind: 'panel', weight: 3, el: panelEl }); if (!nav.menu) surface(panelEl, 'popup', 1.5, panel); }

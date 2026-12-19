@@ -58,7 +58,8 @@
    const created=Date.parse(item.created_at);
    const createdTime=Number.isFinite(created)?created:0;
    if(!newest||createdTime>newestTime){newest=item;newestTime=createdTime}
-   if(!oldest||createdTime<oldestTime){oldest=item;oldestTime=createdTime}
+   const olderTime=Number.isFinite(created)?created:Infinity;   // an entry with no valid date is never the first one
+   if(!oldest||olderTime<oldestTime){oldest=item;oldestTime=olderTime}
    const updated=Date.parse(item.updated_at||item.created_at);
    if(Number.isFinite(updated)&&updated>lastUpdated)lastUpdated=updated;
   }
