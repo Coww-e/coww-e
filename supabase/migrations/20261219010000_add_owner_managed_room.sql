@@ -4,7 +4,7 @@ alter table public.archive_profiles
 
 grant select (room) on table public.archive_profiles to anon, authenticated;
 
-create or replace function public.save_archive_room(p_room jsonb)
+create or replace function public.save_archive_room(p_room jsonb, p_display_name text)
 returns jsonb
 language plpgsql
 security definer
@@ -18,6 +18,10 @@ declare
 begin
   if v_owner_id is null or not private.is_archive_owner() then
     raise exception 'Archive owner access required' using errcode = '42501';
+  end if;
+
+  if p_display_name is null or char_length(btrim(p_display_name)) not between 1 and 40 then
+    raise exception 'A valid display name is required' using errcode = '22023';
   end if;
 
   if p_room is null
@@ -66,17 +70,13 @@ begin
     end if;
   end loop;
 
-  update public.archive_profiles
-     set room = p_room
-   where owner_id = v_owner_id;
-
-  if not found then
-    raise exception 'Save your profile before editing the Room' using errcode = 'P0002';
-  end if;
+  insert into public.archive_profiles (owner_id, display_name, room)
+  values (v_owner_id, btrim(p_display_name), p_room)
+  on conflict (owner_id) do update set room = excluded.room;
 
   return p_room;
 end;
 $function$;
 
-revoke all on function public.save_archive_room(jsonb) from public, anon;
+revoke all on function public.save_archive_room(jsonb, text) from public, anon;
 grant execute on function public.save_archive_room(jsonb) to authenticated;
