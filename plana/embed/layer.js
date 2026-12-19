@@ -72,6 +72,7 @@ function start() {
         await s.load();
         await yieldMain();
         world = new World();
+        label(); // set the correct Learn-only name on first load, before any navigation mutation occurs
         director = new Director(s, world, { reduced, suppress: on => { autoHidden = on; apply(); } });
         world.raw = promote;
         await yieldMain();
