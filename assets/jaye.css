@@ -906,7 +906,7 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 /* Learn — red raised to about 5%: a short rule under the title, the Access number, and the closing signature */
 #jayeLearn .jv-title::after{content:"";display:block;width:36px;height:3px;margin-top:18px;background:var(--lr-red)}
 #jayeLearn .jl-access .jl-number{color:var(--lr-red)}
-#jayeLearn .jl-ending .jl-signature{color:var(--lr-red)}
+#jayeLearn .jl-ending .jl-signature{color:var(--lr-ink)}
 
 /* Page overlays (Studio, Learn, Support): nothing from the feed may show through or around them.
    Seen on phones: when the browser toolbar moves at the end of a scroll, the feed's images flashed in the gap for about a second. */
