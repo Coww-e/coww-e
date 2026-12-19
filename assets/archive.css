@@ -617,7 +617,8 @@ html{scroll-padding-top:68px}
 .top .brand-lockup{transform-origin:left center;transform:translateY(calc(var(--c) * var(--tuck) / 2)) scale(calc(1 - var(--c) * .13))}
 .top .topright{transform:translateY(calc(var(--c) * var(--tuck) / 2))}
 #brandTitle{display:block;overflow:hidden;white-space:nowrap;padding-bottom:.2em;margin-bottom:-.2em;text-rendering:optimizeLegibility;transform:translateY(calc(var(--c) * .3em))}
-#brandTitle .letter{display:inline-block;will-change:transform}
+#brandTitle{min-height:1.2em}
+#brandTitle img{display:block;height:.9em;width:auto;margin-top:-.05em;pointer-events:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 .top .brand small{opacity:max(0, calc(1 - var(--c) * 1.7))}
 .top #aboutBtn{border-radius:0;border:1px solid #fff;background:transparent;color:#fff;font-weight:600;letter-spacing:.02em;transition:background-color .18s ease,color .18s ease,transform .18s ease}
 .top #aboutBtn:hover,.top #aboutBtn:active{background:#fff;color:#0b0b0b}

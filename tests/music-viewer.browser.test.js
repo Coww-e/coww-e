@@ -814,6 +814,26 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   await context.close();
 });
 
+test('the header name is the white Archive wordmark picture, sized to the old text: still named Archive for screen readers, lockup unchanged', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await sleep(2600);   // the name rises in once at the start
+  const r = await page.evaluate(() => {
+    const title = document.querySelector('#brandTitle'), img = title.querySelector('img'), small = document.querySelector('.brand small');
+    const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    const g = canvas.getContext('2d'); g.drawImage(img, 0, 0); const px = g.getImageData(0, 0, canvas.width, canvas.height).data;
+    let solid = 0, dark = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { solid++; if (px[i] < 240 || px[i + 1] < 240 || px[i + 2] < 240) dark++; }
+    const box = img.getBoundingClientRect(), t = title.getBoundingClientRect();
+    return { src: img.getAttribute('src'), loaded: img.complete && img.naturalWidth > 0, label: title.getAttribute('aria-label'), text: title.textContent.trim(), solid, dark, h: Math.round(box.height), w: Math.round(box.width), inside: box.top >= t.top - 4 && box.bottom <= t.bottom + 1, titleH: Math.round(t.height), smallTop: Math.round(small.getBoundingClientRect().top), opacity: getComputedStyle(img).opacity };
+  });
+  assert.ok(r.src.endsWith('assets/archive-wordmark.png') && r.loaded, 'the wordmark picture is there and loaded');
+  assert.strictEqual(r.label, 'Archive'); assert.strictEqual(r.text, '', 'no text is left in the name');
+  assert.ok(r.solid > 500 && r.dark === 0, 'the wordmark is white: no dark pixel in it');
+  assert.ok(r.h >= 20 && r.h <= 24 && r.w >= 78 && r.w <= 92 && r.inside && r.opacity === '1', 'it is about as big as the old name and fully shown');
+  assert.deepStrictEqual([r.titleH, r.smallTop], [29, 44], 'the lockup keeps its old height, so the line under the name does not move');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
 test('the home video keeps its size and its picture while the page scrolls: only the header condenses', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   const read = () => page.evaluate(() => { const s = document.querySelector('.archive-stage-space'), v = s.querySelector('video'), r = s.getBoundingClientRect(); return { w: r.width, h: r.height, stage: getComputedStyle(s).transform, video: getComputedStyle(v).transform, header: getComputedStyle(document.querySelector('.top')).getPropertyValue('--c') }; });
