@@ -35,13 +35,19 @@ export class Stage {
 
   // ---------- loading ----------
   async load() {
+    const debugMark = name => {
+      if (new URLSearchParams(location.search).has('planaDebug')) performance.mark('plana:' + name);
+    };
+    debugMark('load:start');
     const { canvas } = this.els;
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: false, depth: true, powerPreference: 'default' });
     this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
     const gltf = await loadModel(this.options.url);
+    debugMark('load:model-ready');
     await yieldMain();                                         // from here to her first picture the work is cut into pieces: taps and scrolls are answered in between
     const model = await prepareModelAsync(gltf, this.scene);
+    debugMark('load:prepared');
     await yieldMain();
     this.root = model.root; this.framing = model.framing;
     // Black dots were seen along the hair on a real phone: at this small size the outline pass on the thin hair ribbons fights the hair surface in the depth buffer.
@@ -53,6 +59,7 @@ export class Stage {
     this.animator = new PlanaAnimator(this.root, { reducedMotion: this.reduced, onEvent: () => this.wake() });
     this.animator.start('idle');
     this.face.animator = this.animator;
+    debugMark('load:animator-ready');
     await yieldMain();
     this.geo = {}; for (const pose of ['perch', 'cross', 'stretch']) { this.geo[pose] = seatGeometry(this.animator.rig, pose); await yieldMain(); }
     this.boxes = new Map();
@@ -66,10 +73,15 @@ export class Stage {
     this.resize();
     this.animator.apply(0);
     updateSun(this.camera);
-    try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }   // shaders are ready before she appears
-    try { await this.warm(); } catch (error) { console.warn(error); }                                              // so are her textures, face shapes and skeleton
+    debugMark('load:compile-start');
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch (error) { console.warn(error); }
+    debugMark('load:compile-done');   // shaders are ready before she appears
+    debugMark('load:warm-start');
+    try { await this.warm(); } catch (error) { console.warn(error); }
+    debugMark('load:warm-done');                                              // so are her textures, face shapes and skeleton
     this.ready = true;
     this.renderer.render(this.scene, this.camera);
+    debugMark('load:complete');
   }
   // The first draw of a model this size uploads all its textures, builds the face-shape data and links the shaders in one go, which froze the page for a moment.
   // Drawing her one piece at a time (the canvas is not on screen yet) does the same work in small steps, with a pause between them for taps and scrolls.
