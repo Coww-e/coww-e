@@ -32,6 +32,10 @@ function start() {
   };
   label();
   document.body.append(button);
+  // The button belongs to the feed standing still: it fades out while the page scrolls and comes back a moment after it stops.
+  let scrollAt = 0, scrollTimer = 0;
+  const scrollRest = () => { const left = 220 - (performance.now() - scrollAt); if (left > 0) { scrollTimer = setTimeout(scrollRest, left); return; } scrollTimer = 0; button.classList.remove('is-scrolling'); };
+  addEventListener('scroll', () => { scrollAt = performance.now(); if (!scrollTimer) { button.classList.add('is-scrolling'); scrollTimer = setTimeout(scrollRest, 220); } }, { passive: true, capture: true });
 
   // lift the button above the music player when the player would cover it
   const lift = () => {

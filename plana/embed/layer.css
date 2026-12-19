@@ -9,6 +9,9 @@
 .plana-toggle[hidden]{display:none}
 /* the Agent chat is her place to stay out of: no button there either (the archive marks the page with jv-agent) */
 html.jv-agent .plana-toggle{display:none}
+/* her button is for the feed only: not over the menu, the profile, a page or a popup, and not while the page scrolls */
+html.jv-lock .plana-toggle,html:has(dialog[open]) .plana-toggle{display:none}
+.plana-toggle.is-scrolling{opacity:0;pointer-events:none}
 
 /* the layer: zero-sized, in the browser's top layer so she stays above dialogs; it never receives pointer events itself */
 .plana-layer{position:fixed;z-index:28;inset:auto;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:inherit}

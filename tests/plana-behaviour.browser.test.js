@@ -546,3 +546,33 @@ test('reduced motion: no gesture clips, but she still looks and her menu opens; 
   await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
   await ctx.close();
 });
+
+test('her button is only on the feed: gone under the menu, the profile, a page and the Room, and gone while the page scrolls', { skip, timeout: 120000 }, async () => {
+  const { ctx, page, problems } = await open({ vp: PHONE, query: '?planaDebug&planaDropMs=0' });
+  await page.waitForSelector('#planaToggle');
+  const shown = () => page.evaluate(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; });
+  await until(page, () => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; }, null, 10000);
+  assert.strictEqual(await shown(), true, 'on the idle feed the button is there');
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForFunction(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return Number(c.opacity) < 0.05 && c.pointerEvents === 'none'; }, null, { timeout: 3000 });
+  await until(page, () => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; }, null, 10000);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(500);
+  await page.click('#menuBtn');
+  await page.waitForFunction(() => document.getElementById('jayeMenu').open, null, { timeout: 5000 });
+  assert.strictEqual(await shown(), false, 'under the menu there is no button');
+  for (const row of ['profile', 'studio', 'learn', 'support']) {
+    await page.click('#jayeMenu .jn-row[data-go="' + row + '"]');
+    await sleep(700);
+    assert.strictEqual(await shown(), false, 'no button on ' + row);
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.getElementById('jayeMenu').open, null, { timeout: 5000 });
+  }
+  await page.click('#jayeMenu .jn-row[data-go="profile"]');
+  await sleep(700);
+  await page.click('.jp-room');
+  await page.waitForFunction(() => !document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
+  assert.strictEqual(await shown(), false, 'no button on the Room');
+  await ctx.close();
+  assert.deepStrictEqual(problems, []);
+});
