@@ -284,14 +284,68 @@
   agentBusy=true;agentWelcome.hidden=true;agentMessage('user',question);agentInput.value='';agentSync();
   const pending=agentMessage('agent','','pending'),request=agentRequest=new AbortController();
   const history=agentHistory.slice(-8);
+  let streamed='',liveText=null,completed=false;
+  const showStream=piece=>{
+   if(!piece)return;
+   streamed+=piece;
+   if(!liveText){
+    const card=pending.querySelector('.ja-card');
+    card.replaceChildren();
+    const who=document.createElement('span');who.className='ja-who';who.textContent='Clove';
+    liveText=document.createElement('p');liveText.style.whiteSpace='pre-wrap';
+    card.append(who,liveText);
+   }
+   liveText.textContent=streamed;
+   agentChat.scrollTop=agentChat.scrollHeight;
+  };
+  const finishReply=reply=>{
+   const card=pending.querySelector('.ja-card');
+   card.replaceChildren();
+   const who=document.createElement('span');who.className='ja-who';who.textContent='Clove';card.append(who);
+   String(reply).split(/\n{2,}/).forEach(part=>{if(part.trim())card.append(agentMessageParagraph(part.trim()))});
+   pending.classList.remove('is-pending');
+   agentChat.scrollTop=agentChat.scrollHeight;
+  };
+  const agentMessageParagraph=text=>{const p=document.createElement('p');p.textContent=text;return p};
+  const errorText=code=>code==='timeout'?'The Agent is taking too long to respond. Please try again.':code==='rate'?'The free AI service is temporarily rate-limited. Please try again later.':'Agent could not respond. Please try again.';
   try{
    const response=await fetch('/api/agent',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,history}),signal:request.signal});
-   if(!response.ok){const status=response.status;throw new Error(status===404?'Agent service is not connected yet.':status===503?'Agent is not configured yet. Please try again later.':status===429?'The Agent has reached its temporary message limit. Please try again later.':status===504?'The Agent is taking too long to respond. Please try again.':'Agent could not respond. Please try again.');}
-   const data=await response.json();
-   if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Agent returned an empty response. Please try again.');
-   const reply=data.reply.trim();pending.remove();agentMessage('agent',reply);agentHistory.push({role:'user',content:question},{role:'assistant',content:reply});if(agentHistory.length>8)agentHistory.splice(0,agentHistory.length-8);
-  }catch(error){pending.remove();if(error.name!=='AbortError')agentMessage('agent',error.message||'Agent is temporarily unavailable.','error')}
-  finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync()}}
+   if(!response.ok){
+    const status=response.status;
+    throw new Error(status===404?'Agent service is not connected yet.':status===503?'Agent is not configured yet. Please try again later.':status===429?'The Agent has reached its temporary message limit. Please try again later.':status===504?'The Agent is taking too long to respond. Please try again.':'Agent could not respond. Please try again.');
+   }
+   if(!response.body||!response.body.getReader)throw new Error('Streaming is not available. Please try again.');
+   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',finalReply='';
+   const consume=block=>{
+    let event='message',data='';
+    for(const line of block.split(/\r?\n/)){
+     if(line.startsWith('event:'))event=line.slice(6).trim();
+     else if(line.startsWith('data:'))data+=line.slice(5).trim();
+    }
+    if(!data)return;
+    let payload;try{payload=JSON.parse(data)}catch(_){return}
+    if(event==='token')showStream(payload.text);
+    else if(event==='done'){finalReply=typeof payload.reply==='string'?payload.reply:streamed;completed=true}
+    else if(event==='error')throw new Error(errorText(payload.error));
+   };
+   while(true){
+    const part=await reader.read();if(part.done)break;
+    buffer+=decoder.decode(part.value,{stream:true});
+    const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||'';
+    for(const block of blocks)consume(block);
+   }
+   buffer+=decoder.decode();
+   if(buffer.trim())consume(buffer);
+   if(!completed)throw new Error('The response ended before Clove finished. Please try again.');
+   if(!finalReply.trim())throw new Error('Agent returned an empty response. Please try again.');
+   finishReply(finalReply.trim());
+   agentHistory.push({role:'user',content:question},{role:'assistant',content:finalReply.trim()});if(agentHistory.length>8)agentHistory.splice(0,agentHistory.length-8);
+  }catch(error){
+   if(error.name!=='AbortError'){
+    if(streamed){const p=document.createElement('p');p.className='ja-stream-error';p.textContent=error.message||'Agent is temporarily unavailable.';pending.querySelector('.ja-card')?.append(p);pending.classList.remove('is-pending')}
+    else{pending.remove();agentMessage('agent',error.message||'Agent is temporarily unavailable.','error')}
+   }else pending.remove();
+  }finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync()}}
  }
  agentInput.addEventListener('input',agentSync);
  agentInput.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing&&matchMedia('(pointer: fine)').matches){ev.preventDefault();agentForm.requestSubmit()}});
