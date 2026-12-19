@@ -814,6 +814,19 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   await context.close();
 });
 
+test('the home video keeps its size and its picture while the page scrolls: only the header condenses', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  const read = () => page.evaluate(() => { const s = document.querySelector('.archive-stage-space'), v = s.querySelector('video'), r = s.getBoundingClientRect(); return { w: r.width, h: r.height, stage: getComputedStyle(s).transform, video: getComputedStyle(v).transform, header: getComputedStyle(document.querySelector('.top')).getPropertyValue('--c') }; });
+  await page.evaluate(() => { document.body.style.minHeight = '2400px'; });   // the test page has only a few entries: make it long enough to scroll
+  const top = await read();
+  await page.evaluate(() => scrollTo({ top: 140, behavior: 'instant' })); await sleep(400);
+  const down = await read();
+  assert.deepStrictEqual([down.w, down.h, down.stage, down.video], [top.w, top.h, 'none', 'none'], 'the video frame and its picture are not scaled or moved by the scroll');
+  assert.notStrictEqual(down.header.trim(), top.header.trim(), 'the header still condenses');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
 test('the home picture is the looping video with a still statue over it: placed on the frame the same way on every screen, never taking a tap, fixed on the frame while the page scrolls', { skip }, async () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
@@ -1046,6 +1059,8 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
   const sample = await room();
   assert.deepStrictEqual([sample.count, sample.title, sample.media], ['1/3', 'Welcome to the room', 1], 'the sample pages from assets/profile.js are in the room, picture loaded');
   await page.waitForFunction(() => { const i = document.querySelector('#jayeRoom img.jr-sign'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 });
+  const overlay = await page.evaluate(() => { const bar = document.querySelector('#jayeRoom .jv-bar'), c = getComputedStyle(bar), body = document.querySelector('#jayeRoom .jr').getBoundingClientRect(), title = document.querySelector('#jayeRoom .jr-title').getBoundingClientRect(); return { bg: c.backgroundColor, line: c.borderBottomColor, blend: c.mixBlendMode, titleBelow: title.top >= 62 }; });
+  assert.deepStrictEqual(overlay, { bg: 'rgba(0, 0, 0, 0)', line: 'rgba(0, 0, 0, 0)', blend: 'difference', titleBelow: true }, 'the Room has no header bar: the signature and the menu button float over the page');
   const chrome = await page.evaluate(() => { const b = document.querySelector('#jayeRoom [data-close]'), i = b.querySelector('img.jr-sign'), n = document.getElementById('roomPrev').getBoundingClientRect(); return { signature: !!i && i.complete && i.naturalWidth > 0, arrow: b.querySelector('svg') !== null, label: b.getAttribute('aria-label'), height: i ? Math.round(i.getBoundingClientRect().height) : 0, slide: Math.round(n.width), lowGap: innerHeight - n.bottom <= 10 }; });
   assert.deepStrictEqual(chrome, { signature: true, arrow: false, label: 'Back', height: 30, slide: 38, lowGap: true }, 'the Back button is the signature, and the slide buttons are small and low');
   await page.click('#jayeRoom [data-close]');

@@ -804,19 +804,13 @@ async function initClerk(){
 window.addEventListener('load',initClerk,{once:true});
 let ticking=false;
 const stage=document.querySelector('.archive-stage-space'),stageVideo=stage.querySelector('video'),calmMotion=matchMedia('(prefers-reduced-motion:reduce)');
-let stageShift=-1,headerShift=-1;
+let headerShift=-1;
 const header=document.querySelector('.top');
 function pageMotion(){
  // Measure first, then write, so scrolling never forces an extra layout.
- const away=calmMotion.matches?0:Math.min(1,Math.max(0,scrollY/(stage.offsetTop+stage.offsetHeight)));
  const condense=calmMotion.matches?Number(scrollY>45):Math.min(1,Math.max(0,scrollY/90));
  if(condense!==headerShift){headerShift=condense;header.style.setProperty('--c',condense.toFixed(3));header.classList.toggle('is-stuck',scrollY>4)}
- // As the feed video scrolls away its frame closes in while the picture drifts and grows inside it.
- if(away!==stageShift){
-  stageShift=away;
-  stage.style.transform=away?'scale('+(1-away*.12)+')':'';
-  stageVideo.style.transform=away?'translate3d(0,'+(away*14)+'%,0) scale('+(1+away*.16)+')':'';
- }
+ // The feed video keeps its size and its picture while the page scrolls; only the header condenses.
  ticking=false;
 }
 addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(pageMotion);ticking=true}},{passive:true});pageMotion();

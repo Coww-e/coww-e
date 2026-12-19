@@ -88,7 +88,7 @@
   '</section>');
 
  // Agent: one framed panel. The orb and the ring around the panel are the only decoration; the rest is plain text on dark.
- const SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c.7 5.600 3.400 8.300 9 9-5.600.7-8.300 3.400-9 9-.7-5.600-3.400-8.300-9-9 5.600-.7 8.300-3.400 9-9z"/></svg>';
+ const SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg>';   // a plain asterisk
  const AGENT_PROMPTS=[['About Cowcos','How does COWCOS work?'],['Archive access','I need help with my Archive access.'],['Troubleshoot a problem','Help me troubleshoot a page that will not load.'],['Contact the owner','How can I contact the owner?']];
  const agent=page('jayeAgent','Clove','',
   '<section class="ja-chat" aria-label="Agent chat">'+

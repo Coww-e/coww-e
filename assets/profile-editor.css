@@ -340,15 +340,16 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 
 /* Room: the full-screen page the button opens. Paper white, serif, one page at a time with a 1/N counter. */
 #jayeRoom.jv{background:#fff;color:#2b2e31;color-scheme:light}
-#jayeRoom .jv-bar{background:#fff;border-bottom-color:transparent}
-#jayeRoom .jv-btn{color:#171a1c}
-#jayeRoom .jv-bar{grid-template-columns:auto 1fr 48px}
+/* No bar: the signature and the menu button float over the page. The bar takes no room (the body starts with its 62px as padding), and it inverts against what is under it, so it reads on white, on a picture and on a dark one. */
+#jayeRoom .jv-bar{z-index:4;margin-bottom:-62px;grid-template-columns:auto 1fr 48px;border-bottom-color:transparent;background:transparent;pointer-events:none;mix-blend-mode:difference}
+#jayeRoom .jv-bar>.jv-btn{pointer-events:auto;color:#fff}
+#jayeRoom .jv-bar button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 #jayeRoom .jv-btn.has-sign{width:auto;min-width:48px;padding:0 14px 0 6px;justify-self:start}
-#jayeRoom .jv-btn:hover{background:rgba(23,26,28,.06)}
-.jr-sign{display:block;height:30px;width:auto;pointer-events:none;user-select:none}
+#jayeRoom .jv-btn:hover{background:transparent}
+.jr-sign{display:block;height:30px;width:auto;filter:invert(1);pointer-events:none;user-select:none}
 #jayeRoom .jv-where{visibility:hidden}   /* keeps the middle slot, so Menu stays at the right edge */
 #jayeRoom .jv-foot{display:none}
-#jayeRoom .jv-body{max-width:640px;padding:0 24px}
+#jayeRoom .jv-body{max-width:640px;padding:62px 24px 0}
 .jr{display:flex;flex-direction:column;min-height:calc(100dvh - 62px)}
 .jr-page{flex:1;padding:44px 0 22px}
 .jr-title{margin:0;text-align:center;color:#1b1d1f;font:italic 400 28px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
