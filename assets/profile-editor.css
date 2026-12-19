@@ -33,7 +33,7 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-link{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#42494d;transition:background .18s ease,color .18s ease}
 .jp-link .jp-social-icon{display:block;width:15px;height:15px}
 .jp-link:active,.jp-link:hover{background:rgba(20,25,29,.12);color:#101416}
-.jp-editor{width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;margin:auto;padding:0;border:1px solid #303030;border-radius:3px;background:#090909;color:#f5f5f5;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.jp-editor{overscroll-behavior:contain;touch-action:pan-y;width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;margin:auto;padding:0;border:1px solid #303030;border-radius:3px;background:#090909;color:#f5f5f5;box-shadow:0 24px 80px rgba(0,0,0,.5)}
 .jp-editor::backdrop{background:rgba(0,0,0,.78)}
 .jp-editor-form{padding:22px;font-family:var(--sans);font-size:13px}
 .jp-editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
@@ -386,3 +386,19 @@ dialog.jn-profile::backdrop{background:#f7f7f4;animation:none}
 .jn-profile .jp-room-wrap{margin-top:22px}
 .jn-profile .jp-chronology{margin-top:auto;transform:none!important}
 @media(prefers-reduced-motion:reduce){dialog.jn-profile{animation:none}}
+
+/* Modal scroll isolation: keep touch scrolling inside the active dialog and stop boundary chaining. */
+dialog.jn-profile,
+dialog.jp-editor{
+ overscroll-behavior:contain;
+}
+dialog.jn-profile::backdrop,
+dialog.jp-editor::backdrop{
+ overscroll-behavior:contain;
+}
+.jp-editor{
+ -webkit-overflow-scrolling:touch;
+}
+
+/* Owner Room editor controls, scoped to its independent modal. */
+.jp-room-edit-wrap{display:flex;justify-content:flex-end;margin-top:8px}.jp-room-edit{padding:5px 8px;border:1px solid rgba(23,26,28,.18);border-radius:3px;background:transparent;color:#555d61;font:500 10px/1.2 var(--sans);cursor:pointer}.jp-room-edit:focus-visible{outline:2px solid #171a1c;outline-offset:3px}.jr-edit-page{margin:16px 0;padding:14px;border:1px solid #292929;border-radius:3px;background:#0d0d0d}.jr-edit-page>header{display:flex;align-items:center;justify-content:space-between;color:#eee}.jr-edit-page>header div{display:flex;gap:6px}.jr-edit-page>header button{width:30px;height:30px;border:1px solid #333;border-radius:2px;background:#111;color:#ddd}.jr-edit-page .jp-field{margin:12px 0}.jr-edit-page .jp-field textarea{min-height:100px}.jp-room-editor #jrAddPage{margin:8px 0 0;padding:8px 0}.jp-room-editor{overscroll-behavior:contain;touch-action:pan-y}
