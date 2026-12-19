@@ -95,7 +95,7 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.match(system, /Never claim an action or search happened unless it did/);
   assert.equal(calls[0].body.stream, true);
   assert.deepEqual(calls[0].body.reasoning, { effort: 'none' });
-  assert.equal(calls[0].body.max_tokens, 140);
+  assert.equal(calls[0].body.max_tokens, 220);
   assert.match(result.body, /event: token/);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'CowOne Agent');
@@ -234,7 +234,7 @@ test('enforces the per-session message limit', async () => {
 });
 
 
-test('caps aggregate history at 420 characters while preserving the newest complete turns', async () => {
+test('keeps the latest four history messages without an arbitrary aggregate character cap', async () => {
   const calls = setup();
   const history = [];
   for (let i = 0; i < 4; i++) {
@@ -244,7 +244,9 @@ test('caps aggregate history at 420 characters while preserving the newest compl
   const result = await call({ message: 'z'.repeat(2000), history });
   assert.equal(result.status, 200);
   const sent = calls[0].body.messages.slice(1, -1);
-  assert.ok(sent.reduce((total, item) => total + item.content.length, 0) <= 420);
-  assert.equal(sent.at(-1).role, 'assistant');
+  assert.equal(sent.length, 4);
+  assert.deepEqual(sent.map(item => item.role), ['user', 'assistant', 'user', 'assistant']);
+  assert.equal(sent[0].content, '2'.repeat(100));
+  assert.equal(sent[3].content, '7'.repeat(100));
   assert.equal(calls[0].body.messages.at(-1).content.length, 2000);
 });
