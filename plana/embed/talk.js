@@ -52,7 +52,9 @@ export class Talk {
     stage.onMoved = () => this.moved();
   }
 
-  characterName() { return this.world.nav().where === 'learn' ? 'Pixe' : 'Plana'; }\n\n  // ---------- opening and closing ----------
+  characterName() { return this.world.nav().where === 'learn' ? 'Pixe' : 'Plana'; }
+
+  // ---------- opening and closing ----------
   get visible() { return !!this.stage.visible; }
   sync() { this.key.hidden = !this.visible; if (!this.visible) this.close(); }          // called when she is shown or hidden
   toggle({ key = false } = {}) {
