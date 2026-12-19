@@ -949,7 +949,7 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 }
 @media(max-width:650px){
  .hm-feature{
-   left:58%;top:57.7%;width:41%;
+   left:58%;top:66%;width:36%;
    height:clamp(30px,8%,36px);min-height:30px;max-height:36px;
    padding:0 7px;gap:6px;font-size:clamp(8px,2.15vw,10px);
  }
