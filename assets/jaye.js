@@ -163,6 +163,7 @@
   }:null).filter(item=>item&&(item.title||item.caption||item.text||item.image||item.video));
  }
  function drawRoom(at){
+  roomPage.querySelectorAll('video').forEach(video=>{video.pause();video.removeAttribute('src');video.load()});
   roomItems=roomPages();
   roomAt=Math.max(0,Math.min(roomItems.length-1,at||0));
   const item=roomItems[roomAt];
@@ -180,7 +181,7 @@
   roomPrev.disabled=roomAt===0;roomNext.disabled=roomAt===roomItems.length-1;
   room.scrollTop=0;
  }
- const roomStep=by=>{const at=roomAt+by;if(roomItems.length&&at>=0&&at<roomItems.length)drawRoom(at)};
+ const roomStep=by=>{const at=roomAt+by;if(!roomItems.length||at<0||at>=roomItems.length)return false;drawRoom(at);return true};
  roomPrev.addEventListener('click',()=>roomStep(-1));
  roomNext.addEventListener('click',()=>roomStep(1));
  let roomFrom=null;
@@ -190,8 +191,10 @@
   if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.6)roomStep(dx<0?1:-1);
  },{passive:true});
  document.addEventListener('keydown',ev=>{
-  if(room.hidden||ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey||ev.target.closest?.('video,input,textarea,select'))return;
-  if(ev.key==='ArrowRight')roomStep(1);else if(ev.key==='ArrowLeft')roomStep(-1);
+  const target=ev.target;
+  if(room.hidden||ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey||target?.isContentEditable||target?.closest?.('video,input,textarea,select,button,a[href],[role="button"],[contenteditable="true"]'))return;
+  if(ev.key==='ArrowRight'&&roomStep(1))ev.preventDefault();
+  else if(ev.key==='ArrowLeft'&&roomStep(-1))ev.preventDefault();
  });
 
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
