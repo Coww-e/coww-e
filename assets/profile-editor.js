@@ -362,6 +362,7 @@
   ownerId=user?.id||null;
   isOwner=false;
   if(editor.open)editor.close();
+  if(roomEditor.open)roomEditor.close();
   render();
   if(ownerId){
    try{
@@ -375,6 +376,7 @@
   }
   if(sequence!==ownerCheckSequence)return;
   if(!isOwner&&editor.open)editor.close();
+  if(!isOwner&&roomEditor.open)roomEditor.close();
   render();
  }
  async function loadProfile(){
