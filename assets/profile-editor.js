@@ -89,7 +89,7 @@
     '</div></div>'+
    '<div class="jp-latest"><div class="jp-section-label"><span>LATEST ADDITION</span><span>'+(newest?archiveDate(newest.created_at):'—')+'</span></div>'+
     '<div class="jp-latest-card">'+latestVisual+'<div class="jp-latest-copy"><span>'+esc(newestKind)+'</span><strong>'+esc(newestTitle)+'</strong></div></div>'+
-    (room.enabled?'<div class="jp-room-wrap"><button type="button" class="jp-room" data-go="room">'+esc(room.label)+'</button></div>':'')+'</div>'+
+    (room.enabled?'<div class="jp-room-wrap"><button type="button" class="jp-room" data-go="room">'+esc(room.label)+'</button></div>':'')+(isOwner?'<div class="jp-room-edit-wrap"><button type="button" class="jp-room-edit" data-edit-room>Edit room</button></div>':'')+'</div>'+
    '<div class="jp-chronology">'+
     '<div><span>FIRST ENTRY</span><strong>'+(oldest?archiveDate(oldest.created_at):'—')+'</strong></div>'+
     '<div><span>LAST UPDATED</span><strong>'+(lastUpdated?archiveDate(lastUpdated):'—')+'</strong></div>'+
@@ -103,6 +103,68 @@
   const merged={...base,...saved};
   return {enabled:merged.enabled!==false,label:String(merged.label||'').trim().slice(0,40)||'Visit in room',pages:Array.isArray(merged.pages)?merged.pages:[]};
  };
+
+ // Owner-only Room editor. Drafts remain local until the dedicated RPC accepts them.
+ const roomEditor=document.createElement('dialog');
+ roomEditor.id='jayeRoomEditor';roomEditor.className='jp-editor jp-room-editor';roomEditor.setAttribute('aria-labelledby','jpRoomEditorTitle');
+ roomEditor.innerHTML='<form class="jp-editor-form" novalidate><header class="jp-editor-head"><h2 id="jpRoomEditorTitle">Edit room</h2><button type="button" class="jp-editor-close" data-room-cancel aria-label="Close">×</button></header><label class="jp-field"><span>Room button label</span><input id="jrLabel" maxlength="40" required></label><label class="jp-brand-toggle"><input id="jrEnabled" type="checkbox"><span>Show room on profile</span><small>Visitors can open the Room when this is enabled.</small></label><div id="jrPages"></div><button type="button" id="jrAddPage" class="jp-text-action">+ Add page</button><p class="jp-editor-error" id="jrError" role="alert" hidden></p><footer class="jp-editor-foot"><button type="button" class="jp-cancel" data-room-cancel>Cancel</button><button type="submit" class="jp-save">Save room</button></footer></form>';
+ document.body.append(roomEditor);
+ const roomForm=roomEditor.querySelector('form'),roomRows=roomEditor.querySelector('#jrPages'),roomError=roomEditor.querySelector('#jrError'),roomSave=roomEditor.querySelector('.jp-save');
+ const roomLabel=roomEditor.querySelector('#jrLabel'),roomEnabled=roomEditor.querySelector('#jrEnabled');
+ const roomEsc=esc;
+ const roomFields=(page,index)=>'<section class="jr-edit-page" data-room-page><header><strong>Page '+(index+1)+'</strong><div><button type="button" data-up aria-label="Move page up">↑</button><button type="button" data-down aria-label="Move page down">↓</button><button type="button" data-remove-page aria-label="Remove page">×</button></div></header><label class="jp-field"><span>Title</span><input data-title maxlength="100" value="'+roomEsc(page.title||'')+'" required></label><label class="jp-field"><span>Image path or HTTPS URL</span><input data-image maxlength="2048" value="'+roomEsc(page.image||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Video path or HTTPS URL</span><input data-video maxlength="2048" value="'+roomEsc(page.video||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Caption</span><input data-caption maxlength="240" value="'+roomEsc(page.caption||'')+'"></label><label class="jp-field"><span>Text</span><textarea data-text maxlength="5000" rows="5">'+roomEsc(page.text||'')+'</textarea></label></section>';
+ function roomDraftFromUI(){
+  const pages=[...roomRows.querySelectorAll('[data-room-page]')].map(row=>({
+   title:row.querySelector('[data-title]').value.trim(),
+   image:row.querySelector('[data-image]').value.trim(),
+   video:row.querySelector('[data-video]').value.trim(),
+   caption:row.querySelector('[data-caption]').value.trim(),
+   text:row.querySelector('[data-text]').value
+  }));
+  if(pages.length>12)throw new Error('A Room can have at most 12 pages.');
+  if(!roomLabel.value.trim())throw new Error('Add a Room button label.');
+  for(const [i,p] of pages.entries()){
+   if(!p.title)throw new Error('Add a title to page '+(i+1)+'.');
+   if(p.image&&p.video)throw new Error('Use either an image or a video on page '+(i+1)+', not both.');
+   for(const value of [p.image,p.video])if(value&&!value.startsWith('/')&&!/^https:\/\//i.test(value))throw new Error('Media must use a site path or HTTPS URL.');
+  }
+  return {enabled:roomEnabled.checked,label:roomLabel.value.trim(),pages};
+ }
+ function renderRoomRows(pages){
+  roomRows.innerHTML=pages.map(roomFields).join('');
+  roomRows.querySelectorAll('[data-up]').forEach(button=>button.addEventListener('click',()=>{const row=button.closest('[data-room-page]');if(row.previousElementSibling)row.parentNode.insertBefore(row,row.previousElementSibling);renumberRoomRows()}));
+  roomRows.querySelectorAll('[data-down]').forEach(button=>button.addEventListener('click',()=>{const row=button.closest('[data-room-page]');if(row.nextElementSibling)row.parentNode.insertBefore(row.nextElementSibling,row);renumberRoomRows()}));
+  roomRows.querySelectorAll('[data-remove-page]').forEach(button=>button.addEventListener('click',()=>{button.closest('[data-room-page]').remove();renumberRoomRows()}));
+ }
+ function renumberRoomRows(){roomRows.querySelectorAll('[data-room-page] header strong').forEach((node,i)=>node.textContent='Page '+(i+1))}
+ function openRoomEditor(){
+  if(!isOwner)return;
+  const current=roomSettings();
+  roomLabel.value=current.label;roomEnabled.checked=current.enabled;
+  renderRoomRows(current.pages);
+  roomError.hidden=true;roomError.textContent='';
+  roomEditor.showModal();
+ }
+ card.addEventListener('click',event=>{if(event.target.closest('[data-edit-room]'))openRoomEditor()});
+ roomEditor.querySelectorAll('[data-room-cancel]').forEach(button=>button.addEventListener('click',()=>roomEditor.close()));
+ roomEditor.addEventListener('click',event=>{if(event.target===roomEditor)roomEditor.close()});
+ roomEditor.querySelector('#jrAddPage').addEventListener('click',()=>{
+  if(roomRows.children.length>=12){roomError.textContent='A Room can have at most 12 pages.';roomError.hidden=false;return}
+  const pages=[...roomRows.querySelectorAll('[data-room-page]')].map(row=>({title:row.querySelector('[data-title]').value,image:row.querySelector('[data-image]').value,video:row.querySelector('[data-video]').value,caption:row.querySelector('[data-caption]').value,text:row.querySelector('[data-text]').value}));
+  pages.push({title:'',image:'',video:'',caption:'',text:''});renderRoomRows(pages);
+ });
+ roomForm.addEventListener('submit',async event=>{
+  event.preventDefault();if(saving||!isOwner||!ownerId)return;
+  let draft;try{draft=roomDraftFromUI()}catch(error){roomError.textContent=error.message;roomError.hidden=false;return}
+  saving=true;roomSave.disabled=true;roomSave.textContent='Saving…';roomError.hidden=true;
+  try{
+   const result=await client.rpc('save_archive_room',{p_room:draft});
+   if(result.error)throw result.error;
+   profile.room=result.data;profileExists=true;render();roomEditor.close();
+  }catch(error){console.error('Room save failed:',error);roomError.textContent=error?.message||'Room could not be saved. Please try again.';roomError.hidden=false}
+  finally{saving=false;roomSave.disabled=false;roomSave.textContent='Save room'}
+ });
+
  const headerMark=document.querySelector('.top .brand-mark');
  function syncHeaderLogo(image){
   if(!headerMark)return;
@@ -317,7 +379,7 @@
  }
  async function loadProfile(){
   try{
-   const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo').limit(1).maybeSingle();
+   const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo,room').limit(1).maybeSingle();
    if(result.error)throw result.error;
    if(result.data){profile={...profile,...result.data};profileExists=true;}
   }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
