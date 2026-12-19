@@ -52,6 +52,26 @@ export function loadModel(url, onProgress) {
   return new Promise((resolve, reject) => new GLTFLoader().load(url, resolve, onProgress, reject));
 }
 
+// Preserve every material slot on a mesh. GLTF geometry groups refer to material indices,
+// so replacing an array with only its first material silently drops the other surfaces.
+function applyToonMaterials(mesh, toonSwaps) {
+  const original = mesh.material;
+  const source = Array.isArray(original) ? original : [original];
+  let changed = false;
+  const converted = source.map(material => {
+    const data = material && material.userData && material.userData.plana;
+    if (!data || data.kind !== 'toon') return material;
+    changed = true;
+    return toonMaterial(material, data);
+  });
+  if (changed) {
+    const replacement = Array.isArray(original) ? converted : converted[0];
+    toonSwaps.push([mesh, original, replacement]);
+    mesh.material = replacement;
+  }
+  return source[0] || null;
+}
+
 // Turns the loaded GLB into what is drawn: toon materials, outline meshes, and a map of face shape name -> [[influences array, index], ...].
 export function prepareModel(gltf, scene) {
   const root = gltf.scene;
@@ -60,9 +80,7 @@ export function prepareModel(gltf, scene) {
   root.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
   for (const mesh of skinned) {
     mesh.frustumCulled = false;
-    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    const data = material.userData && material.userData.plana;
-    if (data && data.kind === 'toon') { const toon = toonMaterial(material, data); toonSwaps.push([mesh, material, toon]); mesh.material = toon; }
+    const material = applyToonMaterials(mesh, toonSwaps);
     let node = mesh, info = null;
     while (node && !info) { info = node.userData && node.userData.plana && node.userData.plana.outline; node = node.parent; }
     const colour = info && info.per_material && info.per_material[material.name] && info.per_material[material.name].color_srgb8;
@@ -99,9 +117,7 @@ export async function prepareModelAsync(gltf, scene) {
   for (let i = 0; i < skinned.length; i++) {
     const mesh = skinned[i];
     mesh.frustumCulled = false;
-    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    const data = material.userData && material.userData.plana;
-    if (data && data.kind === 'toon') { const toon = toonMaterial(material, data); toonSwaps.push([mesh, material, toon]); mesh.material = toon; }
+    const material = applyToonMaterials(mesh, toonSwaps);
     let node = mesh, info = null;
     while (node && !info) { info = node.userData && node.userData.plana && node.userData.plana.outline; node = node.parent; }
     const colour = info && info.per_material && info.per_material[material.name] && info.per_material[material.name].color_srgb8;
