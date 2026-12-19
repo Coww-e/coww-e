@@ -34,7 +34,7 @@ begin
     raise exception 'Room can contain at most 12 pages' using errcode = '22023';
   end if;
 
-  if char_length(p_room ->> 'label') not between 1 and 40 then
+  if char_length(btrim(p_room ->> 'label')) not between 1 and 40 then
     raise exception 'Room label must be between 1 and 40 characters' using errcode = '22023';
   end if;
 
@@ -42,21 +42,25 @@ begin
   loop
     if jsonb_typeof(v_page) is distinct from 'object'
        or jsonb_typeof(v_page -> 'title') is distinct from 'string'
-       or char_length(v_page ->> 'title') > 100
+       or char_length(btrim(v_page ->> 'title')) not between 1 and 100
        or coalesce(jsonb_typeof(v_page -> 'text'), 'string') <> 'string'
+       or coalesce(jsonb_typeof(v_page -> 'caption'), 'string') <> 'string'
+       or coalesce(jsonb_typeof(v_page -> 'image'), 'string') <> 'string'
+       or coalesce(jsonb_typeof(v_page -> 'video'), 'string') <> 'string'
        or char_length(coalesce(v_page ->> 'text','')) > 5000
        or char_length(coalesce(v_page ->> 'caption','')) > 240
        or char_length(coalesce(v_page ->> 'image','')) > 2048
-       or char_length(coalesce(v_page ->> 'video','')) > 2048 then
+       or char_length(coalesce(v_page ->> 'video','')) > 2048
+       or (nullif(v_page ->> 'image','') is not null and nullif(v_page ->> 'video','') is not null) then
       raise exception 'Invalid Room page content' using errcode = '22023';
     end if;
     if nullif(v_page ->> 'image','') is not null
-       and (left(v_page ->> 'image', 1) <> '/' or left(v_page ->> 'image', 2) = '//')
+       and (left(v_page ->> 'image', 1) <> '/' or left(v_page ->> 'image', 2) = '//' or position('..' in v_page ->> 'image') > 0 or position(E'\\\\' in v_page ->> 'image') > 0)
        and left(v_page ->> 'image', 8) <> 'https://' then
       raise exception 'Room images must use a site path or HTTPS URL' using errcode = '22023';
     end if;
     if nullif(v_page ->> 'video','') is not null
-       and (left(v_page ->> 'video', 1) <> '/' or left(v_page ->> 'video', 2) = '//')
+       and (left(v_page ->> 'video', 1) <> '/' or left(v_page ->> 'video', 2) = '//' or position('..' in v_page ->> 'video') > 0 or position(E'\\\\' in v_page ->> 'video') > 0)
        and left(v_page ->> 'video', 8) <> 'https://' then
       raise exception 'Room videos must use a site path or HTTPS URL' using errcode = '22023';
     end if;
