@@ -27,8 +27,9 @@ function start() {
   const label = () => {
     const showing = !userHidden;
     button.setAttribute('aria-pressed', String(showing));
-    button.setAttribute('aria-label', showing ? 'Hide Plana' : 'Show Plana');
-    button.title = showing ? 'Hide Plana' : 'Show Plana';
+    const name = world && world.nav().where === 'learn' ? 'Pixe' : 'Plana';
+    button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + name);
+    button.title = (showing ? 'Hide ' : 'Show ') + name;
   };
   label();
   document.body.append(button);
@@ -75,6 +76,7 @@ function start() {
         await s.load();
         await yieldMain();
         world = new World();
+        label(); // set the correct Learn-only name on first load, before any navigation mutation occurs
         director = new Director(s, world, { reduced, suppress: on => { autoHidden = on; apply(); } });
         world.raw = promote;
         await yieldMain();
@@ -86,7 +88,7 @@ function start() {
         music = new Music(); director.music = music; music.onChange = () => director.onMusic();   // listens to the player; never controls it
         const dropMs = params.has('planaDebug') ? Number(params.get('planaDropMs')) : 0;          // a test knob (debug mode only): the pause between two dropped messages
         drops = new Drops({ talk, stage: s, world, director, music, reduced, interval: dropMs > 0 ? dropMs : undefined }); talk.drops = drops;
-        world.on((reason, nav) => { readInsets(); lift(); if (stage) { hints.onWorld(reason, nav); director.onWorld(reason, nav); talk.onWorld(reason, nav); drops.onWorld(reason, nav); } });
+        world.on((reason, nav) => { readInsets(); lift(); label(); if (stage) { hints.onWorld(reason, nav); director.onWorld(reason, nav); talk.onWorld(reason, nav); drops.onWorld(reason, nav); } });
         addEventListener('scroll', () => { if (s.visible) s.scrolled(); }, { passive: true, capture: true });   // capture: a popup that scrolls inside itself carries her with it
         document.addEventListener('visibilitychange', () => { if (!document.hidden) s.wake(); });
         // she glances at where the visitor points or taps (never at the page content, only at the screen position)

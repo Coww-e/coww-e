@@ -649,7 +649,7 @@ html.jv-lock{overflow:hidden}
  gap:max(9px,calc(20px - 4vw));
  padding:0 15px;
  border:1px solid #303030;
- border-left:2px solid #e9e9e9;
+ border-left:1px solid #303030;
  border-radius:3px;
  background:linear-gradient(105deg,#171717 0%,#0b0b0b 68%,#080808 100%);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 18px rgba(0,0,0,.18);
@@ -890,10 +890,23 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 #jayeLearn button:focus-visible,#jayeLearn .jl-tile:focus-visible{outline:2px solid var(--lr-cobalt);outline-offset:2px}
 #jayeLearn .jl-profile-art>p{color:#bdbdbd}
 
+
+/* Learn guided help: restrained cards, matching the existing light editorial palette. */
+#jayeLearn .jl-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+#jayeLearn .jl-guide-card{min-width:0;padding:18px;border:1px solid var(--k2);border-radius:12px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+#jayeLearn .jl-guide-kicker{display:block;margin-bottom:12px;color:var(--kg);font-size:9px;font-weight:700;letter-spacing:.18em}
+#jayeLearn .jl-guide-card h3{margin:0 0 8px;color:var(--lr-ink);font-size:21px;letter-spacing:-.035em}
+#jayeLearn .jl-guide-card p{margin:0;color:var(--lr-body);font-size:13px;line-height:1.7}
+#jayeLearn .jl-guide-card .jl-guide-note{margin-top:10px;color:var(--kg);font-size:11px}
+#jayeLearn .jl-guide-clove{background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(238,241,248,.78))}
+#jayeLearn .jl-guide-action{display:inline-flex;align-items:center;gap:12px;margin-top:16px;padding:9px 12px;border:1px solid rgba(13,14,18,.22);border-radius:7px;background:#101116;color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+#jayeLearn .jl-guide-action span{font-size:14px}
+@media(max-width:560px){#jayeLearn .jl-guide-grid{grid-template-columns:1fr;gap:10px}#jayeLearn .jl-guide-card{padding:16px}}
+
 /* Learn — red raised to about 5%: a short rule under the title, the Access number, and the closing signature */
 #jayeLearn .jv-title::after{content:"";display:block;width:36px;height:3px;margin-top:18px;background:var(--lr-red)}
 #jayeLearn .jl-access .jl-number{color:var(--lr-red)}
-#jayeLearn .jl-ending .jl-signature{color:var(--lr-red)}
+#jayeLearn .jl-ending .jl-signature{color:var(--lr-ink)}
 
 /* Page overlays (Studio, Learn, Support): nothing from the feed may show through or around them.
    Seen on phones: when the browser toolbar moves at the end of a scroll, the feed's images flashed in the gap for about a second. */
