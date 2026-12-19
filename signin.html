@@ -111,22 +111,21 @@ function signedIn(){
  $('signInBox').hidden=true;$('signedIn').hidden=false;
 }
 let clerkLoadPromise=null;
+let startPromise=null;
 let signInMounted=false;
 let authListenerAdded=false;
 let signedInFallbackTimer=null;
-let signInAttempt=0;
+let clerkLoadTimedOut=false;
 function loadClerkOnce(){
  if(!clerkLoadPromise){
   clerkLoadPromise=Promise.resolve().then(()=>window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}})).catch(error=>{
-   // A rejected load has settled, so a later user retry may safely start a fresh attempt.
    clerkLoadPromise=null;
    throw error;
   });
  }
  return clerkLoadPromise;
 }
-async function start(){
- const attempt=++signInAttempt;
+async function initializeSignIn(){
  $('retry').hidden=true;
  say('Loading sign-in…');
  try{
@@ -135,11 +134,12 @@ async function start(){
   try{
    await Promise.race([
     loadClerkOnce(),
-    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Clerk initialization timed out.')),15000)})
+    new Promise((_,reject)=>{timeoutId=setTimeout(()=>{
+     clerkLoadTimedOut=true;
+     reject(new Error('Clerk initialization timed out.'));
+    },15000)})
    ]);
   }finally{clearTimeout(timeoutId)}
-  if(attempt!==signInAttempt)return;
-  // Returning from Google with the session already made: go straight back to the archive.
   if(window.Clerk.user&&location.hash.startsWith('#/')){location.replace('./');return}
   if(window.Clerk.user){signedIn();return}
   if(!authListenerAdded){
@@ -147,7 +147,8 @@ async function start(){
     if(user&&!signedInFallbackTimer){
      signedInFallbackTimer=setTimeout(()=>{
       if(signInMounted){
-       window.Clerk.unmountSignIn($('signInBox'));
+       try{window.Clerk.unmountSignIn($('signInBox'))}
+       catch(error){console.warn('Clerk sign-in cleanup failed:',error)}
        signInMounted=false;
        signedIn();
       }
@@ -162,12 +163,15 @@ async function start(){
   }
   say('');
  }catch(error){
-  if(attempt!==signInAttempt)return;
   console.error('Clerk initialization failed:',error);
   unavailable();
  }
 }
-$('retry').onclick=()=>{if(!window.Clerk)location.reload();else start()};
+function start(){
+ if(startPromise)return startPromise;
+ startPromise=initializeSignIn().finally(()=>{startPromise=null});
+ return startPromise;
+}
 $('signOut').onclick=async()=>{
  const button=$('signOut');button.disabled=true;
  try{await window.Clerk.signOut();location.replace('signin.html')}

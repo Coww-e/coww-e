@@ -649,7 +649,7 @@ html.jv-lock{overflow:hidden}
  gap:max(9px,calc(20px - 4vw));
  padding:0 15px;
  border:1px solid #303030;
- border-left:2px solid #e9e9e9;
+ border-left:1px solid #303030;
  border-radius:3px;
  background:linear-gradient(105deg,#171717 0%,#0b0b0b 68%,#080808 100%);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 18px rgba(0,0,0,.18);
@@ -890,10 +890,6 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 #jayeLearn button:focus-visible,#jayeLearn .jl-tile:focus-visible{outline:2px solid var(--lr-cobalt);outline-offset:2px}
 #jayeLearn .jl-profile-art>p{color:#bdbdbd}
 
-/* Learn — red is reserved for the title marker and Access accent; the closing signature stays ink-black. */
-#jayeLearn .jv-title::after{content:"";display:block;width:36px;height:3px;margin-top:18px;background:var(--lr-red)}
-#jayeLearn .jl-access .jl-number{color:var(--lr-red)}
-#jayeLearn .jl-ending .jl-signature{color:var(--lr-ink)}
 
 /* Learn guided help: restrained cards, matching the existing light editorial palette. */
 #jayeLearn .jl-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
@@ -907,9 +903,11 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 #jayeLearn .jl-guide-action span{font-size:14px}
 @media(max-width:560px){#jayeLearn .jl-guide-grid{grid-template-columns:1fr;gap:10px}#jayeLearn .jl-guide-card{padding:16px}}
 
-/* Learn ending: keep the closing note and its page footer together on short mobile screens. */
-#jayeLearn .jv-body{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
-#jayeLearn .jv-foot{margin-top:36px}
+/* Learn — red raised to about 5%: a short rule under the title, the Access number, and the closing signature */
+#jayeLearn .jv-title::after{content:"";display:block;width:36px;height:3px;margin-top:18px;background:var(--lr-red)}
+#jayeLearn .jl-access .jl-number{color:var(--lr-red)}
+#jayeLearn .jl-ending .jl-signature{color:var(--lr-ink)}
+
 /* Page overlays (Studio, Learn, Support): nothing from the feed may show through or around them.
    Seen on phones: when the browser toolbar moves at the end of a scroll, the feed's images flashed in the gap for about a second. */
 html.jv-lock .shell,html.jv-lock footer{visibility:hidden;transition:visibility 0s .5s}
