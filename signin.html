@@ -105,17 +105,20 @@ const APPEARANCE={
 };
 const $=id=>document.getElementById(id);
 const say=text=>{$('state').textContent=text;$('state').hidden=!text};
-function unavailable(){say('Sign-in is temporarily unavailable. Check your connection and try again.');$('retry').hidden=false}
+function unavailable(){
+ say('Sign-in is temporarily unavailable. Check your connection and try again.');
+ $('retry').hidden=false;
+}
 function signedIn(){
  say('You are signed in.');
- $('signInBox').hidden=true;$('signedIn').hidden=false;
+ $('signInBox').hidden=true;
+ $('signedIn').hidden=false;
 }
 let clerkLoadPromise=null;
 let startPromise=null;
 let signInMounted=false;
 let authListenerAdded=false;
 let signedInFallbackTimer=null;
-let clerkLoadTimedOut=false;
 function loadClerkOnce(){
  if(!clerkLoadPromise){
   clerkLoadPromise=Promise.resolve().then(()=>window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}})).catch(error=>{
@@ -124,6 +127,26 @@ function loadClerkOnce(){
   });
  }
  return clerkLoadPromise;
+}
+function clearSignedInFallback(){
+ if(signedInFallbackTimer!==null){
+  clearTimeout(signedInFallbackTimer);
+  signedInFallbackTimer=null;
+ }
+}
+function scheduleSignedInFallback(){
+ clearSignedInFallback();
+ signedInFallbackTimer=setTimeout(()=>{
+  signedInFallbackTimer=null;
+  // The auth state may have changed while the fallback was waiting.
+  if(!window.Clerk?.user)return;
+  if(signInMounted){
+   try{window.Clerk.unmountSignIn($('signInBox'))}
+   catch(error){console.warn('Clerk sign-in cleanup failed:',error)}
+   signInMounted=false;
+  }
+  signedIn();
+ },4000);
 }
 async function initializeSignIn(){
  $('retry').hidden=true;
@@ -134,26 +157,15 @@ async function initializeSignIn(){
   try{
    await Promise.race([
     loadClerkOnce(),
-    new Promise((_,reject)=>{timeoutId=setTimeout(()=>{
-     clerkLoadTimedOut=true;
-     reject(new Error('Clerk initialization timed out.'));
-    },15000)})
+    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Clerk initialization timed out.')),15000)})
    ]);
   }finally{clearTimeout(timeoutId)}
   if(window.Clerk.user&&location.hash.startsWith('#/')){location.replace('./');return}
   if(window.Clerk.user){signedIn();return}
   if(!authListenerAdded){
    window.Clerk.addListener(({user})=>{
-    if(user&&!signedInFallbackTimer){
-     signedInFallbackTimer=setTimeout(()=>{
-      if(signInMounted){
-       try{window.Clerk.unmountSignIn($('signInBox'))}
-       catch(error){console.warn('Clerk sign-in cleanup failed:',error)}
-       signInMounted=false;
-       signedIn();
-      }
-     },4000);
-    }
+    if(user)scheduleSignedInFallback();
+    else clearSignedInFallback();
    });
    authListenerAdded=true;
   }
@@ -172,6 +184,13 @@ function start(){
  startPromise=initializeSignIn().finally(()=>{startPromise=null});
  return startPromise;
 }
+// A fresh page context is the reliable recovery from a timed-out SDK load: it
+// discards any unresolved promise and lets the browser fetch both Clerk scripts again.
+$('retry').addEventListener('click',()=>{
+ $('retry').disabled=true;
+ say('Retrying sign-in…');
+ location.reload();
+});
 $('signOut').onclick=async()=>{
  const button=$('signOut');button.disabled=true;
  try{await window.Clerk.signOut();location.replace('signin.html')}
@@ -179,7 +198,6 @@ $('signOut').onclick=async()=>{
 };
 addEventListener('DOMContentLoaded',()=>{if(window.Clerk)start();else unavailable()},{once:true});
 // A page restored by the Back button starts fresh.
-addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()});
-</script>
+addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()});</script>
 </body>
 </html>
