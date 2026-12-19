@@ -3,7 +3,7 @@
   if (!button) return;
 
   // The feature's appearance is self-contained; the existing entry-opening action stays unchanged.
-  button.innerHTML = '<span class="hm-feature-play" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#fff"/><path d="M16 11.5 29 20 16 28.5Z" fill="#111"/></svg></span><span class="hm-feature-icon" aria-hidden="true"></span><span class="hm-feature-copy"><span class="hm-feature-title"></span><span class="hm-feature-kind"></span></span>';
+  button.innerHTML = '<span class="hm-feature-icon" aria-hidden="true"></span><span class="hm-feature-copy"><span class="hm-feature-title"></span><span class="hm-feature-kind"></span></span>';
   const kindNode = button.querySelector('.hm-feature-kind');
   const titleNode = button.querySelector('.hm-feature-title');
   const iconNode = button.querySelector('.hm-feature-icon');
