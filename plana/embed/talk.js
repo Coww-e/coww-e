@@ -85,7 +85,12 @@ export class Talk {
     this.director.engage(false);
   }
   // the archive changed what is on screen (a dialog or a page opened): her panels step aside; the conversation itself is kept in memory
-  onWorld(reason, nav) { if (this.open && navSig(nav) !== this.sig) this.close(); }
+  onWorld(reason, nav) {
+    const name = nav.where === 'learn' ? 'Pixe' : 'Plana';
+    this.panel.setAttribute('aria-label', name);
+    this.key.textContent = 'Talk to ' + name;
+    if (this.open && navSig(nav) !== this.sig) this.close();
+  }
   promote() { if (this.tipOn) { try { this.tip.hidePopover(); this.tip.showPopover(); } catch (_) { /* not a popover */ } } }
 
   showPop(el) { if (el.hasAttribute('popover')) { if (!el.matches(':popover-open')) { try { el.showPopover(); } catch (_) { /* already open */ } } } else el.hidden = false; }
