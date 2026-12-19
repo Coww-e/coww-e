@@ -1032,6 +1032,9 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
   const button = page.locator('.jp-latest .jp-room');
   await button.waitFor({ state: 'visible', timeout: 5000 });
   assert.strictEqual((await button.textContent()).trim(), 'Visit in room');
+  await page.evaluate(() => Promise.all(document.getElementById('jayeProfile').getAnimations().map(a => a.finished.catch(() => {}))));
+  const profileFrame = await page.evaluate(() => { const d = document.getElementById('jayeProfile'), r = d.getBoundingClientRect(), c = getComputedStyle(d); return { box: [r.left, r.top, r.right, r.bottom], radius: c.borderRadius, shadow: c.boxShadow, border: c.borderTopWidth, screen: [innerWidth, innerHeight] }; });
+  assert.deepStrictEqual(profileFrame, { box: [0, 0, 390, 844], radius: '0px', shadow: 'none', border: '0px', screen: [390, 844] }, 'the profile is a full page, not a framed popup');
   const placed = await page.evaluate(() => { const b = document.querySelector('.jp-room').getBoundingClientRect(), c = document.querySelector('.jp-card').getBoundingClientRect(), l = document.querySelector('.jp-latest-card').getBoundingClientRect(); return { below: b.top >= l.bottom, centred: Math.abs((b.left + b.right) / 2 - (c.left + c.right) / 2) < 2 }; });
   assert.deepStrictEqual(placed, { below: true, centred: true }, 'the button sits under Latest addition, in the middle');
   await button.click();

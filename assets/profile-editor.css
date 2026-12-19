@@ -1,8 +1,7 @@
 /* Cowcos profile popup: scoped styles only. */
 dialog.jn-profile{
- width:min(400.86px,calc((95.79% - 26.78px) * 1.02));   /* 2% wider than before */
- max-width:calc(100% - 12px);                              /* the browser's own dialog limit would cap the extra 2% on a phone */
- min-height:min(506px,calc(100dvh - 32px));                /* 7% taller than before, room for "Visit in room" */
+ width:min(393px,calc(95.79% - 26.78px));
+ min-height:min(473px,calc(100dvh - 32px));
  max-height:calc(100dvh - 32px);
  overflow:visible;
  overscroll-behavior:contain;
@@ -363,4 +362,27 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jr-nav button:disabled{opacity:.3;cursor:default}
 .jr-nav .jn-icon{width:20px;height:20px;stroke-width:1.7}
 #jayeRoom button:focus-visible{outline:2px solid #171a1c;outline-offset:2px}
-.jp-card{padding-bottom:31px}   /* the close button moved to the top, so the card needs less room at the bottom: the button fits inside the +7% */
+
+
+/* Profile is a page, not a popup: edge to edge, no frame, one centred column. The two pages of the profile are this and the Room. */
+dialog.jn-profile{
+ position:fixed;inset:0;
+ width:100%;max-width:none;height:100%;max-height:none;min-height:0;
+ margin:0;padding:0;border:0;border-radius:0;box-shadow:none;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ animation:jv-in .44s cubic-bezier(.2,.85,.15,1);
+}
+dialog.jn-profile::backdrop{background:#f7f7f4;animation:none}
+.jn-profile .jp-card{box-sizing:border-box;width:100%;max-width:520px;min-height:100%;margin:0 auto;padding:30px 24px calc(40px + env(safe-area-inset-bottom,0px))}
+.jn-profile .jp-card{padding-top:56px}
+.jn-profile .jp-archive{margin-top:32px;padding-top:24px}
+.jn-profile .jp-archive-stats{margin-top:20px}
+.jn-profile .jp-fingerprint{margin-top:30px}
+.jn-profile .jp-latest{margin-top:28px;padding-top:22px}
+.jn-profile .jp-latest-card{margin-top:16px}
+.jn-profile .jp-room-wrap{margin-top:22px}
+.jn-profile .jp-card{display:flex;flex-direction:column}
+.jn-profile .jp-archive{flex:1 0 auto;display:flex;flex-direction:column}
+.jn-profile .jp-latest{margin-bottom:28px}
+.jn-profile .jp-chronology{margin-top:auto;transform:none!important}
+@media(prefers-reduced-motion:reduce){dialog.jn-profile{animation:none}}
