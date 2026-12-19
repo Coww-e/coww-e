@@ -125,6 +125,11 @@
   '<div class="jr"><article class="jr-page" id="roomPage" aria-live="polite"></article>'+
   '<span class="jr-count" id="roomCount" aria-live="polite" hidden></span>'+
   '<nav class="jr-nav" id="roomNav" aria-label="Room pages" hidden><button type="button" id="roomPrev" aria-label="Previous page">'+ICONS.back+'</button><button type="button" id="roomNext" aria-label="Next page">'+icon('<path d="M5 12h14M13 6l6 6-6 6"/>')+'</button></nav></div>');
+ // The Back button on the Room page is the owner's signature. It still goes back; if the picture is missing the arrow comes back.
+ {const back=room.querySelector('[data-close]'),sign=new Image();
+  sign.className='jr-sign';sign.alt='';sign.decoding='async';
+  sign.addEventListener('error',()=>{back.classList.remove('has-sign');back.innerHTML=ICONS.back});
+  sign.src='/assets/room/signature.png';back.classList.add('has-sign');back.replaceChildren(sign)}
  const roomPage=byId('roomPage'),roomCount=byId('roomCount'),roomNav=byId('roomNav'),roomPrev=byId('roomPrev'),roomNext=byId('roomNext');
  let roomItems=[],roomAt=0;
  // Only https (or this site's own) addresses are used for media; anything else is dropped.
