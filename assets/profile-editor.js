@@ -158,7 +158,7 @@
   let draft;try{draft=roomDraftFromUI()}catch(error){roomError.textContent=error.message;roomError.hidden=false;return}
   saving=true;roomSave.disabled=true;roomSave.textContent='Saving…';roomError.hidden=true;
   try{
-   const result=await client.rpc('save_archive_room',{p_room:draft});
+   const result=await client.rpc('save_archive_room',{p_room:draft,p_display_name:(profile.display_name||config.name||'Jaye').trim().slice(0,40)});
    if(result.error)throw result.error;
    profile.room=result.data;profileExists=true;render();roomEditor.close();
   }catch(error){console.error('Room save failed:',error);roomError.textContent=error?.message||'Room could not be saved. Please try again.';roomError.hidden=false}
