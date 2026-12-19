@@ -50,15 +50,19 @@
  function archiveMarkup(){
   const items=archiveItems();
   const total=items.length;
-  const count=kind=>items.filter(item=>item.kind===kind).length;
-  const images=count('image'),music=count('music'),notes=count('note');
+  let images=0,music=0,notes=0,newest=null,oldest=null,newestTime=-Infinity,oldestTime=Infinity,lastUpdated=0;
+  for(const item of items){
+   if(item.kind==='image')images++;
+   else if(item.kind==='music')music++;
+   else if(item.kind==='note')notes++;
+   const created=Date.parse(item.created_at);
+   const createdTime=Number.isFinite(created)?created:0;
+   if(!newest||createdTime>newestTime){newest=item;newestTime=createdTime}
+   if(!oldest||createdTime<oldestTime){oldest=item;oldestTime=createdTime}
+   const updated=Date.parse(item.updated_at||item.created_at);
+   if(Number.isFinite(updated)&&updated>lastUpdated)lastUpdated=updated;
+  }
   const percent=value=>total?Math.round(value/total*100):0;
-  const newest=[...items].sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))[0];
-  const oldest=[...items].sort((a,b)=>(Date.parse(a.created_at)||Infinity)-(Date.parse(b.created_at)||Infinity))[0];
-  const lastUpdated=items.reduce((latest,item)=>{
-   const value=Date.parse(item.updated_at||item.created_at)||0;
-   return value>latest?value:latest;
-  },0);
   const newestTitle=newest?(String(newest.title||'').trim()||((newest.kind||'entry').toUpperCase()+' ENTRY')):'No entries yet';
   const newestKind=newest?String(newest.kind||'entry').toUpperCase():'—';
   const newestImage=newest?archiveImageUrl(newest.image_path):'';
