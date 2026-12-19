@@ -399,3 +399,6 @@ dialog.jp-editor::backdrop{
 .jp-editor{
  -webkit-overflow-scrolling:touch;
 }
+
+/* Owner Room editor controls, scoped to its independent modal. */
+.jp-room-edit-wrap{display:flex;justify-content:flex-end;margin-top:8px}.jp-room-edit{padding:5px 8px;border:1px solid rgba(23,26,28,.18);border-radius:3px;background:transparent;color:#555d61;font:500 10px/1.2 var(--sans);cursor:pointer}.jp-room-edit:focus-visible{outline:2px solid #171a1c;outline-offset:3px}.jr-edit-page{margin:16px 0;padding:14px;border:1px solid #292929;border-radius:3px;background:#0d0d0d}.jr-edit-page>header{display:flex;align-items:center;justify-content:space-between;color:#eee}.jr-edit-page>header div{display:flex;gap:6px}.jr-edit-page>header button{width:30px;height:30px;border:1px solid #333;border-radius:2px;background:#111;color:#ddd}.jr-edit-page .jp-field{margin:12px 0}.jr-edit-page .jp-field textarea{min-height:100px}.jp-room-editor #jrAddPage{margin:8px 0 0;padding:8px 0}.jp-room-editor{overscroll-behavior:contain;touch-action:pan-y}
