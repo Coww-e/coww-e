@@ -1076,7 +1076,7 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
   assert.strictEqual(last.title, '<b>Third</b>', 'text is shown as text');
   assert.strictEqual(last.media + last.markup, 0, 'javascript:, plain-http addresses and markup in captions are dropped');
   assert.strictEqual(await page.evaluate(() => document.getElementById('roomNext').disabled), true, 'no page after the last one');
-  await page.locator('#roomNext').focus();
+  await page.locator('#roomPrev').focus();
   await page.keyboard.press('ArrowLeft');
   assert.strictEqual((await room()).count, '3/3', 'arrow keys do not hijack focused Room controls');
   await page.locator('#roomPage').evaluate(el => el.setAttribute('tabindex', '-1'));
