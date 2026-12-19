@@ -547,7 +547,7 @@ test('reduced motion: no gesture clips, but she still looks and her menu opens; 
   await ctx.close();
 });
 
-test('her button is only on the feed: gone under the menu, the profile, a page and the Room, and gone while the page scrolls', { skip, timeout: 120000 }, async () => {
+test('her button is only on the feed (and in Learn, where it switches her guide): gone under the menu, the profile, the other pages and the Room, and gone while the page scrolls', { skip, timeout: 120000 }, async () => {
   const { ctx, page, problems } = await open({ vp: PHONE, query: '?planaDebug&planaDropMs=0' });
   await page.waitForSelector('#planaToggle');
   const shown = () => page.evaluate(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; });
@@ -564,7 +564,7 @@ test('her button is only on the feed: gone under the menu, the profile, a page a
   for (const row of ['profile', 'studio', 'learn', 'support']) {
     await page.click('#jayeMenu .jn-row[data-go="' + row + '"]');
     await sleep(700);
-    assert.strictEqual(await shown(), false, 'no button on ' + row);
+    assert.strictEqual(await shown(), row === 'learn', row === 'learn' ? 'Learn keeps the button: it switches her guide' : 'no button on ' + row);
     await page.evaluate(() => history.back());
     await page.waitForFunction(() => document.getElementById('jayeMenu').open, null, { timeout: 5000 });
   }
