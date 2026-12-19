@@ -86,6 +86,59 @@ export function prepareModel(gltf, scene) {
   return { root, skinned, outlines, toonSwaps, morphs, framing, textures: textureStats(gltf) };
 }
 
+
+// Embedded loading uses this incremental version so model preparation does not monopolise
+// the main thread on slower phones. The full-screen viewer keeps the synchronous API above.
+export async function prepareModelAsync(gltf, scene) {
+  const root = gltf.scene;
+  scene.add(root);
+  const outlines = [], toonSwaps = [], morphs = new Map(), skinned = [];
+  root.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
+  const yieldMain = () => new Promise(resolve => setTimeout(resolve, 0));
+  const pause = async i => { if ((i + 1) % 2 === 0) await yieldMain(); };
+  for (let i = 0; i < skinned.length; i++) {
+    const mesh = skinned[i];
+    mesh.frustumCulled = false;
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const data = material.userData && material.userData.plana;
+    if (data && data.kind === 'toon') { const toon = toonMaterial(material, data); toonSwaps.push([mesh, material, toon]); mesh.material = toon; }
+    let node = mesh, info = null;
+    while (node && !info) { info = node.userData && node.userData.plana && node.userData.plana.outline; node = node.parent; }
+    const colour = info && info.per_material && info.per_material[material.name] && info.per_material[material.name].color_srgb8;
+    if (info && colour) { const outline = outlineMesh(mesh, info, colour); mesh.parent.add(outline); outlines.push(outline); }
+    if (mesh.morphTargetDictionary) {
+      for (const [name, index] of Object.entries(mesh.morphTargetDictionary)) {
+        if (!morphs.has(name)) morphs.set(name, []);
+        morphs.get(name).push([mesh.morphTargetInfluences, index]);
+      }
+    }
+    await pause(i);
+  }
+  await yieldMain();
+  root.updateMatrixWorld(true);
+  const cheap = [];
+  const boxes = new Map();
+  const all = skinned.concat(outlines);
+  for (let i = 0; i < all.length; i++) {
+    const mesh = all[i], position = mesh.geometry && mesh.geometry.getAttribute('position');
+    if (position && atBindPose([mesh])) {
+      if (!boxes.has(mesh.geometry)) boxes.set(mesh.geometry, new THREE.Box3().setFromBufferAttribute(position));
+      mesh.boundingBox = boxes.get(mesh.geometry);
+      cheap.push(mesh);
+    }
+    await pause(i);
+  }
+  await yieldMain();
+  const box = new THREE.Box3().setFromObject(root);
+  const faceMesh = skinned.find(m => m.name.startsWith('Body_face'));
+  const faceBox = faceMesh ? new THREE.Box3().setFromObject(faceMesh) : null;
+  for (const mesh of cheap) mesh.boundingBox = null;
+  const faceY = faceBox ? (faceBox.min.y + faceBox.max.y) / 2 : box.max.y - 0.2;
+  const framing = { height: box.max.y - box.min.y, width: box.max.x - box.min.x, bottom: box.min.y, faceY };
+  await yieldMain();
+  return { root, skinned, outlines, toonSwaps, morphs, framing, textures: textureStats(gltf) };
+}
+
 // When every bone still sits exactly where the skin was made for (it does in this file), a skinned mesh is the same shape as its plain geometry, so its box is the geometry's box.
 // That saves moving 100,000+ vertices through the bones one by one in JavaScript, which froze the page for a moment while she loaded. Any bone posed differently: null, and the exact way is used.
 const _m = new THREE.Matrix4();
