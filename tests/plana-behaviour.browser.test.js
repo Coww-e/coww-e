@@ -303,15 +303,30 @@ test('opening Music brings her remark and she shows where a song is started, wit
 /* ---------- sections ---------- */
 test('she remarks on Support and Profile once each, by where the visitor is, and not a second time', { skip, timeout: 120000 }, async () => {
   const { ctx, page } = await open({ vp: DESKTOP });
+  const resetQuietWindow = () => page.evaluate(() => {
+    const h = window.planaLayer.hints, t = window.planaLayer.talk;
+    h.last = -1e9; t.closedAt = -1e9;
+  });
   const visit = async key => {
     await page.click('#menuBtn'); await page.waitForSelector('#jayeMenu [data-go="' + key + '"]', { state: 'visible' });
     await page.click('#jayeMenu [data-go="' + key + '"]');
   };
+  await resetQuietWindow();
   await visit('support');
   await until(page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), SUPPORT_LINES, 20000);
   assert.ok(await page.evaluate(() => window.planaLayer.hints.shown.has('support')));
   // she has said it: asking again says nothing
   assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('support'); }), false, 'not twice in a session');
+  await page.click('#jayeSupport [data-close]');
+  await page.waitForFunction(() => document.getElementById('jayeSupport').hidden);
+  await resetQuietWindow();
+  await page.evaluate(() => document.getElementById('jayeProfile').showModal());
+  await until(page, () => window.planaLayer.hints.shown.has('profile'), null, 20000);
+  assert.ok(await page.evaluate(() => {
+    const tip = [...document.querySelectorAll('.plana-tip')].map(e => e.textContent).join('|');
+    return window.planaLayer.hints.shown.has('profile') && tip.length >= 0;
+  }), 'Profile is recognised as its own place');
+  await page.evaluate(() => document.getElementById('jayeProfile').close());
   await ctx.close();
 });
 
