@@ -1042,6 +1042,14 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
   await page.evaluate(() => Promise.all(document.getElementById('jayeRoom').getAnimations().map(a => a.finished.catch(() => {}))));
   const frame = await page.evaluate(() => { const r = document.getElementById('jayeRoom').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; });
   assert.deepStrictEqual(frame, [0, 0, 390, 844, 390, 844], 'the Room fills the whole screen');
+  await page.waitForFunction(() => { const i = document.querySelector('#roomPage img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 });
+  const sample = await room();
+  assert.deepStrictEqual([sample.count, sample.title, sample.media], ['1/3', 'Welcome to the room', 1], 'the sample pages from assets/profile.js are in the room, picture loaded');
+  await page.click('#jayeRoom [data-close]');
+  await page.waitForFunction(() => document.getElementById('jayeProfile').open && document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
+  await page.evaluate(() => { window.JAYE_PROFILE.room.pages = []; window.dispatchEvent(new Event('cowcos:archive-updated')); });
+  await page.click('.jp-room');
+  await page.waitForFunction(() => !document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
   assert.ok((await room()).empty, 'with no pages set it says so instead of showing nothing');
   await page.click('#jayeRoom [data-close]');
   await page.waitForFunction(() => document.getElementById('jayeProfile').open && document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
