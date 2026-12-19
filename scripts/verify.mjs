@@ -18,7 +18,8 @@ const jsFiles = [
   'assets/moment-card.js',
   'assets/profile-editor.js',
   'assets/profile.js',
-  'assets/vinyl-room.js'
+  'assets/vinyl-room.js',
+  'api/agent.js'
 ];
 
 check('JavaScript assets parse', () => {

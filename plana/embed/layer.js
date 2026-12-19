@@ -14,6 +14,7 @@ function start() {
 
   let userHidden = read() === 'hidden';            // the visitor turned her off
   let autoHidden = false;                          // no safe place on the page right now (a full-screen page covers everything)
+  const inChat = () => document.documentElement.classList.contains('jv-agent');   // the Agent chat is full of text the visitor is typing and reading: she and her button stay out of it
   let stage = null, world = null, director = null, talk = null, hints = null, music = null, drops = null, loading = null, failed = false, worldOn = false;
 
   // ---------- the button: plain HTML, always there ----------
@@ -109,9 +110,11 @@ function start() {
   function apply() {
     if (!stage) return;
     // while she is hidden by the visitor the page is not watched at all; while only a full-screen page covers her, it is (to know when there is room again)
-    if (userHidden && worldOn) { world.stop(); worldOn = false; }
-    else if (!userHidden && !worldOn) { world.start(); worldOn = true; }
-    const want = !userHidden && !autoHidden;
+    // Clove is a full-screen view: stop page-layout observers while it is open.
+    const watchWorld = !userHidden && !inChat();
+    if (watchWorld && !worldOn) { world.start(); worldOn = true; }
+    else if (!watchWorld && worldOn) { world.stop(); worldOn = false; }
+    const want = !userHidden && !autoHidden && !inChat();
     if (want && !stage.visible) {
       if (els.layer.showPopover && !els.layer.matches(':popover-open')) { try { els.layer.showPopover(); } catch (_) { /* already open */ } }
       stage.resize(); director.dirty = true; director.pending = null; director.attendUntil = -1;   // nothing half-done from before she was hidden
@@ -137,6 +140,9 @@ function start() {
     apply();
   }
   button.addEventListener('click', toggle);
+  // she leaves when the Agent chat opens and comes back (to where she was) when it closes
+  let wasInChat = inChat();
+  new MutationObserver(() => { const now = inChat(); if (now === wasInChat) return; wasInChat = now; if (stage) apply(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // ---------- when to load ----------
   const connection = navigator.connection || {};
