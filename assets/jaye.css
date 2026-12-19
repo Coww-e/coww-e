@@ -899,7 +899,7 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 #jayeLearn .jl-guide-card p{margin:0;color:var(--lr-body);font-size:13px;line-height:1.7}
 #jayeLearn .jl-guide-card .jl-guide-note{margin-top:10px;color:var(--kg);font-size:11px}
 #jayeLearn .jl-guide-clove{background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(238,241,248,.78))}
-#jayeLearn .jl-guide-action{display:inline-flex;align-items:center;gap:12px;margin-top:16px;padding:9px 12px;border:1px solid rgba(13,14,18,.22);border-radius:7px;background:#101116;color:#fff;font:600 12px inherit;cursor:pointer}
+#jayeLearn .jl-guide-action{display:inline-flex;align-items:center;gap:12px;margin-top:16px;padding:9px 12px;border:1px solid rgba(13,14,18,.22);border-radius:7px;background:#101116;color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 #jayeLearn .jl-guide-action span{font-size:14px}
 @media(max-width:560px){#jayeLearn .jl-guide-grid{grid-template-columns:1fr;gap:10px}#jayeLearn .jl-guide-card{padding:16px}}
 
