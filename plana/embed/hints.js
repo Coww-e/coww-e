@@ -27,13 +27,14 @@ const set = (store, k, v) => { try { window[store].setItem(k, v); } catch (_) { 
 export class Hints {
   constructor({ talk, stage, world }) {
     this.talk = talk; this.stage = stage; this.world = world;
-    this.on = false; this.timer = 0; this.last = -1e9; this.key = null; this.changes = 0; this.greeted = false; this.welcomeTimer = 0; this.tries = 0;
+    this.on = false; this.timer = 0; this.last = -1e9; this.key = null; this.pendingKey = null; this.changes = 0; this.greeted = false; this.welcomeTimer = 0; this.tries = 0;
     let seen = []; try { seen = JSON.parse(get('sessionStorage', SEEN) || '[]'); } catch (_) { seen = []; }
     this.shown = new Set(Array.isArray(seen) ? seen : []);
   }
   // she is on the page (first time, or back after being hidden)
   arrive() {
     this.on = true; this.key = this.keyFor(this.world.nav());          // where the visitor already is is not news
+    if (this.pendingKey && this.pendingKey === this.key && !this.shown.has(this.pendingKey)) this.remarkIn(this.pendingKey, 1800, 0);
     if (this.greeted || get('sessionStorage', WELCOME)) return;        // one greeting per browser session
     const at = Number(get('localStorage', WELCOME_AT));
     if (at && Date.now() - at < WELCOME_GAP && Date.now() >= at) { this.greeted = true; set('sessionStorage', WELCOME, '1'); return; }   // greeted this device a short while ago
@@ -69,6 +70,7 @@ export class Hints {
     if (key === this.key) return;                                       // only a real change of place counts
     this.key = key; this.changes++;
     clearTimeout(this.timer);
+    this.pendingKey = key && !this.shown.has(key) ? key : null;
     if (!key) return;
     this.remarkIn(key, 1800, 0);
   }
@@ -76,7 +78,7 @@ export class Hints {
   remarkIn(key, ms, tries = 0) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
-      if (!this.on || this.keyFor(this.world.nav()) !== key) return;   // the visitor has already moved on
+      if (!this.on || !this.stage.visible || this.keyFor(this.world.nav()) !== key) return;   // the visitor has already moved on or Plana is hidden
       if (this.shown.has(key) || this.shown.size >= MOST) {
         if (this.changes >= 5 && !this.shown.has('around')) this.say('around');
         return;
@@ -96,12 +98,12 @@ export class Hints {
   }
   say(id) {
     const now = performance.now();
-    if (!this.on || !TEXT[id] || this.shown.has(id) || this.shown.size >= MOST || document.hidden) return false;
+    if (!this.on || !this.stage.visible || !TEXT[id] || this.shown.has(id) || this.shown.size >= MOST || document.hidden) return false;
     if (now - this.last < PAUSE || this.talk.quiet < AFTER_CLOSE || this.stage.goal) return false;   // (nor while she is walking)
     const line = chooseLine(id === 'hi' ? 'welcome' : 'hints', TEXT[id]);
     if (!this.talk.say(line)) return false;                              // not while a panel or chat is open, or she is being moved
     rememberLine(id === 'hi' ? 'welcome' : 'hints', line);
-    this.last = now; this.shown.add(id); set('sessionStorage', SEEN, JSON.stringify([...this.shown]));
+    this.last = now; this.shown.add(id); if (this.pendingKey === id) this.pendingKey = null; set('sessionStorage', SEEN, JSON.stringify([...this.shown]));
     if (this.onSaid) this.onSaid(id);                                   // (layer.js: with the music remark she also shows where a song is started)
     return true;
   }
