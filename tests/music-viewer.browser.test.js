@@ -814,6 +814,32 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   await context.close();
 });
 
+test('the tab underline changes section by fading and growing (transform and opacity only, no layout) and always ends centred under the open tab', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  const geometry = () => page.evaluate(() => {
+    const ink = document.querySelector('.tab-ink'), tab = document.querySelector('.tab.active'), a = ink.getBoundingClientRect(), b = tab.getBoundingClientRect();
+    return { centre: Math.round(a.left + a.width / 2), tabCentre: Math.round(b.left + b.width / 2), width: Math.round(a.width), tabWidth: b.width, opacity: getComputedStyle(ink).opacity, name: tab.dataset.filter };
+  });
+  await sleep(500);
+  const first = await geometry();
+  assert.ok(Math.abs(first.centre - first.tabCentre) <= 1 && Math.abs(first.width - first.tabWidth * 1.2) <= 2, 'the underline starts centred under the open tab');
+  const names = await page.$$eval('.tab', list => list.map(tab => tab.dataset.filter));
+  const next = names.find(name => name !== first.name);
+  await page.click('.tab[data-filter="' + next + '"]');
+  const props = await page.evaluate(() => {
+    const animation = document.querySelector('.tab-ink').getAnimations()[0];
+    return animation ? [...new Set(animation.effect.getKeyframes().flatMap(frame => Object.keys(frame)))].filter(key => !['offset', 'easing', 'composite', 'computedOffset'].includes(key)) : null;
+  });
+  assert.ok(props && props.length, 'the underline has a running animation right after the tap');
+  assert.deepStrictEqual(props.sort(), ['opacity', 'transform'], 'only the compositor properties animate: no left, width or height');
+  await sleep(700);
+  const after = await geometry();
+  assert.strictEqual(after.name, next);
+  assert.ok(Math.abs(after.centre - after.tabCentre) <= 1 && Math.abs(after.width - after.tabWidth * 1.2) <= 2 && after.opacity === '1', 'after the switch the underline is full and centred under the new tab');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
 test('the home video keeps its size and its picture while the page scrolls: only the header condenses', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   const read = () => page.evaluate(() => { const s = document.querySelector('.archive-stage-space'), v = s.querySelector('video'), r = s.getBoundingClientRect(); return { w: r.width, h: r.height, stage: getComputedStyle(s).transform, video: getComputedStyle(v).transform, header: getComputedStyle(document.querySelector('.top')).getPropertyValue('--c') }; });

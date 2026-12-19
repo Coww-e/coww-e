@@ -636,9 +636,9 @@ html{scroll-padding-top:68px}
  .top .search-close{display:grid;place-items:center;flex:0 0 40px;height:40px;padding:0;border:0;background:transparent;color:#fff}
  .top .search-close svg{width:15px;height:15px;stroke-width:1.1}
 }
-/* Tabs: no box or fill. The letters spring under the finger and a thin underline stretches across */
+/* Tabs: no box or fill. The letters spring under the finger and a thin underline fades over to the new section */
 .toolbar .tabs{position:relative;gap:24px;padding:4px 0 4px 5px}
-.tab-ink{position:absolute;left:0;bottom:-3px;width:0;height:2px;background:var(--ink);pointer-events:none}
+.tab-ink{position:absolute;left:0;bottom:-3px;width:1px;height:2px;background:var(--ink);pointer-events:none;transform-origin:0 50%;transform:scaleX(0);will-change:transform,opacity}
 .tabs .tab{position:relative;padding:7px 0;line-height:1.5;transform:none!important;transition:color .2s ease!important}
 .tabs .tab.active{color:#111;font-size:14px!important;font-weight:600!important}
 .tabs .tab .word{display:block;transition:transform .34s cubic-bezier(.2,.8,.2,1)}
