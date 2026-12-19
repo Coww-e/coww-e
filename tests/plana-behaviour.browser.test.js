@@ -308,7 +308,10 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
     h.last = -1e9; t.closedAt = -1e9;
   });
   const visit = async key => {
-    await page.click('#menuBtn');
+    // Closing a page opened over the menu returns to the still-open menu.
+    // Only toggle the menu button when the menu is actually closed.
+    const menuOpen = await page.evaluate(() => document.getElementById('jayeMenu').open);
+    if (!menuOpen) await page.click('#menuBtn');
     await page.waitForSelector('#jayeMenu [data-go="' + key + '"]', { state: 'visible' });
     await page.click('#jayeMenu [data-go="' + key + '"]');
   };
