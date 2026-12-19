@@ -73,13 +73,25 @@ export class Hints {
     this.remarkIn(key, 1800, 0);
   }
   // A remark waits for her to stand still: said while she is walking (the page just opened and made room) it would be taken away again at once, and still count as said.
-  remarkIn(key, ms, tries) {
+  remarkIn(key, ms, tries = 0) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       if (!this.on || this.keyFor(this.world.nav()) !== key) return;   // the visitor has already moved on
-      if (this.stage.goal && tries < 5) { this.remarkIn(key, 1200, tries + 1); return; }
-      if (!this.shown.has(key)) this.say(key);
-      else if (this.changes >= 5 && !this.shown.has('around')) this.say('around');
+      if (this.shown.has(key) || this.shown.size >= MOST) {
+        if (this.changes >= 5 && !this.shown.has('around')) this.say('around');
+        return;
+      }
+      // Wait for every existing quiet rule, rather than giving up after a fixed number
+      // of movement retries. A slow transition must not consume the one remark for a page.
+      const now = performance.now();
+      const wait = Math.max(
+        this.stage.goal ? 1200 : 0,
+        PAUSE - (now - this.last),
+        AFTER_CLOSE - this.talk.quiet,
+        this.talk.open || this.talk.tipOn || this.talk.dropOn || this.stage.drag ? 900 : 0
+      );
+      if (wait > 0) { this.remarkIn(key, wait + 40, tries + 1); return; }
+      if (!this.say(key)) this.remarkIn(key, 1000, tries + 1);
     }, ms);
   }
   say(id) {
