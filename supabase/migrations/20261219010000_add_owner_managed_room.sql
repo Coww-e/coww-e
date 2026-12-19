@@ -55,12 +55,12 @@ begin
       raise exception 'Invalid Room page content' using errcode = '22023';
     end if;
     if nullif(v_page ->> 'image','') is not null
-       and (left(v_page ->> 'image', 1) <> '/' or left(v_page ->> 'image', 2) = '//' or position('..' in v_page ->> 'image') > 0 or position(E'\\\\' in v_page ->> 'image') > 0)
+       and (left(v_page ->> 'image', 1) <> '/' or left(v_page ->> 'image', 2) = '//' or position('..' in v_page ->> 'image') > 0 or position(E'\\' in v_page ->> 'image') > 0)
        and left(v_page ->> 'image', 8) <> 'https://' then
       raise exception 'Room images must use a site path or HTTPS URL' using errcode = '22023';
     end if;
     if nullif(v_page ->> 'video','') is not null
-       and (left(v_page ->> 'video', 1) <> '/' or left(v_page ->> 'video', 2) = '//' or position('..' in v_page ->> 'video') > 0 or position(E'\\\\' in v_page ->> 'video') > 0)
+       and (left(v_page ->> 'video', 1) <> '/' or left(v_page ->> 'video', 2) = '//' or position('..' in v_page ->> 'video') > 0 or position(E'\\' in v_page ->> 'video') > 0)
        and left(v_page ->> 'video', 8) <> 'https://' then
       raise exception 'Room videos must use a site path or HTTPS URL' using errcode = '22023';
     end if;
