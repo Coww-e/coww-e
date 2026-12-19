@@ -20,10 +20,11 @@ begin
     raise exception 'Archive owner access required' using errcode = '42501';
   end if;
 
-  if jsonb_typeof(p_room) <> 'object'
-     or jsonb_typeof(p_room -> 'enabled') <> 'boolean'
-     or jsonb_typeof(p_room -> 'label') <> 'string'
-     or jsonb_typeof(p_room -> 'pages') <> 'array' then
+  if p_room is null
+     or jsonb_typeof(p_room) is distinct from 'object'
+     or jsonb_typeof(p_room -> 'enabled') is distinct from 'boolean'
+     or jsonb_typeof(p_room -> 'label') is distinct from 'string'
+     or jsonb_typeof(p_room -> 'pages') is distinct from 'array' then
     raise exception 'Invalid Room structure' using errcode = '22023';
   end if;
 
@@ -39,8 +40,8 @@ begin
 
   for v_page in select value from jsonb_array_elements(v_pages)
   loop
-    if jsonb_typeof(v_page) <> 'object'
-       or jsonb_typeof(v_page -> 'title') <> 'string'
+    if jsonb_typeof(v_page) is distinct from 'object'
+       or jsonb_typeof(v_page -> 'title') is distinct from 'string'
        or char_length(v_page ->> 'title') > 100
        or coalesce(jsonb_typeof(v_page -> 'text'), 'string') <> 'string'
        or char_length(coalesce(v_page ->> 'text','')) > 5000
@@ -50,12 +51,12 @@ begin
       raise exception 'Invalid Room page content' using errcode = '22023';
     end if;
     if nullif(v_page ->> 'image','') is not null
-       and left(v_page ->> 'image', 1) <> '/'
+       and (left(v_page ->> 'image', 1) <> '/' or left(v_page ->> 'image', 2) = '//')
        and left(v_page ->> 'image', 8) <> 'https://' then
       raise exception 'Room images must use a site path or HTTPS URL' using errcode = '22023';
     end if;
     if nullif(v_page ->> 'video','') is not null
-       and left(v_page ->> 'video', 1) <> '/'
+       and (left(v_page ->> 'video', 1) <> '/' or left(v_page ->> 'video', 2) = '//')
        and left(v_page ->> 'video', 8) <> 'https://' then
       raise exception 'Room videos must use a site path or HTTPS URL' using errcode = '22023';
     end if;
