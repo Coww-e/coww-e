@@ -308,28 +308,37 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
     h.last = -1e9; t.closedAt = -1e9;
   });
   const visit = async key => {
-    await page.click('#menuBtn'); await page.waitForSelector('#jayeMenu [data-go="' + key + '"]', { state: 'visible' });
+    await page.click('#menuBtn');
+    await page.waitForSelector('#jayeMenu [data-go="' + key + '"]', { state: 'visible' });
     await page.click('#jayeMenu [data-go="' + key + '"]');
   };
   await resetQuietWindow();
   await visit('support');
   await until(page, w => [...document.querySelectorAll('.plana-tip')].some(e => w.includes(e.textContent)), SUPPORT_LINES, 20000);
   assert.ok(await page.evaluate(() => window.planaLayer.hints.shown.has('support')));
-  // she has said it: asking again says nothing
   assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('support'); }), false, 'not twice in a session');
   await page.click('#jayeSupport [data-close]');
   await page.waitForFunction(() => document.getElementById('jayeSupport').hidden);
   await resetQuietWindow();
-  await page.evaluate(() => document.getElementById('jayeProfile').showModal());
-  await until(page, () => window.planaLayer.hints.shown.has('profile'), null, 20000);
-  assert.ok(await page.evaluate(() => {
-    const tip = [...document.querySelectorAll('.plana-tip')].map(e => e.textContent).join('|');
-    return window.planaLayer.hints.shown.has('profile') && tip.length >= 0;
-  }), 'Profile is recognised as its own place');
-  await page.evaluate(() => document.getElementById('jayeProfile').close());
+  await visit('profile');
+  await page.waitForFunction(() => document.getElementById('jayeProfile').open);
+  const profileLines = [
+    'That is Cvechz, who keeps it all.',
+    'A little about the person behind this place.',
+    'The curator of this little corner.'
+  ];
+  await page.waitForFunction(lines => {
+    const tips = [...document.querySelectorAll('.plana-tip')].map(e => e.textContent.trim());
+    return window.planaLayer.hints.shown.has('profile') && tips.some(t => lines.includes(t));
+  }, profileLines, { timeout: 20000 });
+  const profileTipCount = await page.evaluate(lines =>
+    [...document.querySelectorAll('.plana-tip')].filter(e => lines.includes(e.textContent.trim())).length,
+    profileLines
+  );
+  assert.strictEqual(profileTipCount, 1, 'the Profile remark is visible exactly once');
+  assert.strictEqual(await page.evaluate(() => { const h = window.planaLayer.hints; h.last = -1e9; return h.say('profile'); }), false, 'Profile is not repeated in the same session');
   await ctx.close();
 });
-
 test('the Agent chat has no Plana: she and her button are gone while it is open, and both are back when it closes', { skip, timeout: 120000 }, async () => {
   const { ctx, page } = await open({ vp: PHONE });
   await ready(page);
