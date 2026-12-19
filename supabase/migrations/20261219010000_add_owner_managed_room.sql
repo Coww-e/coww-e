@@ -79,4 +79,4 @@ end;
 $function$;
 
 revoke all on function public.save_archive_room(jsonb, text) from public, anon;
-grant execute on function public.save_archive_room(jsonb) to authenticated;
+grant execute on function public.save_archive_room(jsonb, text) to authenticated;
