@@ -19,31 +19,6 @@ const client=!window.supabase?offlineClient():window.supabase.createClient(SUPAB
 let entries=[],filter='images',owner=false,currentUser=null;
 
 const $=id=>document.getElementById(id);
-let brandShowsJaye=false;
-let titleRolls=0;
-const titleTimer=setInterval(()=>{
- const title=$('brandTitle');
- if(!title||document.hidden||document.querySelector('dialog[open]'))return;
- // Nobody is looking at the name once the page has scrolled or while a song is named in the header, and each turn repaints the header (the sheen is a paint, not a compositor, animation):
- // so it only turns at the top of the page, with no song on, and stops for good after a few turns.
- if(scrollY>8||document.querySelector('.top.now-playing'))return;
- if(++titleRolls>8){clearInterval(titleTimer);return}
- brandShowsJaye=!brandShowsJaye;
- rollTitle(title,brandShowsJaye?'Jaye':'Archive');
-},7000);
-let titleRoll=0;
-// Old letters lift away one after another, then the new name rises into place.
-async function rollTitle(title,word){
- const roll=++titleRoll;
- title.setAttribute('aria-label',word);
- if(matchMedia('(prefers-reduced-motion:reduce)').matches||!title.animate){title.textContent=word;return}
- const letters=text=>{title.replaceChildren(...[...text].map(ch=>{const span=document.createElement('span');span.className='letter';span.textContent=ch;return span}));return [...title.children]};
- const leaving=letters(title.textContent).map((span,i)=>span.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-105%)',opacity:0}],{duration:260,delay:i*30,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}).finished);
- await Promise.all(leaving).catch(()=>{});
- if(roll!==titleRoll)return;
- headerLight();
- riseLetters(letters(word),0);
-}
 function riseLetters(spans,wait){
  spans.forEach((span,i)=>span.animate([{transform:'translateY(105%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:560,delay:wait+i*55,easing:'cubic-bezier(.18,.9,.25,1.15)',fill:'backwards'}));
 }
@@ -60,11 +35,10 @@ function headerLight(){
  // While music plays the line is showing the track, so it is left alone.
  if(!top.classList.contains('now-playing'))top.querySelector('.top-rule').animate([{transform:'scaleX(1)',transformOrigin:'100% 50%',easing:'cubic-bezier(.7,0,.3,1)'},{offset:.45,transform:'scaleX(0)',transformOrigin:'100% 50%'},{offset:.451,transform:'scaleX(0)',transformOrigin:'0% 50%',easing:'cubic-bezier(.3,0,.2,1)'},{transform:'scaleX(1)',transformOrigin:'0% 50%'}],{duration:1000});
 }
-// First arrival: the name rises with the rest of the header, then light crosses it.
+// First arrival: the name (a white wordmark picture) rises with the rest of the header, then light crosses it.
 (()=>{
  const top=document.querySelector('.top'),title=$('brandTitle');
  if(!headerMoves()){top.classList.remove('is-entering');return}
- title.replaceChildren(...[...title.textContent].map(ch=>{const span=document.createElement('span');span.className='letter';span.textContent=ch;return span}));
  riseLetters([...title.children],380);
  setTimeout(()=>{top.classList.remove('is-entering');headerSheen()},2000);
 })();
