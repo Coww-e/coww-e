@@ -3,7 +3,7 @@
 // Where she goes and why is the director's business (director.js); what is on the page is the world's (world.js).
 // Positions are viewport pixels with the origin at her feet. Nothing is drawn or simulated while she is hidden or the page is in the background.
 import * as THREE from 'three';
-import { updateSun, loadModel, prepareModel, Face } from '../core.js';
+import { updateSun, loadModel, prepareModelAsync, Face } from '../core.js';
 import { PlanaAnimator } from '../anim/controller.js';
 import { seatGeometry } from '../anim/clips.js';
 import { yieldMain, pacer } from './pace.js';
@@ -41,7 +41,7 @@ export class Stage {
     this.scene = new THREE.Scene();
     const gltf = await loadModel(this.options.url);
     await yieldMain();                                         // from here to her first picture the work is cut into pieces: taps and scrolls are answered in between
-    const model = prepareModel(gltf, this.scene);
+    const model = await prepareModelAsync(gltf, this.scene);
     await yieldMain();
     this.root = model.root; this.framing = model.framing;
     // Black dots were seen along the hair on a real phone: at this small size the outline pass on the thin hair ribbons fights the hair surface in the depth buffer.
