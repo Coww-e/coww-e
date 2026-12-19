@@ -1,0 +1,77 @@
+-- Owner-managed Room content, stored separately from profile identity fields.
+alter table public.archive_profiles
+  add column if not exists room jsonb;
+
+grant select (room) on table public.archive_profiles to anon, authenticated;
+
+create or replace function public.save_archive_room(p_room jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_owner_id text := (select auth.jwt() ->> 'sub');
+  v_page jsonb;
+  v_pages jsonb;
+  v_count integer;
+begin
+  if v_owner_id is null or not private.is_archive_owner() then
+    raise exception 'Archive owner access required' using errcode = '42501';
+  end if;
+
+  if jsonb_typeof(p_room) <> 'object'
+     or jsonb_typeof(p_room -> 'enabled') <> 'boolean'
+     or jsonb_typeof(p_room -> 'label') <> 'string'
+     or jsonb_typeof(p_room -> 'pages') <> 'array' then
+    raise exception 'Invalid Room structure' using errcode = '22023';
+  end if;
+
+  v_pages := p_room -> 'pages';
+  v_count := jsonb_array_length(v_pages);
+  if v_count > 12 then
+    raise exception 'Room can contain at most 12 pages' using errcode = '22023';
+  end if;
+
+  if char_length(p_room ->> 'label') not between 1 and 40 then
+    raise exception 'Room label must be between 1 and 40 characters' using errcode = '22023';
+  end if;
+
+  for v_page in select value from jsonb_array_elements(v_pages)
+  loop
+    if jsonb_typeof(v_page) <> 'object'
+       or jsonb_typeof(v_page -> 'title') <> 'string'
+       or char_length(v_page ->> 'title') > 100
+       or coalesce(jsonb_typeof(v_page -> 'text'), 'string') <> 'string'
+       or char_length(coalesce(v_page ->> 'text','')) > 5000
+       or char_length(coalesce(v_page ->> 'caption','')) > 240
+       or char_length(coalesce(v_page ->> 'image','')) > 2048
+       or char_length(coalesce(v_page ->> 'video','')) > 2048 then
+      raise exception 'Invalid Room page content' using errcode = '22023';
+    end if;
+    if nullif(v_page ->> 'image','') is not null
+       and left(v_page ->> 'image', 1) <> '/'
+       and left(v_page ->> 'image', 8) <> 'https://' then
+      raise exception 'Room images must use a site path or HTTPS URL' using errcode = '22023';
+    end if;
+    if nullif(v_page ->> 'video','') is not null
+       and left(v_page ->> 'video', 1) <> '/'
+       and left(v_page ->> 'video', 8) <> 'https://' then
+      raise exception 'Room videos must use a site path or HTTPS URL' using errcode = '22023';
+    end if;
+  end loop;
+
+  update public.archive_profiles
+     set room = p_room
+   where owner_id = v_owner_id;
+
+  if not found then
+    raise exception 'Save your profile before editing the Room' using errcode = 'P0002';
+  end if;
+
+  return p_room;
+end;
+$function$;
+
+revoke all on function public.save_archive_room(jsonb) from public, anon;
+grant execute on function public.save_archive_room(jsonb) to authenticated;
