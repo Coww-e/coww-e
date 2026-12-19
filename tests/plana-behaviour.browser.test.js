@@ -372,7 +372,10 @@ test('the Agent chat has no Plana: she and her button are gone while it is open,
   assert.deepStrictEqual(await state(), { shown: false, button: false }, 'neither she nor her button is on the chat');
   await page.click('#jayeAgent [data-close]');
   await until(page, () => window.planaLayer.stage.visible, null, 20000);
-  assert.deepStrictEqual(await state(), { shown: true, button: true }, 'both return when the chat is closed');
+  assert.deepStrictEqual(await state(), { shown: true, button: false }, 'she returns when the chat is closed; her button waits until the menu behind it is closed too');
+  await page.click('#jayeMenu [data-close]');
+  await until(page, () => getComputedStyle(document.getElementById('planaToggle')).display !== 'none', null, 10000);
+  assert.deepStrictEqual(await state(), { shown: true, button: true }, 'both are back on the feed');
   await ctx.close();
 });
 
@@ -550,9 +553,9 @@ test('reduced motion: no gesture clips, but she still looks and her menu opens; 
 test('her button is only on the feed (and in Learn, where it switches her guide): gone under the menu, the profile, the other pages and the Room, and gone while the page scrolls', { skip, timeout: 120000 }, async () => {
   const { ctx, page, problems } = await open({ vp: PHONE, query: '?planaDebug&planaDropMs=0' });
   await page.waitForSelector('#planaToggle');
-  const shown = () => page.evaluate(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; });
+  const shown = async (want) => { try { await page.waitForFunction(w => { const c = getComputedStyle(document.getElementById('planaToggle')); return (c.display !== 'none' && Number(c.opacity) > 0.5) === w; }, want, { timeout: 4000 }); return want; } catch { return !want; } };
   await until(page, () => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; }, null, 10000);
-  assert.strictEqual(await shown(), true, 'on the idle feed the button is there');
+  assert.strictEqual(await shown(true), true, 'on the idle feed the button is there');
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForFunction(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return Number(c.opacity) < 0.05 && c.pointerEvents === 'none'; }, null, { timeout: 3000 });
   await until(page, () => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; }, null, 10000);
@@ -560,11 +563,11 @@ test('her button is only on the feed (and in Learn, where it switches her guide)
   await sleep(500);
   await page.click('#menuBtn');
   await page.waitForFunction(() => document.getElementById('jayeMenu').open, null, { timeout: 5000 });
-  assert.strictEqual(await shown(), false, 'under the menu there is no button');
+  assert.strictEqual(await shown(false), false, 'under the menu there is no button');
   for (const row of ['profile', 'studio', 'learn', 'support']) {
     await page.click('#jayeMenu .jn-row[data-go="' + row + '"]');
     await sleep(700);
-    assert.strictEqual(await shown(), row === 'learn', row === 'learn' ? 'Learn keeps the button: it switches her guide' : 'no button on ' + row);
+    assert.strictEqual(await shown(row === 'learn'), row === 'learn', row === 'learn' ? 'Learn keeps the button: it switches her guide' : 'no button on ' + row);
     await page.evaluate(() => history.back());
     await page.waitForFunction(() => document.getElementById('jayeMenu').open, null, { timeout: 5000 });
   }
@@ -572,7 +575,7 @@ test('her button is only on the feed (and in Learn, where it switches her guide)
   await sleep(700);
   await page.click('.jp-room');
   await page.waitForFunction(() => !document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
-  assert.strictEqual(await shown(), false, 'no button on the Room');
+  assert.strictEqual(await shown(false), false, 'no button on the Room');
   await ctx.close();
   assert.deepStrictEqual(problems, []);
 });
