@@ -33,7 +33,7 @@ const titleTimer=setInterval(()=>{
 },7000);
 let titleRoll=0;
 // Both names are white wordmark pictures drawn at one letter height: h is the picture's own height, 103 is the Archive one (the CSS scales by h/103).
-const WORDMARKS={Archive:{src:'assets/archive-wordmark.png',w:400,h:103},Jaye:{src:'assets/jaye-wordmark.png',w:253,h:130}};
+const WORDMARKS={Archive:{src:'assets/archive-wordmark.png',w:400,h:103},Jaye:{src:'assets/jaye-wordmark.png',w:183,h:129}};
 // The old name lifts away, then the new one rises into place.
 async function rollTitle(title,word){
  const roll=++titleRoll,img=title.querySelector('img'),to=WORDMARKS[word];
