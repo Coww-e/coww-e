@@ -251,14 +251,50 @@ test('a provider 404 is not retried on the same model, the second model is asked
   assert.ok(logged.some(line => /"status":404/.test(line) && /data policy/.test(line)));
 });
 
-test('an answer that is all reasoning (nothing visible, stopped at the length limit) fails with that reason in the log, not a hang', async () => {
-  setup();
-  global.fetch = async () => new Response('data: ' + JSON.stringify({ choices: [{ delta: { reasoning: 'thinking...' }, finish_reason: 'length' }] }) + '\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
-  const logged = [], error = console.error; console.error = (...args) => logged.push(args.join(' '));
-  let failed;
-  try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
-  assert.equal(failed.json.error, 'unavailable');
-  assert.ok(logged.some(line => /empty_reply:length/.test(line)), 'the log says the reply was empty because of the length limit');
+test('falls back when the primary returns reasoning but no visible text at the length limit', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.model === handler.MODEL) {
+      calls.push({ body });
+      return new Response('data: ' + JSON.stringify({ choices: [{ delta: { reasoning: 'thinking...' }, finish_reason: 'length' }] }) + '\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  let result;
+  try { result = await call({ message: 'a question the local answers do not cover' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.match(result.json.reply, /Welcome to CowOne/);
+  assert.equal(calls.filter(item => item.body.model === handler.MODEL).length, 2, 'the primary gets one bounded retry');
+  const fallbackCalls = calls.filter(item => item.body.model === handler.FALLBACK_MODEL);
+  assert.equal(fallbackCalls.length, 1, 'the fallback is tried once');
+  assert.equal(fallbackCalls[0].body.max_tokens, 1200, 'the fallback has enough output budget');
+  assert.ok(logged.some(line => /falling back/.test(line) && /empty_reply:length/.test(line)), 'the fallback log records the empty primary response');
+});
+
+test('falls back when the primary times out before sending any visible text', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.model === handler.MODEL) {
+      calls.push({ body });
+      const error = new Error('The operation was aborted');
+      error.name = 'AbortError';
+      throw error;
+    }
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  let result;
+  try { result = await call({ message: 'a question the local answers do not cover' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.match(result.json.reply, /Welcome to CowOne/);
+  assert.equal(calls.filter(item => item.body.model === handler.MODEL).length, 1);
+  assert.equal(calls.filter(item => item.body.model === handler.FALLBACK_MODEL).length, 1);
+  assert.ok(logged.some(line => /falling back/.test(line) && /AbortError/.test(line)), 'the timeout reason is logged');
 });
 
 test('when the first model is down the second one answers, and the log carries the upstream provider message', async () => {
