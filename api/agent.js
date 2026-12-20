@@ -218,7 +218,14 @@ async function providerDetail(response) {
   } catch (_) { return ''; }
 }
 
-const fallbackable = error => { const status = error && error.status; return status === 400 || status === 404 || status === 408 || status === 422 || status >= 500; };
+const fallbackable = error => {
+  const status = Number(error && error.status);
+  if (status === 400 || status === 404 || status === 408 || status === 422 || status >= 500) return true;
+  if (status === 401 || status === 403 || status === 429) return false;
+  // A model can return HTTP 200 but no visible content after exhausting its reasoning budget.
+  // Network errors and this function's own timeout are also recoverable before any token is sent.
+  return !!error && (error.name === 'AbortError' || /^empty_reply:/.test(String(error.message || '')) || !status);
+};
 
 async function ask(input, clientSignal, onToken) {
   let emitted = false;
@@ -226,7 +233,7 @@ async function ask(input, clientSignal, onToken) {
     return await askModel(MODEL, input, clientSignal, piece => { emitted = true; onToken(piece); });
   } catch (error) {
     if (emitted || (clientSignal && clientSignal.aborted) || !fallbackable(error)) throw error;
-    console.warn('agent: falling back to the second model', JSON.stringify({ from: MODEL, status: error.status, detail: error.detail || null }));
+    console.warn('agent: falling back to the second model', JSON.stringify({ from: MODEL, status: error.status || null, reason: String(error.message || 'provider_error').slice(0, 60), detail: error.detail || null }));
   }
   return askModel(FALLBACK_MODEL, input, clientSignal, onToken);
 }
@@ -265,7 +272,7 @@ async function askModel(model, input, clientSignal, onToken) {
             temperature: 0.6,
             top_p: 0.9,
             // The model reasons before it answers and those tokens count against this limit: 220 could be spent before the first word.
-            max_tokens: 700,
+            max_tokens: model === FALLBACK_MODEL ? 1200 : 700,
             stream: true,
             // The two optional fields are dropped on the retry if the provider rejects the request.
             ...(lean ? {} : { reasoning: { effort: 'low' }, usage: { include: true } }),
@@ -358,6 +365,9 @@ async function askModel(model, input, clientSignal, onToken) {
       }
     }
     throw new Error('provider_error');
+  } catch (error) {
+    if (error && !error.model) error.model = model;
+    throw error;
   } finally {
     clearTimeout(timer);
     if (clientSignal) clientSignal.removeEventListener('abort', abortFromClient);
