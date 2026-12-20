@@ -6,6 +6,8 @@
 const crypto = require('node:crypto');
 
 const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+// The free Ultra endpoint is often unhealthy; when its provider turns a request down before any word was sent, this model answers instead.
+const FALLBACK_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const LIMIT = 20;
 const IP_DAILY_MAX = 50;
@@ -206,12 +208,30 @@ async function providerDetail(response) {
   try {
     const text = await response.text();
     let message = text;
-    try { const parsed = JSON.parse(text); message = (parsed.error && (parsed.error.message || parsed.error.code)) || text; } catch (_) {}
-    return String(message).replace(/sk-[A-Za-z0-9_-]+/g, '[key]').replace(/\s+/g, ' ').slice(0, 200);
+    try {
+      const failure = JSON.parse(text).error || {}, meta = failure.metadata || {};
+      message = failure.message || failure.code || text;
+      // "Provider returned error" hides the upstream's own words, which sit in metadata.
+      if (meta.provider_name || meta.raw) message += ' [' + (meta.provider_name || '') + (meta.raw ? ': ' + (typeof meta.raw === 'string' ? meta.raw : JSON.stringify(meta.raw)) : '') + ']';
+    } catch (_) {}
+    return String(message).replace(/sk-[A-Za-z0-9_-]+/g, '[key]').replace(/(bearer\s+)[\w.-]+/gi, '$1[key]').replace(/\s+/g, ' ').slice(0, 400);
   } catch (_) { return ''; }
 }
 
+const fallbackable = error => { const status = error && error.status; return status === 400 || status === 404 || status === 408 || status === 422 || status >= 500; };
+
 async function ask(input, clientSignal, onToken) {
+  let emitted = false;
+  try {
+    return await askModel(MODEL, input, clientSignal, piece => { emitted = true; onToken(piece); });
+  } catch (error) {
+    if (emitted || (clientSignal && clientSignal.aborted) || !fallbackable(error)) throw error;
+    console.warn('agent: falling back to the second model', JSON.stringify({ from: MODEL, status: error.status, detail: error.detail || null }));
+  }
+  return askModel(FALLBACK_MODEL, input, clientSignal, onToken);
+}
+
+async function askModel(model, input, clientSignal, onToken) {
   const key = env('OPENROUTER_API_KEY');
   const controller = new AbortController();
   const abortFromClient = () => controller.abort();
@@ -240,7 +260,7 @@ async function ask(input, clientSignal, onToken) {
           signal: controller.signal,
           headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', accept: 'text/event-stream', 'HTTP-Referer': 'https://coww-e.vercel.app', 'X-OpenRouter-Title': 'CowOne Agent' },
           body: JSON.stringify({
-            model: MODEL,
+            model,
             messages,
             temperature: 0.6,
             top_p: 0.9,
@@ -268,6 +288,7 @@ async function ask(input, clientSignal, onToken) {
           const error = new Error('provider_error');
           error.status = response.status;
           error.detail = detail;
+          error.model = model;
           throw error;
         }
         if (!response.body || typeof response.body.getReader !== 'function') throw new Error('stream_unavailable');
@@ -317,6 +338,7 @@ async function ask(input, clientSignal, onToken) {
         const outputTokens = usage && Number(usage.completion_tokens);
         const reasoningTokens = usage && usage.completion_tokens_details && Number(usage.completion_tokens_details.reasoning_tokens);
         console.info('agent: provider success', JSON.stringify({
+          model,
           status: providerStatus,
           duration_ms: duration,
           first_token_ms: firstTokenAt ? firstTokenAt - started : null,
@@ -481,7 +503,7 @@ async function handler(req, res) {
       }
       const status = error && error.status;
       const timedOut = error && error.name === 'AbortError';
-      console.error('agent: provider failure', JSON.stringify({ status: status || null, timeout: !!timedOut, reason: error && error.message ? String(error.message).slice(0, 60) : null, detail: (error && error.detail) || null }));
+      console.error('agent: provider failure', JSON.stringify({ status: status || null, timeout: !!timedOut, model: (error && error.model) || null, reason: error && error.message ? String(error.message).slice(0, 60) : null, detail: (error && error.detail) || null }));
       streamEvent(res, 'error', { error: timedOut ? 'timeout' : status === 429 ? 'rate' : 'unavailable' });
       if (!res.writableEnded) res.end();
     } finally {
@@ -496,4 +518,5 @@ async function handler(req, res) {
 
 module.exports = handler;
 module.exports.MODEL = MODEL;
+module.exports.FALLBACK_MODEL = FALLBACK_MODEL;
 module.exports.LIMIT = LIMIT;
