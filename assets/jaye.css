@@ -1076,12 +1076,21 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .ja-msg{display:flex;align-items:flex-start;gap:10px;max-width:94%}
 .ja-msg p{margin:0;font:400 15px/1.65 var(--sans);overflow-wrap:anywhere}
 .ja-msg.is-user{align-self:flex-end;max-width:86%}
-.ja-msg.is-user p{padding:11px 15px;border:1px solid #333330;border-radius:20px 20px 6px 20px;background:#242421;box-shadow:inset 0 1px 0 rgba(248,248,247,.05),0 8px 20px -17px rgba(0,0,0,.85);color:#F8F8F7;white-space:pre-wrap}
+.ja-msg.is-user p{padding:11px 15px;border-radius:20px 20px 6px 20px;background:#F2F1ED;color:#0B0B0A;font-weight:450;white-space:pre-wrap}
 .ja-msg.is-agent{align-self:flex-start;max-width:100%}
 .ja-msg .ja-orb-xs{margin-top:1px}
 .ja-card{min-width:0;padding:11px 16px 13px;border:1px solid #333330;border-radius:6px 20px 20px 20px;background:#171715;box-shadow:0 8px 22px -18px rgba(0,0,0,.85)}
 .ja-who{display:block;margin-bottom:5px;color:#A6A6A1;font:500 12.5px/1 var(--sans);letter-spacing:.01em}
 .ja-card p{color:#F8F8F7}
+/* Clove's replies: a darker, cooler card than the page (no brown), and the avatar inside the card beside the name, so the bubble starts at the left margin instead of after the avatar. */
+.ja-msg.is-agent:not(.is-error){position:relative;display:block}
+.ja-msg.is-agent:not(.is-error) .ja-card{display:block;width:max-content;max-width:100%;box-sizing:border-box;padding:10px 16px 14px 15px;border:1px solid rgba(248,248,247,.13);border-radius:4px 18px 18px 18px;background:#0A0B0D}
+.ja-msg.is-agent:not(.is-error) .ja-orb-xs{--s:22px;position:absolute;left:15px;top:10px;margin:0}
+.ja-msg.is-agent:not(.is-error) .ja-who{display:flex;align-items:center;gap:7px;min-height:22px;margin:0 0 6px;padding-left:30px;color:#F8F8F7;font:600 13px/1 var(--sans);letter-spacing:.01em}
+.ja-msg.is-agent:not(.is-error) .ja-who::after{content:"AI";padding:3px 5px 2px;border:1px solid rgba(248,248,247,.3);border-radius:4px;color:#A6A6A1;font:600 9px/1 var(--sans);letter-spacing:.08em}
+.ja-msg.is-agent:not(.is-error) .ja-card p{color:#ECECEA}
+.ja-msg.is-agent.is-pending .ja-card{padding:10px 16px 10px 15px}
+.ja-msg.is-agent.is-pending .ja-thinking{min-height:22px;margin:0;padding-left:30px}
 .ja-card p+p{margin-top:9px}
 .ja-msg.is-pending .ja-card{padding:13px 16px}
 .ja-thinking{display:flex;align-items:center;gap:9px;color:var(--a-mute)!important}

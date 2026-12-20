@@ -961,11 +961,11 @@ test('the home picture is the looping video with a still statue over it: placed 
   }
 });
 
-test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
-  const pieces = { 'hm-carriage': { size: [900, 452], at: [0.61949, 0.18637, 0.18735] }, 'hm-cowone': { size: [835, 161], at: [0.54631, 0.33344, 0.42185] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.49442, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
+test('the wordmark (the NavOne horse logo, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
+  const pieces = { 'hm-logo': { size: [1100, 549], at: [0.52756, 0.119, 0.4409] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.52, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
-    await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 4 && all.every(i => i.complete && i.naturalWidth > 0); });
+    await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 3 && all.every(i => i.complete && i.naturalWidth > 0); });
     await page.evaluate(() => document.fonts.ready);
     const read = () => page.evaluate(() => {
       const stage = document.querySelector('.archive-stage-space'), box = stage.querySelector('.archive-stage-marks'), sr = stage.getBoundingClientRect();
@@ -977,7 +977,7 @@ test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature
       }
       const tag = box.querySelector('.hm-tagline'), tcs = getComputedStyle(tag);
       out.tag = { text: tag.textContent, weight: tcs.fontWeight, size: parseFloat(tcs.fontSize) / sr.width, nowrap: tcs.whiteSpace };
-      const cow = box.querySelector('.hm-cowone').getBoundingClientRect();
+      const cow = box.querySelector('.hm-logo').getBoundingClientRect();
       out.topmost = (document.elementFromPoint(cow.left + cow.width * 0.2, cow.top + cow.height * 0.5) || {}).className;
       return out;
     });
@@ -998,7 +998,7 @@ test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature
     assert.ok(Math.abs(tagline.frac[0] - 0.60509) < 0.002 && tagline.frac[2] > 0.28 && tagline.frac[2] < 0.34, 'and sits under INDIA: ' + JSON.stringify(tagline.frac));
     assert.ok(tagline.events === 'none' && tagline.select === 'none', 'it cannot be tapped or selected');
     assert.ok(at.parts['hm-dash'] && at.parts['hm-dash'].events === 'none', 'the little dash before the signature');
-    assert.notStrictEqual(at.topmost, 'hm-cowone', 'a tap on the wordmark goes to what is under it');
+    assert.notStrictEqual(at.topmost, 'hm-logo', 'a tap on the logo goes to what is under it');
     assert.ok(at.sideways <= 0, 'no sideways scrolling');
     await page.evaluate(() => scrollTo({ top: 140, behavior: 'instant' })); await sleep(400);
     const later = await read();
