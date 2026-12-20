@@ -201,6 +201,16 @@ const systemPrompt = [
 ].join('\n');
 
 
+// What OpenRouter says went wrong, for the server log only: short, with anything key-shaped removed.
+async function providerDetail(response) {
+  try {
+    const text = await response.text();
+    let message = text;
+    try { const parsed = JSON.parse(text); message = (parsed.error && (parsed.error.message || parsed.error.code)) || text; } catch (_) {}
+    return String(message).replace(/sk-[A-Za-z0-9_-]+/g, '[key]').replace(/\s+/g, ' ').slice(0, 200);
+  } catch (_) { return ''; }
+}
+
 async function ask(input, clientSignal, onToken) {
   const key = env('OPENROUTER_API_KEY');
   const controller = new AbortController();
@@ -220,6 +230,8 @@ async function ask(input, clientSignal, onToken) {
   let emitted = false;
   let providerStatus = 0;
   let usage = null;
+  let lean = false;
+  let finishReason = '';
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -232,10 +244,11 @@ async function ask(input, clientSignal, onToken) {
             messages,
             temperature: 0.6,
             top_p: 0.9,
-            max_tokens: 220,
-            reasoning: { effort: 'none' },
+            // The model reasons before it answers and those tokens count against this limit: 220 could be spent before the first word.
+            max_tokens: 700,
             stream: true,
-            usage: { include: true },
+            // The two optional fields are dropped on the retry if the provider rejects the request.
+            ...(lean ? {} : { reasoning: { effort: 'low' }, usage: { include: true } }),
           }),
         });
         providerStatus = response.status;
@@ -245,8 +258,16 @@ async function ask(input, clientSignal, onToken) {
             await new Promise(resolve => setTimeout(resolve, 250));
             continue;
           }
+          const detail = await providerDetail(response);
+          if (!lean && (response.status === 400 || response.status === 422)) {
+            // A rejected optional parameter must not take the whole answer down: ask once more with the plain request.
+            console.warn('agent: provider rejected the request, retrying without optional parameters', JSON.stringify({ status: response.status, detail }));
+            lean = true;
+            continue;
+          }
           const error = new Error('provider_error');
           error.status = response.status;
+          error.detail = detail;
           throw error;
         }
         if (!response.body || typeof response.body.getReader !== 'function') throw new Error('stream_unavailable');
@@ -273,6 +294,7 @@ async function ask(input, clientSignal, onToken) {
               emitted = true;
               onToken(piece);
             }
+            if (choice && choice.finish_reason) finishReason = String(choice.finish_reason);
             if (chunk && chunk.usage) usage = chunk.usage;
           }
         }
@@ -289,7 +311,7 @@ async function ask(input, clientSignal, onToken) {
           }
         }
         const reply = clean(visible, 3000);
-        if (!reply) throw new Error('empty_reply');
+        if (!reply) throw new Error('empty_reply:' + (finishReason || 'none'));
         const duration = Date.now() - started;
         const inputTokens = usage && Number(usage.prompt_tokens);
         const outputTokens = usage && Number(usage.completion_tokens);
@@ -459,7 +481,7 @@ async function handler(req, res) {
       }
       const status = error && error.status;
       const timedOut = error && error.name === 'AbortError';
-      console.error('agent: provider failure', JSON.stringify({ status: status || null, timeout: !!timedOut }));
+      console.error('agent: provider failure', JSON.stringify({ status: status || null, timeout: !!timedOut, reason: error && error.message ? String(error.message).slice(0, 60) : null, detail: (error && error.detail) || null }));
       streamEvent(res, 'error', { error: timedOut ? 'timeout' : status === 429 ? 'rate' : 'unavailable' });
       if (!res.writableEnded) res.end();
     } finally {
