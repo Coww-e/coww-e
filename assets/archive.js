@@ -19,12 +19,44 @@ const client=!window.supabase?offlineClient():window.supabase.createClient(SUPAB
 let entries=[],filter='images',owner=false,currentUser=null;
 
 const $=id=>document.getElementById(id);
+let brandShowsJaye=false;
+let titleRolls=0;
+const titleTimer=setInterval(()=>{
+ const title=$('brandTitle');
+ if(!title||document.hidden||document.querySelector('dialog[open]'))return;
+ // Nobody is looking at the name once the page has scrolled or while a song is named in the header, and each turn repaints the header:
+ // so it only turns at the top of the page, with no song on, and stops for good after a few turns.
+ if(scrollY>8||document.querySelector('.top.now-playing'))return;
+ if(++titleRolls>8){clearInterval(titleTimer);return}
+ brandShowsJaye=!brandShowsJaye;
+ rollTitle(title,brandShowsJaye?'Jaye':'Archive');
+},7000);
+let titleRoll=0;
+// Both names are white wordmark pictures drawn at one letter height: h is the picture's own height, 103 is the Archive one (the CSS scales by h/103).
+const WORDMARKS={Archive:{src:'assets/archive-wordmark.png',w:400,h:103},Jaye:{src:'assets/jaye-wordmark.png',w:253,h:130}};
+// The old name lifts away, then the new one rises into place.
+async function rollTitle(title,word){
+ const roll=++titleRoll,img=title.querySelector('img'),to=WORDMARKS[word];
+ title.setAttribute('aria-label',word);
+ const show=()=>{img.src=to.src;img.width=to.w;img.height=to.h;img.style.setProperty('--r',to.h/103)};
+ if(!headerMoves()||!img.animate){show();return}
+ const next=new Image();next.src=to.src;await next.decode().catch(()=>{});   // the new name is ready before the old one leaves
+ if(roll!==titleRoll)return;
+ await img.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-105%)',opacity:0}],{duration:260,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}).finished.catch(()=>{});
+ if(roll!==titleRoll)return;
+ headerLight();
+ show();
+ img.getAnimations().forEach(a=>a.cancel());   // the lift-away's held end must not outlast the swap
+ riseLetters([img],0);
+}
 function riseLetters(spans,wait){
  spans.forEach((span,i)=>span.animate([{transform:'translateY(105%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:560,delay:wait+i*55,easing:'cubic-bezier(.18,.9,.25,1.15)',fill:'backwards'}));
 }
 const headerMoves=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches&&Boolean(document.body.animate);
 function headerSheen(){
- if(headerMoves())document.querySelector('.top-sheen').animate([{opacity:1,backgroundPosition:'130% 0'},{opacity:1,backgroundPosition:'-30% 0'}],{duration:1300,easing:'cubic-bezier(.45,0,.35,1)'});
+ // a soft band of light crosses the black once; it moves by transform only, so nothing is repainted
+ const band=document.querySelector('.top-sheen i');
+ if(headerMoves()&&band)band.animate([{transform:'translateX(-130%) skewX(-20deg)'},{transform:'translateX(240%) skewX(-20deg)'}],{duration:1150,easing:'cubic-bezier(.4,.1,.3,1)'});
 }
 // One pass of light: the mark turns over like a page, the thick line redraws and a sheen crosses the black.
 function headerLight(){

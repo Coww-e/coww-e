@@ -834,6 +834,53 @@ test('the header name is the white Archive wordmark picture, sized to the old te
   assert.deepStrictEqual(errors, []);
 });
 
+test('the header name still turns Archive to Jaye, both as the same white wordmark style, with the lockup staying put', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  const read = () => page.evaluate(() => {
+    const title = document.querySelector('#brandTitle'), img = title.querySelector('img'), small = document.querySelector('.brand small');
+    const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    const g = canvas.getContext('2d'); g.drawImage(img, 0, 0); const px = g.getImageData(0, 0, canvas.width, canvas.height).data;
+    let dark = 0, solid = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { solid++; if (px[i] < 240 || px[i + 1] < 240 || px[i + 2] < 240) dark++; }
+    const a = img.getBoundingClientRect(), t = title.getBoundingClientRect();
+    return { label: title.getAttribute('aria-label'), src: img.getAttribute('src'), solid, dark, inside: a.top >= t.top - 4 && a.bottom <= t.bottom, opacity: getComputedStyle(img).opacity, titleH: Math.round(t.height), smallTop: Math.round(small.getBoundingClientRect().top), left: Math.round(a.left) };
+  });
+  await sleep(2600);
+  const first = await read();
+  assert.strictEqual(first.label, 'Archive');
+  await page.waitForFunction(() => document.querySelector('#brandTitle').getAttribute('aria-label') === 'Jaye' && document.querySelector('#brandTitle img').getAttribute('src').includes('jaye') && document.querySelector('#brandTitle img').getAnimations().length === 0, null, { timeout: 12000 });
+  const turned = await read();
+  assert.ok(turned.src.endsWith('assets/jaye-wordmark.png') && turned.solid > 500 && turned.dark === 0, 'Jaye is a white picture too');
+  assert.ok(turned.inside && turned.opacity === '1', 'Jaye is fully shown inside the name box, descenders included');
+  assert.deepStrictEqual([turned.titleH, turned.smallTop, turned.left], [first.titleH, first.smallTop, first.left], 'the lockup does not move when the name turns');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
+test('the header sheen is one soft band that crosses the black by transform only, starting and ending out of sight; the search icon sits nearer the menu', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await sleep(2300);
+  await page.waitForFunction(() => !document.querySelector('.top-sheen i').getAnimations().length, null, { timeout: 5000 });   // the arrival pass has finished
+  const result = await page.evaluate(async () => {
+    const sheen = document.querySelector('.top-sheen'), band = sheen.querySelector('i'), bar = sheen.getBoundingClientRect();
+    const out = (r) => r.right <= bar.left + 1 || r.left >= bar.right - 1;
+    const rest = out(band.getBoundingClientRect());
+    headerSheen();
+    const animation = band.getAnimations()[0]; animation.pause();
+    const props = [...new Set(animation.effect.getKeyframes().flatMap(frame => Object.keys(frame)))].filter(key => !['offset', 'easing', 'composite', 'computedOffset'].includes(key));
+    const at = (ms) => { animation.currentTime = ms; return band.getBoundingClientRect(); };
+    const start = out(at(0)), end = out(at(1149.9)), mid = at(575), crosses = mid.left < bar.right && mid.right > bar.left;
+    animation.cancel();
+    const toggle = document.querySelector('.search-toggle').getBoundingClientRect(), glyph = document.querySelector('.search-toggle svg').getBoundingClientRect(), menu = document.querySelector('#menuBtn').getBoundingClientRect();
+    return { rest, start, end, crosses, props, glyphInside: glyph.left >= toggle.left && glyph.right <= toggle.right, gap: Math.round(menu.left - glyph.right) };
+  });
+  assert.ok(result.rest && result.start && result.end, 'the band is out of sight before, at the start and at the end: ');
+  assert.ok(result.crosses, 'the band crosses the header in between');
+  assert.deepStrictEqual(result.props, ['transform'], 'only transform moves: no background-position repaint');
+  assert.ok(result.glyphInside && result.gap <= 28, 'the search glyph stays inside its tap target and sits close to the menu: gap ' + result.gap);
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
 test('the home video keeps its size and its picture while the page scrolls: only the header condenses', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   const read = () => page.evaluate(() => { const s = document.querySelector('.archive-stage-space'), v = s.querySelector('video'), r = s.getBoundingClientRect(); return { w: r.width, h: r.height, stage: getComputedStyle(s).transform, video: getComputedStyle(v).transform, header: getComputedStyle(document.querySelector('.top')).getPropertyValue('--c') }; });
