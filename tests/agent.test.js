@@ -214,7 +214,7 @@ test('retries one provider 5xx response and reports failure without exposing pro
   const failed = await call({ message: 'first try' });
   assert.equal(failed.status, 200);
   assert.equal(failed.json.error, 'unavailable');
-  assert.equal(attempts, 2);
+  assert.equal(attempts, 4, 'each of the two models gets one retry');
   assert.match(failed.body, /event: error/);
   assert.doesNotMatch(failed.body, /provider unavailable|fake-openrouter-key/);
 });
@@ -238,14 +238,14 @@ test('asks again without the optional parameters when the provider rejects the r
   assert.ok(logged.some(line => /Reasoning is mandatory/.test(line) && !/sk-or-v1/.test(line)), 'the reason is logged with the key-shaped text removed');
 });
 
-test('a provider 404 or 401 is not retried and the failure log says why', async () => {
+test('a provider 404 is not retried on the same model, the second model is asked once, and the failure log says why', async () => {
   setup();
   let attempts = 0;
   global.fetch = async () => { attempts++; return new Response(JSON.stringify({ error: { message: 'No endpoints found matching your data policy' } }), { status: 404 }); };
   const logged = [], error = console.error; console.error = (...args) => logged.push(args.join(' '));
   let failed;
   try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
-  assert.equal(attempts, 1);
+  assert.equal(attempts, 2, 'one request per model');
   assert.equal(failed.json.error, 'unavailable');
   assert.doesNotMatch(failed.body, /data policy|fake-openrouter-key/);
   assert.ok(logged.some(line => /"status":404/.test(line) && /data policy/.test(line)));
@@ -259,6 +259,38 @@ test('an answer that is all reasoning (nothing visible, stopped at the length li
   try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
   assert.equal(failed.json.error, 'unavailable');
   assert.ok(logged.some(line => /empty_reply:length/.test(line)), 'the log says the reply was empty because of the length limit');
+});
+
+test('when the first model is down the second one answers, and the log carries the upstream provider message', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.model === handler.MODEL) {
+      calls.push({ body });
+      return new Response(JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { provider_name: 'Nvidia', raw: 'endpoint overloaded sk-or-v1-secret123' } } }), { status: 400 });
+    }
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  let result;
+  try { result = await call({ message: 'Tell me about the archive tabs' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.match(result.json.reply, /Welcome to CowOne/);
+  assert.deepEqual([...new Set(calls.map(call => call.body.model))].sort(), [handler.FALLBACK_MODEL, handler.MODEL].sort(), 'both models were asked');
+  assert.equal(calls.filter(call => call.body.model === handler.FALLBACK_MODEL).length, 1);
+  assert.ok(logged.some(line => /falling back/.test(line) && /Nvidia: endpoint overloaded/.test(line) && !/sk-or-v1/.test(line)), 'the upstream words are logged, the key-shaped text removed');
+});
+
+test('a rejected key (401) or a rate limit (429) does not go on to the second model', async () => {
+  for (const status of [401, 429]) {
+    setup();
+    let attempts = 0;
+    global.fetch = async () => { attempts++; return new Response(JSON.stringify({ error: { message: 'nope' } }), { status }); };
+    const failed = await call({ message: 'a question the local answers do not cover' });
+    assert.equal(attempts, 1, 'status ' + status);
+    assert.equal(failed.json.error, status === 429 ? 'rate' : 'unavailable');
+  }
 });
 
 test('enforces the per-session message limit', async () => {
