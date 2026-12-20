@@ -617,13 +617,15 @@ html{scroll-padding-top:68px}
 .top .brand-lockup{transform-origin:left center;transform:translateY(calc(var(--c) * var(--tuck) / 2)) scale(calc(1 - var(--c) * .13))}
 .top .topright{transform:translateY(calc(var(--c) * var(--tuck) / 2))}
 #brandTitle{display:block;overflow:hidden;white-space:nowrap;padding-bottom:.2em;margin-bottom:-.2em;text-rendering:optimizeLegibility;transform:translateY(calc(var(--c) * .3em))}
-#brandTitle .letter{display:inline-block;will-change:transform}
+#brandTitle{height:1.2em}
+#brandTitle img{display:block;height:calc(.9em * var(--r,1));width:auto;margin-top:.03em;pointer-events:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 .top .brand small{opacity:max(0, calc(1 - var(--c) * 1.7))}
 .top #aboutBtn{border-radius:0;border:1px solid #fff;background:transparent;color:#fff;font-weight:600;letter-spacing:.02em;transition:background-color .18s ease,color .18s ease,transform .18s ease}
 .top #aboutBtn:hover,.top #aboutBtn:active{background:#fff;color:#0b0b0b}
 .top #aboutBtn:focus-visible,.top .search-toggle:focus-visible,.top .search-close:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .searchbox{display:flex;align-items:center;min-width:0}
 .search-glyph,.search-close,.search-toggle{display:none}
+.top .search-toggle svg{transform:translateX(9px)}
 .top :is(.search-glyph,.search-close,.search-toggle) svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:square}
 @media(max-width:760px){
  .top .topright{position:static;transform:none}
@@ -678,7 +680,8 @@ body.is-audio-playing .top .brand-mark b{transform:scale(1.08)}
 .shell>.top{padding-bottom:22px}
 .shell>.top:after{background:rgba(255,255,255,.5)}
 .top-rule{position:absolute;left:0;right:0;bottom:10px;height:calc(3px - var(--c) * 2px);background:#fff;pointer-events:none;transform-origin:0 50%;transform:scaleX(var(--played,1));transition:transform .28s linear}
-.top-sheen{position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;opacity:0;background:linear-gradient(104deg,transparent 38%,rgba(255,255,255,.05) 44%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.05) 56%,transparent 62%) no-repeat 130% 0/250% 100%}
+.top-sheen{position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;overflow:hidden}
+.top-sheen i{position:absolute;top:0;bottom:0;left:0;width:46%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.05) 30%,rgba(255,255,255,.17) 50%,rgba(255,255,255,.05) 70%,transparent);transform:translateX(-130%) skewX(-20deg);will-change:transform}
 .top.now-playing .brand small{opacity:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:min(44ch,calc(100vw - 205px))}
 .top.now-playing #brandTitle{transform:none}
 /* Entrance, once: the mark draws itself, the two lines run in from opposite sides, then words and buttons arrive */
