@@ -233,7 +233,7 @@ async function ask(input, clientSignal, onToken) {
     return await askModel(MODEL, input, clientSignal, piece => { emitted = true; onToken(piece); });
   } catch (error) {
     if (emitted || (clientSignal && clientSignal.aborted) || !fallbackable(error)) throw error;
-    console.warn('agent: falling back to the second model', JSON.stringify({ from: MODEL, status: error.status || null, reason: String(error.message || 'provider_error').slice(0, 60), detail: error.detail || null }));
+    console.warn('agent: falling back to the second model', JSON.stringify({ from: MODEL, status: error.status || null, reason: (error.name || 'Error') + ':' + String(error.message || 'provider_error').slice(0, 60), detail: error.detail || null }));
   }
   return askModel(FALLBACK_MODEL, input, clientSignal, onToken);
 }
