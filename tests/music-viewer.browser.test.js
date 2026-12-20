@@ -834,28 +834,6 @@ test('the header name is the white Archive wordmark picture, sized to the old te
   assert.deepStrictEqual(errors, []);
 });
 
-test('the header name still turns Archive to Jaye, both as the same white wordmark style, with the lockup staying put', { skip }, async () => {
-  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
-  const read = () => page.evaluate(() => {
-    const title = document.querySelector('#brandTitle'), img = title.querySelector('img'), small = document.querySelector('.brand small');
-    const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-    const g = canvas.getContext('2d'); g.drawImage(img, 0, 0); const px = g.getImageData(0, 0, canvas.width, canvas.height).data;
-    let dark = 0, solid = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { solid++; if (px[i] < 240 || px[i + 1] < 240 || px[i + 2] < 240) dark++; }
-    const a = img.getBoundingClientRect(), t = title.getBoundingClientRect();
-    return { label: title.getAttribute('aria-label'), src: img.getAttribute('src'), solid, dark, inside: a.top >= t.top - 4 && a.bottom <= t.bottom, opacity: getComputedStyle(img).opacity, titleH: Math.round(t.height), smallTop: Math.round(small.getBoundingClientRect().top), left: Math.round(a.left) };
-  });
-  await sleep(2600);
-  const first = await read();
-  assert.strictEqual(first.label, 'Archive');
-  await page.waitForFunction(() => document.querySelector('#brandTitle').getAttribute('aria-label') === 'Jaye' && document.querySelector('#brandTitle img').getAttribute('src').includes('jaye') && document.querySelector('#brandTitle img').getAnimations().length === 0, null, { timeout: 12000 });
-  const turned = await read();
-  assert.ok(turned.src.endsWith('assets/jaye-wordmark.png') && turned.solid > 500 && turned.dark === 0, 'Jaye is a white picture too');
-  assert.ok(turned.inside && turned.opacity === '1', 'Jaye is fully shown inside the name box, descenders included');
-  assert.deepStrictEqual([turned.titleH, turned.smallTop, turned.left], [first.titleH, first.smallTop, first.left], 'the lockup does not move when the name turns');
-  await context.close();
-  assert.deepStrictEqual(errors, []);
-});
-
 test('the header sheen is one soft band that crosses the black by transform only, starting and ending out of sight; the search icon sits nearer the menu', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   await sleep(2300);
@@ -907,6 +885,24 @@ test('the tab underline changes section by fading and growing (transform and opa
   assert.deepStrictEqual(errors, []);
 });
 
+test('the header keeps only the Archive wordmark (no Jaye turn), the hero says Indic VOL. I where INDIA was, the signature is smaller and nearer the right edge, and the tabs sit 2% higher', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
+  await sleep(8800);   // longer than the old turn (7s): the name must still be Archive
+  const r = await page.evaluate(() => {
+    const stage = document.querySelector('.archive-stage-space').getBoundingClientRect();
+    const box = selector => { const q = document.querySelector(selector).getBoundingClientRect(); return { left: (q.left - stage.left) / stage.width * 100, right: (q.right - stage.left) / stage.width * 100, width: q.width / stage.width * 100 }; };
+    const indic = document.querySelector('.hm-indic');
+    return { label: document.querySelector('#brandTitle').getAttribute('aria-label'), src: document.querySelector('#brandTitle img').getAttribute('src'), indicLoaded: indic.complete && indic.naturalWidth === 867, indic: box('.hm-indic'), sig: box('.hm-signature'), oldIndia: Boolean(document.querySelector('.hm-india')), toolbarMargin: getComputedStyle(document.querySelector('.toolbar')).marginTop };
+  });
+  assert.deepStrictEqual([r.label, r.src], ['Archive', 'assets/archive-wordmark.png'], 'the name is still the Archive wordmark after the old turn time');
+  assert.ok(r.indicLoaded && !r.oldIndia, 'Indic VOL. I replaced the INDIA picture');
+  assert.ok(Math.abs((r.indic.left + r.indic.right) / 2 - 75.97) < 0.6 && Math.abs(r.indic.width - 20) < 0.5, 'it is centred where INDIA was, a little wider');
+  assert.ok(r.sig.width < 11.2 && r.sig.right > 96.5 && r.sig.right <= 98, 'the signature is smaller (' + r.sig.width.toFixed(1) + '% wide) and its right end is nearer the edge (' + r.sig.right.toFixed(1) + '%)');
+  assert.strictEqual(r.toolbarMargin, '14px', 'the tabs row is back at its normal height: no extra 2% of the screen');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
 test('the home video keeps its size and its picture while the page scrolls: only the header condenses', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   const read = () => page.evaluate(() => { const s = document.querySelector('.archive-stage-space'), v = s.querySelector('video'), r = s.getBoundingClientRect(); return { w: r.width, h: r.height, stage: getComputedStyle(s).transform, video: getComputedStyle(v).transform, header: getComputedStyle(document.querySelector('.top')).getPropertyValue('--c') }; });
@@ -953,7 +949,7 @@ test('the home picture is the looping video with a still statue over it: placed 
       assert.ok(Math.abs(layout.lineLeft - layout.grid) < 0.6 && Math.abs(layout.lineRight - layout.gridRight) < 0.6, 'the line under the tabs spans exactly the width of the grid: ' + JSON.stringify(layout));
       assert.ok(Math.abs(layout.actionsRight - (layout.lineRight - 8)) < 0.6, 'the buttons at the right end of the tabs row stay where they were: ' + JSON.stringify(layout));
       assert.ok(Math.abs(layout.count - (layout.tabs + 8)) < 0.6, 'the ENTRIES label keeps its place: ' + JSON.stringify(layout));
-      assert.ok(Math.abs(layout.gap - ((viewport.width <= 390 ? 14 : 17) + layout.screen * 0.02)) < 1.5, 'the tabs row starts 2% of the screen height lower: ' + JSON.stringify(layout));
+      assert.ok(Math.abs(layout.gap - (viewport.width <= 390 ? 14 : 17)) < 1.5, 'the tabs row sits at its normal height, no extra 2% of the screen: ' + JSON.stringify(layout));
     } else {
       assert.ok(Math.abs(layout.grid - layout.count) < 0.6 && Math.abs(layout.gap - 42) < 1, 'on wider screens the grid and the tabs row keep their place: ' + JSON.stringify(layout));
     }
@@ -966,7 +962,7 @@ test('the home picture is the looping video with a still statue over it: placed 
 });
 
 test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
-  const pieces = { 'hm-carriage': { size: [900, 452], at: [0.61949, 0.18637, 0.18735] }, 'hm-cowone': { size: [835, 161], at: [0.54631, 0.33344, 0.42185] }, 'hm-india': { size: [565, 148], at: [0.6771, 0.48629, 0.16526] }, 'hm-signature': { size: [358, 148], at: [0.83309, 0.92433, 0.12534] } };
+  const pieces = { 'hm-carriage': { size: [900, 452], at: [0.61949, 0.18637, 0.18735] }, 'hm-cowone': { size: [835, 161], at: [0.54631, 0.33344, 0.42185] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.49442, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
     await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 4 && all.every(i => i.complete && i.naturalWidth > 0); });

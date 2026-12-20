@@ -219,6 +219,38 @@ test('retries one provider 5xx response and reports failure without exposing pro
   assert.doesNotMatch(failed.body, /provider unavailable|fake-openrouter-key/);
 });
 
+test('asks again without the optional parameters when the provider rejects the request (400), and logs why', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    if (calls.length === 0) { calls.push({ body: JSON.parse(options.body) }); return new Response(JSON.stringify({ error: { message: 'Reasoning is mandatory for this endpoint sk-or-v1-abc123' } }), { status: 400 }); }
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  try {
+    const result = await call({ message: 'Tell me about the archive tabs' });
+    assert.equal(result.json.source, 'model');
+    assert.match(result.json.reply, /Welcome to CowOne/);
+  } finally { console.warn = warn; }
+  assert.equal(calls.length, 2);
+  assert.ok('reasoning' in calls[0].body && 'usage' in calls[0].body, 'the first request has the optional fields');
+  assert.ok(!('reasoning' in calls[1].body) && !('usage' in calls[1].body), 'the second request is plain');
+  assert.ok(logged.some(line => /Reasoning is mandatory/.test(line) && !/sk-or-v1/.test(line)), 'the reason is logged with the key-shaped text removed');
+});
+
+test('a provider 404 or 401 is not retried and the failure log says why', async () => {
+  setup();
+  let attempts = 0;
+  global.fetch = async () => { attempts++; return new Response(JSON.stringify({ error: { message: 'No endpoints found matching your data policy' } }), { status: 404 }); };
+  const logged = [], error = console.error; console.error = (...args) => logged.push(args.join(' '));
+  let failed;
+  try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
+  assert.equal(attempts, 1);
+  assert.equal(failed.json.error, 'unavailable');
+  assert.doesNotMatch(failed.body, /data policy|fake-openrouter-key/);
+  assert.ok(logged.some(line => /"status":404/.test(line) && /data policy/.test(line)));
+});
+
 test('enforces the per-session message limit', async () => {
   const calls = setup();
   let cookie;

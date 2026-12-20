@@ -214,8 +214,8 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-stage-marks>*{position:absolute;display:block;max-width:none;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .hm-carriage{left:61.949%;top:18.637%;width:18.735%}
 .hm-cowone{left:54.631%;top:33.344%;width:42.185%}
-.hm-india{left:67.71%;top:48.629%;width:16.526%}
-.hm-signature{left:83.309%;top:92.433%;width:12.534%}
+.hm-indic{left:65.973%;top:49.442%;width:20%}
+.hm-signature{left:86.7%;top:93.107%;width:10.7%}
 .hm-dash{left:81.8%;top:96.74%;width:.85%;height:.195vw;background:#222;border-radius:1px;transform:rotate(9deg);transform-origin:0 50%}
 .hm-tagline{left:60.509%;top:59.97%;font:300 3.78vw/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.0894vw;color:#222;white-space:nowrap}
 
@@ -618,7 +618,7 @@ html{scroll-padding-top:68px}
 .top .topright{transform:translateY(calc(var(--c) * var(--tuck) / 2))}
 #brandTitle{display:block;overflow:hidden;white-space:nowrap;padding-bottom:.2em;margin-bottom:-.2em;text-rendering:optimizeLegibility;transform:translateY(calc(var(--c) * .3em))}
 #brandTitle{height:1.2em}
-#brandTitle img{display:block;height:calc(.9em * var(--r,1));width:auto;margin-top:.03em;pointer-events:none;user-select:none;-webkit-user-drag:none;will-change:transform}
+#brandTitle img{display:block;height:.9em;width:auto;margin-top:.03em;pointer-events:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 .top .brand small{opacity:max(0, calc(1 - var(--c) * 1.7))}
 .top #aboutBtn{border-radius:0;border:1px solid #fff;background:transparent;color:#fff;font-weight:600;letter-spacing:.02em;transition:background-color .18s ease,color .18s ease,transform .18s ease}
 .top #aboutBtn:hover,.top #aboutBtn:active{background:#fff;color:#0b0b0b}
@@ -903,14 +903,14 @@ footer a{display:inline-block;padding:9px 8px;margin:-9px -8px}
 #entryViewer.music-view .plate,#entryViewer.music-view .vinyl-queue-head,#entryViewer.music-view .vinyl-queue-item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
-/* Phone layout (from the review of the homepage with the statue): the header's avatar and wordmark start 9px further left, the tabs row (Images, Music, Notes, All, with its line) and the picture grid start 8px further left, and the grid also reaches 8px further right so the pictures sit evenly between the two screen edges; the line under the tabs reaches as far as the grid on both sides (the buttons at its right end stay where they were). The tabs row starts 2% of the screen height lower, so the statue has room above it. Nothing else moves. */
+/* Phone layout (from the review of the homepage with the statue): the header's avatar and wordmark start 9px further left, the tabs row (Images, Music, Notes, All, with its line) and the picture grid start 8px further left, and the grid also reaches 8px further right so the pictures sit evenly between the two screen edges; the line under the tabs reaches as far as the grid on both sides (the buttons at its right end stay where they were). The tabs row sits at its normal height (it was 2% of the screen height lower for a while). Nothing else moves. */
 @media(max-width:650px){
  .shell>.top .brand-lockup{margin-left:-9px}
  #grid{margin-left:-8px;margin-right:-8px}
- .toolbar{margin-left:-8px;margin-right:-8px;padding-right:8px;margin-top:calc(17px + 2vh);margin-top:calc(17px + 2svh)}
+ .toolbar{margin-left:-8px;margin-right:-8px;padding-right:8px;margin-top:17px}
 }
 @media(max-width:390px){
- .toolbar{margin-top:calc(14px + 2vh);margin-top:calc(14px + 2svh)}
+ .toolbar{margin-top:14px}
 }
 
 /* Rotating archive feature — compact pill; behaviour remains in hero-feature.js. */
