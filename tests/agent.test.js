@@ -94,8 +94,8 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
   assert.match(system, /Never claim an action or search happened unless it did/);
   assert.equal(calls[0].body.stream, true);
-  assert.deepEqual(calls[0].body.reasoning, { effort: 'none' });
-  assert.equal(calls[0].body.max_tokens, 220);
+  assert.deepEqual(calls[0].body.reasoning, { effort: 'low' });
+  assert.equal(calls[0].body.max_tokens, 700);
   assert.match(result.body, /event: token/);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'CowOne Agent');
@@ -249,6 +249,16 @@ test('a provider 404 or 401 is not retried and the failure log says why', async 
   assert.equal(failed.json.error, 'unavailable');
   assert.doesNotMatch(failed.body, /data policy|fake-openrouter-key/);
   assert.ok(logged.some(line => /"status":404/.test(line) && /data policy/.test(line)));
+});
+
+test('an answer that is all reasoning (nothing visible, stopped at the length limit) fails with that reason in the log, not a hang', async () => {
+  setup();
+  global.fetch = async () => new Response('data: ' + JSON.stringify({ choices: [{ delta: { reasoning: 'thinking...' }, finish_reason: 'length' }] }) + '\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  const logged = [], error = console.error; console.error = (...args) => logged.push(args.join(' '));
+  let failed;
+  try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
+  assert.equal(failed.json.error, 'unavailable');
+  assert.ok(logged.some(line => /empty_reply:length/.test(line)), 'the log says the reply was empty because of the length limit');
 });
 
 test('enforces the per-session message limit', async () => {

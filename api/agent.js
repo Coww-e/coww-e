@@ -231,6 +231,7 @@ async function ask(input, clientSignal, onToken) {
   let providerStatus = 0;
   let usage = null;
   let lean = false;
+  let finishReason = '';
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -243,10 +244,11 @@ async function ask(input, clientSignal, onToken) {
             messages,
             temperature: 0.6,
             top_p: 0.9,
-            max_tokens: 220,
+            // The model reasons before it answers and those tokens count against this limit: 220 could be spent before the first word.
+            max_tokens: 700,
             stream: true,
             // The two optional fields are dropped on the retry if the provider rejects the request.
-            ...(lean ? {} : { reasoning: { effort: 'none' }, usage: { include: true } }),
+            ...(lean ? {} : { reasoning: { effort: 'low' }, usage: { include: true } }),
           }),
         });
         providerStatus = response.status;
@@ -292,6 +294,7 @@ async function ask(input, clientSignal, onToken) {
               emitted = true;
               onToken(piece);
             }
+            if (choice && choice.finish_reason) finishReason = String(choice.finish_reason);
             if (chunk && chunk.usage) usage = chunk.usage;
           }
         }
@@ -308,7 +311,7 @@ async function ask(input, clientSignal, onToken) {
           }
         }
         const reply = clean(visible, 3000);
-        if (!reply) throw new Error('empty_reply');
+        if (!reply) throw new Error('empty_reply:' + (finishReason || 'none'));
         const duration = Date.now() - started;
         const inputTokens = usage && Number(usage.prompt_tokens);
         const outputTokens = usage && Number(usage.completion_tokens);
