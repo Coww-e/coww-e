@@ -212,7 +212,7 @@ html,body{max-width:100%;overflow-x:hidden}
 /* The wordmark over the video, placed on the frame (every position and size is a share of the frame, so it sits the same on every screen). Plain pictures and one line of words: they never take a tap and do not move. */
 .archive-stage-marks{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;user-select:none;-webkit-user-select:none}
 .archive-stage-marks>*{position:absolute;display:block;max-width:none;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
-.hm-logo{left:52.756%;top:11.9%;width:44.09%}
+.hm-logo{left:53.638%;top:12.6%;width:43.208%}
 .hm-indic{left:65.973%;top:52%;width:20%}
 .hm-signature{left:86.7%;top:93.107%;width:10.7%}
 .hm-dash{left:81.8%;top:96.74%;width:.85%;height:.195vw;background:#222;border-radius:1px;transform:rotate(9deg);transform-origin:0 50%}

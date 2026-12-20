@@ -410,5 +410,8 @@ dialog.jn-profile::backdrop{background:#ECECE7}
 .jn-profile .jp-card{gap:12px}
 .jn-profile .jp-card .jp-zone{box-sizing:border-box;margin:0;padding:18px;border:1px solid rgba(20,25,29,.08);border-radius:16px;background:#fff;transform:none!important}
 .jn-profile .jp-card .jp-archive{display:flex;flex:0 0 auto;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
-.jn-profile .jp-card .jp-identity-zone{padding:20px 18px 18px}
-.jn-profile .jp-card .jp-edit{top:70px;right:34px}
+.jn-profile .jp-card .jp-identity-zone{padding:38px 24px 36px}
+.jn-profile .jp-card .jp-identity-zone .jp-bio{margin-top:28px}
+.jn-profile .jp-card .jp-edit{top:78px;right:38px}
+.jn-profile .jp-card .jp-archive{flex:1 0 auto}
+.jn-profile .jp-card .jp-archive .jp-chronology{margin-top:auto}

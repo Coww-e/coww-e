@@ -962,7 +962,7 @@ test('the home picture is the looping video with a still statue over it: placed 
 });
 
 test('the wordmark (the NavOne horse logo, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
-  const pieces = { 'hm-logo': { size: [1100, 549], at: [0.52756, 0.119, 0.4409] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.52, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
+  const pieces = { 'hm-logo': { size: [1100, 549], at: [0.53638, 0.126, 0.43208] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.52, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
     await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 3 && all.every(i => i.complete && i.naturalWidth > 0); });
