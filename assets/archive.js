@@ -254,20 +254,25 @@ let filterTransitionTimer=null;
 function setActiveTab(button){document.querySelectorAll('.tab').forEach(x=>{const selected=x===button;x.classList.toggle('active',selected);x.setAttribute('aria-selected',selected?'true':'false');x.tabIndex=selected?0:-1});$('grid').setAttribute('aria-labelledby',button.id);moveTabInk(button,true)}
 const TAB_SCALE=1.2;
 let inkAt=null;
-// The underline spans the enlarged label and glides straight to the next one.
+// The underline spans the enlarged label. It only moves by transform and opacity, so the page stays smooth while the grid changes:
+// on a switch the old line fades out and the new one grows from its centre.
 function moveTabInk(button,animate){
  const ink=document.querySelector('.tab-ink');
  if(!ink||!button||!button.offsetWidth)return;
  const width=button.offsetWidth*TAB_SCALE,left=button.offsetLeft+button.offsetWidth/2-width/2;
- // A size check that finds nothing moved must not cut a glide short.
+ // A size check that finds nothing moved must not cut the switch short.
  if(!animate&&inkAt&&Math.abs(inkAt.left-left)<1&&Math.abs(inkAt.width-width)<1)return;
- const next={left,width},frame=at=>({left:at.left+'px',width:at.width+'px'});
- const box=ink.getBoundingClientRect(),from=inkAt&&box.width?{left:box.left-ink.parentElement.getBoundingClientRect().left,width:box.width}:null;
- inkAt=next;
+ const place=(x,w)=>'translate3d('+x+'px,0,0) scaleX('+w+')',from=inkAt;
+ inkAt={left,width};
  ink.getAnimations?.().forEach(a=>a.cancel());
- Object.assign(ink.style,frame(next));
+ ink.style.transform=place(left,width);
  if(!animate||!from||Math.abs(from.left-left)<1||!ink.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- ink.animate([frame(from),frame(next)],{duration:340,easing:'cubic-bezier(.2,.85,.2,1)'});
+ ink.animate([
+  {offset:0,opacity:1,transform:place(from.left,from.width),easing:'linear'},
+  {offset:.3,opacity:0,transform:place(from.left,from.width)},
+  {offset:.3,opacity:0,transform:place(left+width/2,0),easing:'cubic-bezier(.2,.8,.2,1)'},
+  {offset:1,opacity:1,transform:place(left,width)}
+ ],{duration:280});
 }
 function switchArchiveTab(button){
  const nextFilter=button.dataset.filter,grid=$('grid');
@@ -302,7 +307,7 @@ tabs.forEach(tab=>{
  ['pointerup','pointercancel','pointerleave','blur'].forEach(name=>tab.addEventListener(name,()=>tab.classList.remove('is-pressed')));
 });
 let tapMotion=[];
-// One push up to the peak and one settle, with nothing left wobbling; the underline thumps as it lands.
+// One push up to the peak and one settle, with nothing left wobbling.
 function tapEffect(tab,ev,wasActive){
  tab.classList.remove('is-pressed');
  if(matchMedia('(prefers-reduced-motion:reduce)').matches||!tab.animate)return;
@@ -311,8 +316,7 @@ function tapEffect(tab,ev,wasActive){
  const from='scale('+(wasActive?1.08:.9)+')';
  tapMotion=[
   tab.querySelector('.word').animate([{transform:from,easing:'cubic-bezier(.2,.9,.3,1)'},{offset:.4,transform:'scale(1.46)',easing:'cubic-bezier(.5,0,.2,1)'},{transform:'scale(1.2)'}],{duration:460}),
-  tab.querySelector('.echo').animate([{transform:'scale(1.46)',opacity:.32},{transform:'scale(2.35)',opacity:0}],{duration:440,delay:180,easing:'cubic-bezier(.15,.75,.3,1)'}),
-  document.querySelector('.tab-ink').animate([{transform:'scaleY(1)'},{offset:.45,transform:'scaleY(3)'},{transform:'scaleY(1)'}],{duration:300,delay:290,easing:'ease-out'})
+  tab.querySelector('.echo').animate([{transform:'scale(1.46)',opacity:.32},{transform:'scale(2.35)',opacity:0}],{duration:440,delay:180,easing:'cubic-bezier(.15,.75,.3,1)'})
  ];
 }
 tabs.forEach(b=>{b.onclick=ev=>{const wasActive=b.classList.contains('active');switchArchiveTab(b);tapEffect(b,ev,wasActive)}});
