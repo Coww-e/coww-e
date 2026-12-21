@@ -922,16 +922,16 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
   gap:8px;padding:0 9px;border:0;border-radius:999px;
   background:#080808;color:#fff;text-align:left;pointer-events:auto;
   cursor:pointer;touch-action:pan-y;overflow:hidden;
-  font:500 clamp(8.28px,.966vw,11.96px)/1.12 var(--sans);
+  font:500 clamp(7.62px,.889vw,11px)/1.12 var(--sans);
   -webkit-tap-highlight-color:transparent;
 }
 .hm-feature[hidden]{display:none}
 .hm-feature:focus-visible{outline:2px solid #20201d;outline-offset:3px}
 .hm-feature-icon{
-  display:grid;place-items:center;flex:0 0 13.8px;
-  width:13.8px;height:13.8px;color:#fff;opacity:.86;
+  display:grid;place-items:center;flex:0 0 12.7px;
+  width:12.7px;height:12.7px;color:#fff;opacity:.86;
 }
-.hm-feature-icon svg{display:block;width:13.8px;height:13.8px}
+.hm-feature-icon svg{display:block;width:12.7px;height:12.7px}
 .hm-feature-copy{
   display:flex;flex:1 1 auto;flex-direction:column;
   justify-content:center;gap:2px;min-width:0;overflow:hidden;padding-right:2px;
@@ -948,10 +948,50 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
  .hm-feature{
    left:59%;top:73%;width:33.66%;
    height:clamp(25px,6.6%,29px);min-height:25px;max-height:29px;
-   padding:0 7px;gap:6px;font-size:clamp(7.36px,1.978vw,9.2px);
+   padding:0 7px;gap:6px;font-size:clamp(6.77px,1.82vw,8.46px);
  }
- .hm-feature-icon,.hm-feature-icon svg{width:12.88px;height:12.88px;flex-basis:12.88px}
+ .hm-feature-icon,.hm-feature-icon svg{width:11.85px;height:11.85px;flex-basis:11.85px}
  .hm-feature-copy{gap:1px;padding-right:1px}
  .hm-feature-kind{font-size:.56em;letter-spacing:.1em}
 }
 @media(prefers-reduced-motion:reduce){.hm-feature{scroll-behavior:auto}}
+
+/* First entrance (once per browser session): black screen, a thin line down the middle, four pairs of words on either side of it, a counter, then the black parts along the line and the page rises underneath. The page script (assets/entrance.js) runs it; without it, or with reduced motion, none of this shows. */
+.entrance{display:none}
+html.entrance-on{overflow:hidden}
+html.entrance-on .entrance,.entrance.is-open{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;color:#fff;font:400 clamp(18px,5.6vw,34px)/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.012em;touch-action:none;-webkit-user-select:none;user-select:none}
+.en-half{position:absolute;top:0;bottom:0;width:50.2%;background:#050506;transition:transform .85s cubic-bezier(.76,0,.2,1)}
+.en-l{left:0}
+.en-r{right:0}
+.entrance.is-open .en-l{transform:translateX(-101%)}
+.entrance.is-open .en-r{transform:translateX(101%)}
+.en-line{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:rgba(255,255,255,.4);transform:scaleY(0);animation:en-line .6s cubic-bezier(.7,0,.2,1) .05s forwards}
+@keyframes en-line{to{transform:scaleY(1)}}
+.entrance.is-open .en-line{opacity:0;transition:opacity .2s linear}
+.en-words{position:absolute;left:0;right:0;top:50%;height:0}
+.en-pair{position:absolute;left:0;right:0;top:0;display:flex;margin:0;opacity:0;transform:translateY(-50%);transition:opacity .08s linear;pointer-events:none}
+.en-pair>span{flex:1 1 50%;min-width:0;white-space:nowrap}
+.en-pair>span:first-child{padding-right:.42em;text-align:right;--en-from:inset(0 0 0 100%)}
+.en-pair>span:last-child{padding-left:.42em;text-align:left;--en-from:inset(0 100% 0 0)}
+.en-pair.is-on{opacity:1}
+.en-pair.is-on>span{animation:en-in .42s cubic-bezier(.2,.8,.2,1) both}
+.en-pair.is-on>span:last-child{animation-name:en-in-r}
+.en-pair.is-off{opacity:0}
+@keyframes en-in{from{clip-path:var(--en-from)}to{clip-path:inset(0 0 0 0)}}
+@keyframes en-in-r{from{clip-path:var(--en-from);transform:translateY(.32em)}to{clip-path:inset(0 0 0 0);transform:none}}
+.en-pair:last-child>span:first-child{font-weight:700}
+.en-pair:last-child>span:last-child{font-weight:200;letter-spacing:.06em}
+.en-foot{position:absolute;left:20px;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;align-items:baseline;justify-content:space-between;font-size:11px;letter-spacing:.06em;color:rgba(255,255,255,.6)}
+.en-count{font-weight:500;font-variant-numeric:tabular-nums;color:#fff}
+.en-bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+.entrance.is-open :is(.en-words,.en-foot,.en-bar){opacity:0;transition:opacity .22s linear}
+/* the header waits for the black to open, then plays its own entrance */
+html.entrance-on .top.is-entering,html.entrance-on .top.is-entering *,html.entrance-on .top.is-entering *:before,html.entrance-on .top.is-entering *:after,html.entrance-on .top.is-entering:after{animation-play-state:paused!important}
+/* the picture under the black: the marks rise one after another, the statue fades in */
+html.entrance-on .archive-stage-marks>*,html.entrance-on .archive-stage-statue{opacity:0}
+@keyframes en-mark{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes en-fade{from{opacity:0}to{opacity:1}}
+.archive-stage-marks>:nth-child(1){--en-i:0}.archive-stage-marks>:nth-child(2){--en-i:1}.archive-stage-marks>:nth-child(3){--en-i:2}.archive-stage-marks>:nth-child(4){--en-i:3}.archive-stage-marks>:nth-child(5){--en-i:4}.archive-stage-marks>:nth-child(6){--en-i:5}
+html.entrance-play .archive-stage-marks>*{animation:en-mark .9s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.2s + var(--en-i,0) * .13s)}
+html.entrance-play .archive-stage-statue{animation:en-fade 1s ease-out .1s backwards}
+@media(prefers-reduced-motion:reduce){html.entrance-on .entrance,.entrance.is-open{display:none}html.entrance-on .archive-stage-marks>*,html.entrance-on .archive-stage-statue{opacity:1}}

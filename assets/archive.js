@@ -41,8 +41,9 @@ function headerLight(){
 (()=>{
  const top=document.querySelector('.top'),title=$('brandTitle');
  if(!headerMoves()){top.classList.remove('is-entering');return}
- riseLetters([...title.children],380);
- setTimeout(()=>{top.classList.remove('is-entering');headerSheen()},2000);
+ // While the first entrance covers the screen the header waits; it plays as the black opens.
+ const go=()=>{riseLetters([...title.children],380);setTimeout(()=>{top.classList.remove('is-entering');headerSheen()},2000)};
+ document.documentElement.classList.contains('entrance-on')?addEventListener('navone:entered',go,{once:true}):go();
 })();
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // A missing or unreadable date shows nothing instead of breaking the whole list.
