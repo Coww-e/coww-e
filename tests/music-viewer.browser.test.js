@@ -885,18 +885,18 @@ test('the tab underline changes section by fading and growing (transform and opa
   assert.deepStrictEqual(errors, []);
 });
 
-test('the header keeps only the Archive wordmark (no Jaye turn), the hero says Indic VOL. I where INDIA was, the signature is smaller and nearer the right edge, and the tabs sit 2% higher', { skip }, async () => {
+test('the header keeps only the Archive wordmark (no Jaye turn), the hero says Notes and Letters where Indic VOL. I was, the signature is smaller and nearer the right edge, and the tabs sit 2% higher', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   await sleep(8800);   // longer than the old turn (7s): the name must still be Archive
   const r = await page.evaluate(() => {
     const stage = document.querySelector('.archive-stage-space').getBoundingClientRect();
     const box = selector => { const q = document.querySelector(selector).getBoundingClientRect(); return { left: (q.left - stage.left) / stage.width * 100, right: (q.right - stage.left) / stage.width * 100, width: q.width / stage.width * 100 }; };
-    const indic = document.querySelector('.hm-indic');
-    return { label: document.querySelector('#brandTitle').getAttribute('aria-label'), src: document.querySelector('#brandTitle img').getAttribute('src'), indicLoaded: indic.complete && indic.naturalWidth === 867, indic: box('.hm-indic'), sig: box('.hm-signature'), oldIndia: Boolean(document.querySelector('.hm-india')), toolbarMargin: getComputedStyle(document.querySelector('.toolbar')).marginTop };
+    const indic = document.querySelector('.hm-notes');
+    return { label: document.querySelector('#brandTitle').getAttribute('aria-label'), src: document.querySelector('#brandTitle img').getAttribute('src'), indicLoaded: indic.complete && indic.naturalWidth === 900, indic: box('.hm-notes'), sig: box('.hm-signature'), oldIndia: Boolean(document.querySelector('.hm-india')), toolbarMargin: getComputedStyle(document.querySelector('.toolbar')).marginTop };
   });
   assert.deepStrictEqual([r.label, r.src], ['Archive', 'assets/archive-wordmark.png'], 'the name is still the Archive wordmark after the old turn time');
-  assert.ok(r.indicLoaded && !r.oldIndia, 'Indic VOL. I replaced the INDIA picture');
-  assert.ok(Math.abs((r.indic.left + r.indic.right) / 2 - 75.97) < 0.6 && Math.abs(r.indic.width - 20) < 0.5, 'it is centred where INDIA was, a little wider');
+  assert.ok(r.indicLoaded && !r.oldIndia, 'the Notes and Letters picture replaced Indic VOL. I');
+  assert.ok(Math.abs((r.indic.left + r.indic.right) / 2 - 75.97) < 0.6 && Math.abs(r.indic.width - 27) < 0.5, 'it is centred where Indic VOL. I was, a little wider');
   assert.ok(r.sig.width < 11.2 && r.sig.right > 96.5 && r.sig.right <= 98, 'the signature is smaller (' + r.sig.width.toFixed(1) + '% wide) and its right end is nearer the edge (' + r.sig.right.toFixed(1) + '%)');
   assert.strictEqual(r.toolbarMargin, '14px', 'the tabs row is back at its normal height: no extra 2% of the screen');
   await context.close();
@@ -961,8 +961,8 @@ test('the home picture is the looping video with a still statue over it: placed 
   }
 });
 
-test('the wordmark (the NavOne horse logo, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
-  const pieces = { 'hm-logo': { size: [1100, 549], at: [0.53638, 0.126, 0.43208] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.52, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
+test('the wordmark (the NavOne horse logo, Notes and Letters, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
+  const pieces = { 'hm-logo': { size: [1100, 549], at: [0.53638, 0.126, 0.43208] }, 'hm-notes': { size: [900, 112], at: [0.6247, 0.52, 0.27] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
     await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 3 && all.every(i => i.complete && i.naturalWidth > 0); });
@@ -995,7 +995,7 @@ test('the wordmark (the NavOne horse logo, INDIA, the line of words and the sign
     const tagline = at.parts['hm-tagline'];
     assert.strictEqual(at.tag.text, 'Lieu des souvenirs');
     assert.ok(at.tag.weight === '300' && Math.abs(at.tag.size - 0.0378) < 0.0005 && at.tag.nowrap === 'nowrap', 'the line of words is light, one line, sized with the frame: ' + JSON.stringify(at.tag));
-    assert.ok(Math.abs(tagline.frac[0] - 0.60509) < 0.002 && tagline.frac[2] > 0.28 && tagline.frac[2] < 0.34, 'and sits under INDIA: ' + JSON.stringify(tagline.frac));
+    assert.ok(Math.abs(tagline.frac[0] - 0.60509) < 0.002 && tagline.frac[2] > 0.28 && tagline.frac[2] < 0.34, 'and sits under Notes and Letters: ' + JSON.stringify(tagline.frac));
     assert.ok(tagline.events === 'none' && tagline.select === 'none', 'it cannot be tapped or selected');
     assert.ok(at.parts['hm-dash'] && at.parts['hm-dash'].events === 'none', 'the little dash before the signature');
     assert.notStrictEqual(at.topmost, 'hm-logo', 'a tap on the logo goes to what is under it');

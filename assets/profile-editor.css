@@ -408,10 +408,21 @@ dialog.jp-editor::backdrop{
 dialog.jn-profile{background:#ECECE7!important}
 dialog.jn-profile::backdrop{background:#ECECE7}
 .jn-profile .jp-card{gap:12px}
-.jn-profile .jp-card .jp-zone{box-sizing:border-box;margin:0;padding:18px;border:1px solid rgba(20,25,29,.08);border-radius:16px;background:#fff;transform:none!important}
+.jn-profile .jp-card .jp-zone{box-sizing:border-box;margin:0;padding:20px;border:1px solid rgba(20,25,29,.08);border-radius:16px;background:#fff;transform:none!important}
 .jn-profile .jp-card .jp-archive{display:flex;flex:0 0 auto;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
-.jn-profile .jp-card .jp-identity-zone{padding:38px 24px 36px}
-.jn-profile .jp-card .jp-identity-zone .jp-bio{margin-top:28px}
-.jn-profile .jp-card .jp-edit{top:78px;right:38px}
+/* Identity: the top of the page is one wide area. It runs edge to edge behind the buttons, with a soft wash of the profile photo that fades into white. The picture and the text keep their size. */
+.jn-profile .jp-card{padding-top:0}
+.jn-profile .jp-card .jp-zone.jp-identity-zone{position:relative;isolation:isolate;overflow:hidden;margin:0 -24px;padding:84px 24px 44px;border:0;border-radius:0 0 28px 28px}
+.jn-profile .jp-card .jp-identity-zone .jp-bio{margin-top:26px}
+.jp-wash{position:absolute;left:-30px;top:-30px;z-index:-2;width:calc(100% + 60px);height:calc(100% + 60px);max-width:none;object-fit:cover;filter:blur(30px) saturate(.7);opacity:.3;pointer-events:none}
+.jn-profile .jp-card .jp-identity-zone::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,0) 28%,#fff 100%);pointer-events:none}
+.jn-profile .jp-card .jn-x,.jn-profile .jp-card .jp-instagram-top,.jn-profile .jp-card .jp-edit{z-index:3}
+.jn-profile .jp-card .jp-edit{top:52px;right:12px}
 .jn-profile .jp-card .jp-archive{flex:1 0 auto}
 .jn-profile .jp-card .jp-archive .jp-chronology{margin-top:auto}
+
+/* Wider panels (12px gutters), and Archive index + Collection fingerprint are one roomy panel. */
+.jn-profile .jp-card{padding-left:12px;padding-right:12px}
+.jn-profile .jp-card .jp-zone.jp-identity-zone{margin:0 -12px;padding:84px 32px 44px}
+.jn-profile .jp-card .jp-zone.jp-index{padding:30px 22px 32px}
+.jn-profile .jp-card .jp-index .jp-fingerprint{margin-top:34px;padding-top:26px;border-top:1px solid rgba(20,25,29,.08)}

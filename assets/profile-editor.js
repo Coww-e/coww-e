@@ -79,14 +79,14 @@
     '<div class="jp-archive-stat"><strong>'+images+'</strong><span>IMAGES</span></div>'+
     '<div class="jp-archive-stat"><strong>'+music+'</strong><span>MUSIC</span></div>'+
     '<div class="jp-archive-stat"><strong>'+notes+'</strong><span>NOTES</span></div>'+
-   '</div></div>'+
-   '<div class="jp-zone jp-fingerprint"><div class="jp-section-label"><span>COLLECTION FINGERPRINT</span><span>100% TOTAL</span></div>'+
+   '</div>'+
+   '<div class="jp-fingerprint"><div class="jp-section-label"><span>COLLECTION FINGERPRINT</span><span>100% TOTAL</span></div>'+
     '<div class="jp-fingerprint-bar" role="img" aria-label="Collection mix: '+percent(images)+' percent visual, '+percent(notes)+' percent text, '+percent(music)+' percent sound">'+bar+'</div>'+
     '<div class="jp-fingerprint-legend">'+
      '<span><i class="jp-legend-image"></i>VISUAL '+percent(images)+'%</span>'+
      '<span><i class="jp-legend-note"></i>TEXT '+percent(notes)+'%</span>'+
      '<span><i class="jp-legend-music"></i>SOUND '+percent(music)+'%</span>'+
-    '</div></div>'+
+    '</div></div></div>'+
    '<div class="jp-zone jp-latest"><div class="jp-section-label"><span>LATEST ADDITION</span><span>'+(newest?archiveDate(newest.created_at):'—')+'</span></div>'+
     '<div class="jp-latest-card">'+latestVisual+'<div class="jp-latest-copy"><span>'+esc(newestKind)+'</span><strong>'+esc(newestTitle)+'</strong></div></div>'+
     (room.enabled?'<div class="jp-room-wrap"><button type="button" class="jp-room" data-go="room">'+esc(room.label)+'</button></div>':'')+(isOwner?'<div class="jp-room-edit-wrap"><button type="button" class="jp-room-edit" data-edit-room>Edit room</button></div>':'')+'</div>'+
@@ -203,7 +203,7 @@
    '<button type="button" class="jn-x" data-close aria-label="Close profile">'+
     '<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
    '<button type="button" class="jp-edit" data-edit-profile '+(isOwner?'':'hidden')+' aria-label="Edit profile">Edit</button>'+
-   '<section class="jp-zone jp-identity-zone"><div class="jp-head"><span class="jp-avatar" aria-hidden="true">'+(image?'<img src="'+esc(image)+'" alt="">':'<span>'+esc(initial)+'</span>')+'</span>'+
+   '<section class="jp-zone jp-identity-zone">'+(image?'<img class="jp-wash" src="'+esc(image)+'" alt="" aria-hidden="true">':'')+'<div class="jp-head"><span class="jp-avatar" aria-hidden="true">'+(image?'<img src="'+esc(image)+'" alt="">':'<span>'+esc(initial)+'</span>')+'</span>'+
     '<div class="jp-identity"><div class="jp-name-row"><h2>'+esc(name)+'</h2>'+(gender?'<span class="jp-gender" aria-label="'+(profile.gender==='male'?'Male':'Female')+'">'+gender+'</span>':'')+'</div>'+
     (profile.language?'<p class="jp-language">'+esc(profile.language)+'</p>':'')+
      '</div></div>'+
