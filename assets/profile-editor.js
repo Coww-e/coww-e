@@ -11,7 +11,7 @@
  const defaultLinks=Array.isArray(config.links)?config.links.filter(x=>x&&x.url).map(x=>({label:x.label||'Website',url:x.url})).slice(0,5):[];
  let profile={display_name:config.name||'Jaye',bio:config.bio||'Creator of Jaye',gender:config.gender||'none',language:config.language||'',avatar_path:config.avatar_path||null,social_links:defaultLinks,use_avatar_as_logo:false};
  let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false,profileExists=false;
- const genderSymbol=gender=>gender==='male'?'♂':gender==='female'?'♀':'';
+ const genderSymbol=gender=>gender==='male'?'♂':gender==='female'?'♀':gender==='star'?'★':'';
  const iconFor=label=>{
   const key=String(label||'').toLowerCase();
   const paths={
@@ -204,7 +204,7 @@
     '<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
    '<button type="button" class="jp-edit" data-edit-profile '+(isOwner?'':'hidden')+' aria-label="Edit profile">Edit</button>'+
    '<section class="jp-zone jp-identity-zone">'+(image?'<img class="jp-wash" src="'+esc(image)+'" alt="" aria-hidden="true">':'')+'<div class="jp-head"><span class="jp-avatar" aria-hidden="true">'+(image?'<img src="'+esc(image)+'" alt="">':'<span>'+esc(initial)+'</span>')+'</span>'+
-    '<div class="jp-identity"><div class="jp-name-row"><h2>'+esc(name)+'</h2>'+(gender?'<span class="jp-gender" aria-label="'+(profile.gender==='male'?'Male':'Female')+'">'+gender+'</span>':'')+'</div>'+
+    '<div class="jp-identity"><div class="jp-name-row"><h2>'+esc(name)+'</h2>'+(gender?'<span class="jp-gender" aria-label="'+(profile.gender==='male'?'Male':profile.gender==='star'?'Prefers not to say':'Female')+'">'+gender+'</span>':'')+'</div>'+
     (profile.language?'<p class="jp-language">'+esc(profile.language)+'</p>':'')+
      '</div></div>'+
    (profile.bio?'<p class="jp-bio">'+esc(profile.bio)+'</p>':'')+
@@ -225,7 +225,7 @@
    '<label class="jp-brand-toggle"><input id="jpUseAvatarAsLogo" type="checkbox"><span>Use profile photo as logo</span><small>Shows your photo inside the existing header square</small></label>'+
    '<label class="jp-field"><span>Display name</span><input id="jpDisplayName" maxlength="40" required autocomplete="name"></label>'+
    '<label class="jp-field"><span>Bio</span><textarea id="jpBio" maxlength="160" rows="3" placeholder="A short introduction"></textarea></label>'+
-   '<label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Do not display</option><option value="male">Male ♂</option><option value="female">Female ♀</option></select></label>'+
+   '<label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Do not display</option><option value="male">Male ♂</option><option value="female">Female ♀</option><option value="star">Rather not say ★</option></select></label>'+
    '<label class="jp-field"><span>Language</span><select id="jpLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Hindi &amp; English</option><option>Urdu</option><option>Bengali</option><option value="Other">Other</option></select><input id="jpLanguageOther" class="jp-language-other" maxlength="60" placeholder="Enter language" hidden></label>'+
    '<section class="jp-social-editor"><div class="jp-social-head"><span>Social links</span><button type="button" id="jpAddLink">+ Add link</button></div><div id="jpLinkRows"></div><small>Only links you add will appear on your profile.</small></section>'+
    '<p class="jp-editor-error" id="jpEditorError" role="alert" hidden></p>'+
@@ -257,7 +257,7 @@
  }
  function populateEditor(){
   displayName.value=profile.display_name||config.name||'Jaye';bio.value=profile.bio||'';
-  gender.value=['male','female'].includes(profile.gender)?profile.gender:'none';
+  gender.value=['male','female','star'].includes(profile.gender)?profile.gender:'none';
   useAvatarAsLogo.checked=profile.use_avatar_as_logo===true;
   const currentLanguage=profile.language||'';
   if(languageOptions.includes(currentLanguage)){language.value=currentLanguage;languageOther.hidden=true;languageOther.value=''}
@@ -350,7 +350,7 @@
     }catch{console.warn('Temporary profile image cleanup failed after save failure.')}
    }
    console.error('Profile save failed:',error);
-   setError(error?.message||'Profile could not be saved. Please try again.');
+   setError(/archive_profiles_gender_check/.test(error?.message||'')?'The star option is not switched on in the database yet.':error?.message||'Profile could not be saved. Please try again.');
   }finally{
    saving=false;saveButton.disabled=false;saveButton.textContent='Save changes';
   }

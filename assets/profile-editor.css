@@ -435,3 +435,11 @@ dialog.jn-profile::backdrop{background:#ECECE7}
 /* "Visit in room" is a solid black button with white text. */
 .jn-profile .jp-card .jp-room{border-color:#080808;background:#080808;color:#fff}
 .jn-profile .jp-card .jp-room:active{background:#2a2c2e}
+
+/* The gender mark sits closer to the name and the language one step higher. */
+.jn-profile .jp-card .jp-gender{margin-left:-3px}
+.jn-profile .jp-card .jp-language{margin-top:2px}
+
+/* The last panel (first entry / last updated) is the very bottom of the page: nothing under it. */
+.jn-profile .jp-card{padding-bottom:0}
+.jn-profile .jp-card .jp-zone.jp-chronology{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));border-bottom:0}
