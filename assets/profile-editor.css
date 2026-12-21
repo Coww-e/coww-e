@@ -426,3 +426,12 @@ dialog.jn-profile::backdrop{background:#ECECE7}
 .jn-profile .jp-card .jp-zone.jp-identity-zone{margin:0 -12px;padding:84px 32px 44px}
 .jn-profile .jp-card .jp-zone.jp-index{padding:30px 22px 32px}
 .jn-profile .jp-card .jp-index .jp-fingerprint{margin-top:34px;padding-top:26px;border-top:1px solid rgba(20,25,29,.08)}
+
+/* Panels run edge to edge (no floating boxes): each one is a full-width band closed by a line at its top and bottom. The text keeps its place, 33px from the screen edge. */
+.jn-profile .jp-card .jp-zone,
+.jn-profile .jp-card .jp-zone.jp-index{margin-left:-12px;margin-right:-12px;padding-left:33px;padding-right:33px;border-left:0;border-right:0;border-radius:0}
+.jn-profile .jp-card .jp-zone.jp-identity-zone{border-radius:0}
+
+/* "Visit in room" is a solid black button with white text. */
+.jn-profile .jp-card .jp-room{border-color:#080808;background:#080808;color:#fff}
+.jn-profile .jp-card .jp-room:active{background:#2a2c2e}

@@ -213,10 +213,10 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-stage-marks{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;user-select:none;-webkit-user-select:none}
 .archive-stage-marks>*{position:absolute;display:block;max-width:none;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .hm-logo{left:53.638%;top:12.6%;width:43.208%}
-.hm-notes{left:62.47%;top:52%;width:27%}
+.hm-ink{left:63.97%;top:51.6%;width:24%}
 .hm-signature{left:86.7%;top:93.107%;width:10.7%}
 .hm-dash{left:81.8%;top:96.74%;width:.85%;height:.195vw;background:#222;border-radius:1px;transform:rotate(9deg);transform-origin:0 50%}
-.hm-tagline{left:60.509%;top:59.97%;font:300 3.78vw/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.0894vw;color:#222;white-space:nowrap}
+.hm-tagline{left:60.509%;top:61.8%;font:300 3.78vw/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.0894vw;color:#222;white-space:nowrap}
 
 .toolbar{border-top:0}
 
@@ -916,8 +916,8 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 .archive-stage-space{overflow:visible}
 .archive-stage-marks{pointer-events:none}
 .hm-feature{
-  left:58%;top:57.7%;width:41%;
-  height:clamp(32px,8.5%,42px);min-height:32px;max-height:42px;
+  left:58%;top:71%;width:41%;
+  height:clamp(26px,6.8%,34px);min-height:26px;max-height:34px;
   display:flex;align-items:center;justify-content:flex-start;
   gap:8px;padding:0 9px;border:0;border-radius:999px;
   background:#080808;color:#fff;text-align:left;pointer-events:auto;
@@ -947,7 +947,7 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 @media(max-width:650px){
  .hm-feature{
    left:59%;top:70%;width:34%;
-   height:clamp(30px,8%,36px);min-height:30px;max-height:36px;
+   height:clamp(25px,6.6%,29px);min-height:25px;max-height:29px;
    padding:0 7px;gap:6px;font-size:clamp(8px,2.15vw,10px);
  }
  .hm-feature-icon,.hm-feature-icon svg{width:14px;height:14px;flex-basis:14px}
