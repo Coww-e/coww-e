@@ -94,8 +94,8 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
   assert.match(system, /Never claim an action or search happened unless it did/);
   assert.equal(calls[0].body.stream, true);
-  assert.deepEqual(calls[0].body.reasoning, { effort: 'low' });
-  assert.equal(calls[0].body.max_tokens, 700);
+  assert.deepEqual(calls[0].body.reasoning, { effort: 'none' });
+  assert.equal(calls[0].body.max_tokens, 1200);
   assert.match(result.body, /event: token/);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
   assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'CowOne Agent');
@@ -214,7 +214,7 @@ test('retries one provider 5xx response and reports failure without exposing pro
   const failed = await call({ message: 'first try' });
   assert.equal(failed.status, 200);
   assert.equal(failed.json.error, 'unavailable');
-  assert.equal(attempts, 4, 'each of the two models gets one retry');
+  assert.equal(attempts, 4, 'one request for each model that has another behind it, one retry for the last');
   assert.match(failed.body, /event: error/);
   assert.doesNotMatch(failed.body, /provider unavailable|fake-openrouter-key/);
 });
@@ -238,27 +238,63 @@ test('asks again without the optional parameters when the provider rejects the r
   assert.ok(logged.some(line => /Reasoning is mandatory/.test(line) && !/sk-or-v1/.test(line)), 'the reason is logged with the key-shaped text removed');
 });
 
-test('a provider 404 is not retried on the same model, the second model is asked once, and the failure log says why', async () => {
+test('a provider 404 is not retried on the same model, each other model is asked once, and the failure log says why', async () => {
   setup();
   let attempts = 0;
   global.fetch = async () => { attempts++; return new Response(JSON.stringify({ error: { message: 'No endpoints found matching your data policy' } }), { status: 404 }); };
   const logged = [], error = console.error; console.error = (...args) => logged.push(args.join(' '));
   let failed;
   try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
-  assert.equal(attempts, 2, 'one request per model');
+  assert.equal(attempts, 3, 'one request per model');
   assert.equal(failed.json.error, 'unavailable');
   assert.doesNotMatch(failed.body, /data policy|fake-openrouter-key/);
   assert.ok(logged.some(line => /"status":404/.test(line) && /data policy/.test(line)));
 });
 
-test('an answer that is all reasoning (nothing visible, stopped at the length limit) fails with that reason in the log, not a hang', async () => {
-  setup();
-  global.fetch = async () => new Response('data: ' + JSON.stringify({ choices: [{ delta: { reasoning: 'thinking...' }, finish_reason: 'length' }] }) + '\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
-  const logged = [], error = console.error; console.error = (...args) => logged.push(args.join(' '));
-  let failed;
-  try { failed = await call({ message: 'a question the local answers do not cover' }); } finally { console.error = error; }
-  assert.equal(failed.json.error, 'unavailable');
-  assert.ok(logged.some(line => /empty_reply:length/.test(line)), 'the log says the reply was empty because of the length limit');
+test('falls back when the primary returns reasoning but no visible text at the length limit', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.model === handler.MODEL) {
+      calls.push({ body });
+      return new Response('data: ' + JSON.stringify({ choices: [{ delta: { reasoning: 'thinking...' }, finish_reason: 'length' }] }) + '\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  let result;
+  try { result = await call({ message: 'a question the local answers do not cover' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.match(result.json.reply, /Welcome to CowOne/);
+  assert.equal(calls.filter(item => item.body.model === handler.MODEL).length, 1, 'no second wait on a model that said nothing');
+  const fallbackCalls = calls.filter(item => item.body.model === handler.FALLBACK_MODEL);
+  assert.equal(fallbackCalls.length, 1, 'the fallback is tried once');
+  assert.equal(fallbackCalls[0].body.max_tokens, 1200, 'the fallback has enough output budget');
+  assert.ok(logged.some(line => /falling back/.test(line) && /empty_reply:length/.test(line)), 'the fallback log records the empty primary response');
+});
+
+test('falls back when the primary times out before sending any visible text', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.model === handler.MODEL) {
+      calls.push({ body });
+      const error = new Error('The operation was aborted');
+      error.name = 'AbortError';
+      throw error;
+    }
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  let result;
+  try { result = await call({ message: 'a question the local answers do not cover' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.match(result.json.reply, /Welcome to CowOne/);
+  assert.equal(calls.filter(item => item.body.model === handler.MODEL).length, 1);
+  assert.equal(calls.filter(item => item.body.model === handler.FALLBACK_MODEL).length, 1);
+  assert.ok(logged.some(line => /falling back/.test(line) && /AbortError/.test(line)), 'the timeout reason is logged');
 });
 
 test('when the first model is down the second one answers, and the log carries the upstream provider message', async () => {
@@ -282,15 +318,59 @@ test('when the first model is down the second one answers, and the log carries t
   assert.ok(logged.some(line => /falling back/.test(line) && /Nvidia: endpoint overloaded/.test(line) && !/sk-or-v1/.test(line)), 'the upstream words are logged, the key-shaped text removed');
 });
 
-test('a rejected key (401) or a rate limit (429) does not go on to the second model', async () => {
-  for (const status of [401, 429]) {
+test('a rejected key (401 or 403) does not go on to another model', async () => {
+  for (const status of [401, 403]) {
     setup();
     let attempts = 0;
     global.fetch = async () => { attempts++; return new Response(JSON.stringify({ error: { message: 'nope' } }), { status }); };
     const failed = await call({ message: 'a question the local answers do not cover' });
     assert.equal(attempts, 1, 'status ' + status);
-    assert.equal(failed.json.error, status === 429 ? 'rate' : 'unavailable');
+    assert.equal(failed.json.error, 'unavailable');
   }
+});
+
+test("a model's own rate limit (429) is answered by the next model; all of them limited says so", async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    if (JSON.parse(options.body).model === handler.MODEL) return new Response(JSON.stringify({ error: { message: 'rate-limited upstream' } }), { status: 429 });
+    return good(url, options);
+  };
+  assert.equal((await call({ message: 'a question the local answers do not cover' })).json.source, 'model');
+  assert.equal(calls[0].body.model, handler.FALLBACK_MODEL);
+  global.fetch = async () => new Response('{}', { status: 429 });
+  assert.equal((await call({ message: 'another question of the same kind' })).json.error, 'rate');
+});
+
+test('when both NVIDIA models fail, the model from another provider answers', async () => {
+  const calls = setup();
+  const good = global.fetch;
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.model !== handler.LAST_MODEL) return new Response('data: ' + JSON.stringify({ error: { code: 502, message: 'upstream down' } }) + '\n\n', { status: 200 });
+    return good(url, options);
+  };
+  const logged = [], warn = console.warn; console.warn = (...args) => logged.push(args.join(' '));
+  let result;
+  try { result = await call({ message: 'a question the local answers do not cover' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.deepEqual(calls.map(item => item.body.model), [handler.LAST_MODEL]);
+  assert.equal(logged.filter(line => /falling back/.test(line) && /upstream down/.test(line)).length, 2, 'an error inside a 200 stream is logged with its words');
+});
+
+test('a model that never starts answering is dropped for the next one', async () => {
+  const calls = setup();
+  process.env.AGENT_AI_TIMEOUT_MS = '1000';
+  const good = global.fetch;
+  global.fetch = (url, options) => {
+    if (JSON.parse(options.body).model !== handler.MODEL) return good(url, options);
+    return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true }));
+  };
+  const warn = console.warn; console.warn = () => {};
+  let result;
+  try { result = await call({ message: 'a question the local answers do not cover' }); } finally { console.warn = warn; }
+  assert.equal(result.json.source, 'model');
+  assert.equal(calls[0].body.model, handler.FALLBACK_MODEL);
 });
 
 test('enforces the per-session message limit', async () => {

@@ -8,6 +8,9 @@ const crypto = require('node:crypto');
 const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 // The free Ultra endpoint is often unhealthy; when its provider turns a request down before any word was sent, this model answers instead.
 const FALLBACK_MODEL = 'nvidia/nemotron-3.5-lightning:free';
+// Both models above are served by NVIDIA only, so an outage there takes down both: the last one runs somewhere else.
+const LAST_MODEL = 'google/gemma-4-31b-it:free';
+const MODELS = [MODEL, FALLBACK_MODEL, LAST_MODEL];
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const LIMIT = 20;
 const IP_DAILY_MAX = 50;
@@ -15,7 +18,8 @@ const MAX_MESSAGE = 2000;
 const MAX_BODY = 14000;
 const KEEP_HISTORY = 4;
 const SESSION_SECONDS = 12 * 60 * 60;
-const AI_TIMEOUT_MS = 25000;
+const AI_TIMEOUT_MS = 25000;       // the most one model may take, answer included
+const FIRST_WORD_MS = 12000;       // a model with another one behind it is dropped if it has not started answering by then
 const requestTimeout = () => Math.min(30000, Math.max(1000, Number(env('AGENT_AI_TIMEOUT_MS')) || AI_TIMEOUT_MS));
 const STORE_TIMEOUT_MS = 3000;
 const COOKIE = 'cowcos_agent';
@@ -214,24 +218,37 @@ async function providerDetail(response) {
       // "Provider returned error" hides the upstream's own words, which sit in metadata.
       if (meta.provider_name || meta.raw) message += ' [' + (meta.provider_name || '') + (meta.raw ? ': ' + (typeof meta.raw === 'string' ? meta.raw : JSON.stringify(meta.raw)) : '') + ']';
     } catch (_) {}
-    return String(message).replace(/sk-[A-Za-z0-9_-]+/g, '[key]').replace(/(bearer\s+)[\w.-]+/gi, '$1[key]').replace(/\s+/g, ' ').slice(0, 400);
+    return scrub(message);
   } catch (_) { return ''; }
 }
+const scrub = message => String(message).replace(/sk-[A-Za-z0-9_-]+/g, '[key]').replace(/(bearer\s+)[\w.-]+/gi, '$1[key]').replace(/\s+/g, ' ').slice(0, 400);
+// A provider can also fail after answering 200: the error then arrives inside the stream.
+function streamFailure(chunk) {
+  if (!chunk || !chunk.error) return;
+  const error = new Error('stream_error');
+  error.status = Number(chunk.error.code) || 0;
+  error.detail = scrub(chunk.error.message || chunk.error.code || '');
+  throw error;
+}
 
-const fallbackable = error => { const status = error && error.status; return status === 400 || status === 404 || status === 408 || status === 422 || status >= 500; };
+// Anything that leaves the visitor without a word may be answered by another model (empty reply, timeout, network,
+// provider error, a model's own rate limit). A rejected key is the exception: it would be rejected again.
+const fallbackable = error => { const status = Number(error && error.status); return status !== 401 && status !== 403; };
 
 async function ask(input, clientSignal, onToken) {
   let emitted = false;
-  try {
-    return await askModel(MODEL, input, clientSignal, piece => { emitted = true; onToken(piece); });
-  } catch (error) {
-    if (emitted || (clientSignal && clientSignal.aborted) || !fallbackable(error)) throw error;
-    console.warn('agent: falling back to the second model', JSON.stringify({ from: MODEL, status: error.status, detail: error.detail || null }));
+  for (let index = 0; ; index++) {
+    const model = MODELS[index], last = index === MODELS.length - 1;
+    try {
+      return await askModel(model, input, clientSignal, piece => { emitted = true; onToken(piece); }, last);
+    } catch (error) {
+      if (last || emitted || (clientSignal && clientSignal.aborted) || !fallbackable(error)) throw error;
+      console.warn('agent: falling back to the next model', JSON.stringify({ from: model, status: error.status || null, reason: (error.name || 'Error') + ':' + String(error.message || 'provider_error').slice(0, 60), detail: error.detail || null }));
+    }
   }
-  return askModel(FALLBACK_MODEL, input, clientSignal, onToken);
 }
 
-async function askModel(model, input, clientSignal, onToken) {
+async function askModel(model, input, clientSignal, onToken, last) {
   const key = env('OPENROUTER_API_KEY');
   const controller = new AbortController();
   const abortFromClient = () => controller.abort();
@@ -241,6 +258,8 @@ async function askModel(model, input, clientSignal, onToken) {
   }
   const started = Date.now();
   const timer = setTimeout(() => controller.abort(), requestTimeout());
+  const firstWordTimer = last ? null : setTimeout(() => controller.abort(), Math.min(FIRST_WORD_MS, requestTimeout()));
+  const say = piece => { if (!firstTokenAt) { firstTokenAt = Date.now(); clearTimeout(firstWordTimer); } emitted = true; onToken(piece); };
   const messages = [
     { role: 'system', content: systemPrompt },
     ...input.history,
@@ -264,16 +283,16 @@ async function askModel(model, input, clientSignal, onToken) {
             messages,
             temperature: 0.6,
             top_p: 0.9,
-            // The model reasons before it answers and those tokens count against this limit: 220 could be spent before the first word.
-            max_tokens: 700,
+            // Reasoning tokens count against this limit too, so there is room for a model that reasons anyway.
+            max_tokens: 1200,
             stream: true,
             // The two optional fields are dropped on the retry if the provider rejects the request.
-            ...(lean ? {} : { reasoning: { effort: 'low' }, usage: { include: true } }),
+            ...(lean ? {} : { reasoning: { effort: 'none' }, usage: { include: true } }),   // a short chat answer needs no reasoning first
           }),
         });
         providerStatus = response.status;
         if (!response.ok) {
-          if (attempt === 0 && response.status >= 500) {
+          if (last && attempt === 0 && response.status >= 500) {
             await response.body?.cancel().catch(() => {});
             await new Promise(resolve => setTimeout(resolve, 250));
             continue;
@@ -288,7 +307,6 @@ async function askModel(model, input, clientSignal, onToken) {
           const error = new Error('provider_error');
           error.status = response.status;
           error.detail = detail;
-          error.model = model;
           throw error;
         }
         if (!response.body || typeof response.body.getReader !== 'function') throw new Error('stream_unavailable');
@@ -307,13 +325,12 @@ async function askModel(model, input, clientSignal, onToken) {
             if (!raw || raw === '[DONE]') { if (raw === '[DONE]') finished = true; continue; }
             let chunk;
             try { chunk = JSON.parse(raw); } catch (_) { continue; }
+            streamFailure(chunk);
             const choice = chunk && chunk.choices && chunk.choices[0];
             const piece = choice && choice.delta && choice.delta.content;
             if (typeof piece === 'string' && piece) {
-              if (!firstTokenAt) firstTokenAt = Date.now();
               visible += piece;
-              emitted = true;
-              onToken(piece);
+              say(piece);
             }
             if (choice && choice.finish_reason) finishReason = String(choice.finish_reason);
             if (chunk && chunk.usage) usage = chunk.usage;
@@ -323,12 +340,13 @@ async function askModel(model, input, clientSignal, onToken) {
         if (tail.startsWith('data:')) {
           const raw = tail.slice(5).trim();
           if (raw && raw !== '[DONE]') {
-            try {
-              const chunk = JSON.parse(raw), choice = chunk.choices && chunk.choices[0];
-              const piece = choice && choice.delta && choice.delta.content;
-              if (typeof piece === 'string' && piece) { if (!firstTokenAt) firstTokenAt = Date.now(); visible += piece; emitted = true; onToken(piece); }
-              if (chunk.usage) usage = chunk.usage;
-            } catch (_) {}
+            let chunk = null;
+            try { chunk = JSON.parse(raw); } catch (_) { /* a cut-off last line */ }
+            streamFailure(chunk);
+            const choice = chunk && chunk.choices && chunk.choices[0];
+            const piece = choice && choice.delta && choice.delta.content;
+            if (typeof piece === 'string' && piece) { visible += piece; say(piece); }
+            if (chunk && chunk.usage) usage = chunk.usage;
           }
         }
         const reply = clean(visible, 3000);
@@ -350,7 +368,7 @@ async function askModel(model, input, clientSignal, onToken) {
       } catch (error) {
         if (clientSignal && clientSignal.aborted) throw error;
         if (controller.signal.aborted || error.name === 'AbortError') throw error;
-        if (attempt === 0 && !error.status && !emitted) {
+        if (last && attempt === 0 && !error.status && !emitted) {
           await new Promise(resolve => setTimeout(resolve, 250));
           continue;
         }
@@ -358,8 +376,12 @@ async function askModel(model, input, clientSignal, onToken) {
       }
     }
     throw new Error('provider_error');
+  } catch (error) {
+    if (error && !error.model) error.model = model;
+    throw error;
   } finally {
     clearTimeout(timer);
+    clearTimeout(firstWordTimer);
     if (clientSignal) clientSignal.removeEventListener('abort', abortFromClient);
   }
 }
@@ -429,7 +451,7 @@ async function handler(req, res) {
         count = used;
       } else {
         const active = memory.busy.get(session.id);
-        if (active && Date.now() - active.t < requestTimeout() + 4000) return send(res, 409, { error: 'busy' });
+        if (active && Date.now() - active.t < requestTimeout() * MODELS.length + 4000) return send(res, 409, { error: 'busy' });
         const current = memory.used.get(session.id);
         const used = Math.max(session.count, current ? current.count : 0);
         if (used >= LIMIT) return limited(LIMIT);
@@ -519,4 +541,5 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.MODEL = MODEL;
 module.exports.FALLBACK_MODEL = FALLBACK_MODEL;
+module.exports.LAST_MODEL = LAST_MODEL;
 module.exports.LIMIT = LIMIT;
