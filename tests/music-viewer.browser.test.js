@@ -98,7 +98,7 @@ async function boot(options = {}) {
   });
   await page.addInitScript(({ noWebGL }) => {
     // What the first entrance looked like when the page was parsed, and when it opened.
-    addEventListener('DOMContentLoaded', () => { const b = document.getElementById('entrance'), r = b && b.getBoundingClientRect(), logo = document.querySelector('.hm-logo'); window.__first = { on: document.documentElement.classList.contains('entrance-on'), covers: Boolean(r) && r.width >= innerWidth && r.height >= innerHeight, words: b ? [...b.querySelectorAll('.en-pair>span')].map(s => s.textContent).join('|') : '', logoOpacity: logo ? getComputedStyle(logo).opacity : null }; });
+    addEventListener('DOMContentLoaded', () => { const b = document.getElementById('entrance'), r = b && b.getBoundingClientRect(), logo = document.querySelector('.hm-logo'); window.__first = { on: document.documentElement.classList.contains('entrance-on'), covers: Boolean(r) && r.width >= innerWidth && r.height >= innerHeight, words: b ? [...b.querySelectorAll('.en-fixed,.en-reel>span')].map(s => s.textContent || s.querySelector('img').alt).join('|') : '', logoOpacity: logo ? getComputedStyle(logo).opacity : null }; });
     addEventListener('navone:entered', () => { window.__enteredAt = performance.now(); });
     // A deterministic Media Session surface lets the suite verify lock-screen metadata without relying on host support.
     window.__mediaSession = { metadata: null, playbackState: 'none', handlers: {}, positionState: null,
@@ -966,11 +966,11 @@ test('the home picture is the looping video with a still statue over it: placed 
   }
 });
 
-test('the first entrance (black screen, a line, pairs of words, a counter) opens by itself, leaves the page working, and is not shown again in the same tab, on a link with a hash, or with reduced motion', { skip }, async () => {
+test('the first entrance (black screen, a line, one word rolling into the next) opens by itself, leaves the page working, and is not shown again in the same tab, on a link with a hash, or with reduced motion', { skip }, async () => {
   const { page, context, errors } = await boot({ entrance: true });
   const first = await page.evaluate(() => window.__first);
   assert.ok(first.on && first.covers, 'the entrance covers the whole screen when the page is first drawn');
-  assert.strictEqual(first.words, 'Notes|& Letters|Ink|House|Lieu des|souvenirs|Nav|ONE');
+  assert.strictEqual(first.words, 'NavOne|Notes & Letters|Ink House|Souvenirs|Archive');
   assert.strictEqual(first.logoOpacity, '0', 'the logo waits under the black');
   await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 9000 });
   const opened = await page.evaluate(() => ({ at: window.__enteredAt, on: document.documentElement.classList.contains('entrance-on'), flag: sessionStorage.getItem('navone-entered') }));
@@ -1002,9 +1002,10 @@ test('a tap on the first entrance skips it', { skip }, async () => {
   const { page, context, errors } = await boot({ entrance: true });
   assert.ok(await page.evaluate(() => window.__first.on));
   await sleep(500);
+  const tappedAt = await page.evaluate(() => performance.now());
   await page.touchscreen.tap(195, 420);
   await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 3000 });
-  assert.ok(await page.evaluate(() => window.__enteredAt) < 2600, 'it opened at the tap, not after the full time');
+  assert.ok(await page.evaluate(() => window.__enteredAt) - tappedAt < 900, 'it opened at the tap, not after the full time');
   await context.close();
   assert.deepStrictEqual(errors, []);
 });

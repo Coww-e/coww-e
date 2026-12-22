@@ -168,7 +168,10 @@ function start() {
     if (await ensure()) apply();
   };
   const later = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 2500));
-  if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+  const whenLoaded = () => { if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true }); };
+  // while the first entrance is on screen she does not start loading: her model would slow the black opening and the page rising under it
+  if (document.documentElement.classList.contains('entrance-on')) addEventListener('navone:entered', () => setTimeout(whenLoaded, 1800), { once: true });
+  else whenLoaded();
   if (saving && !userHidden) { userHidden = true; label(); }    // on a data-saving connection she waits for a tap on the button (not remembered)
   lift();
   addEventListener('resize', lift, { passive: true });
