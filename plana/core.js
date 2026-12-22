@@ -49,8 +49,11 @@ export function outlineMesh(source, info, colour) {
 }
 
 // ---------- the model ----------
-export function loadModel(url, onProgress) {
-  return new Promise((resolve, reject) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(url, resolve, onProgress, reject));
+// `ahead` (optional) is a promise for the file's bytes when they were already asked for: the file is then not requested a second time.
+export async function loadModel(url, onProgress, ahead) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), bytes = ahead && await ahead;
+  if (bytes) return loader.parseAsync(bytes, new URL('./', url).href);
+  return new Promise((resolve, reject) => loader.load(url, resolve, onProgress, reject));
 }
 
 // Preserve every material slot on a mesh. GLTF geometry groups refer to material indices,

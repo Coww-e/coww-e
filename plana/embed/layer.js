@@ -18,6 +18,7 @@ function start() {
   let autoHidden = false;                          // no safe place on the page right now (a full-screen page covers everything)
   const inChat = () => document.documentElement.classList.contains('jv-agent');   // the Agent chat is full of text the visitor is typing and reading: she and her button stay out of it
   let stage = null, world = null, director = null, talk = null, hints = null, music = null, drops = null, loading = null, failed = false, worldOn = false;
+  let ahead = null;                                // her file's bytes, when downloaded before she is built
 
   // ---------- the button: plain HTML, always there ----------
   const link = document.createElement('link');
@@ -74,7 +75,8 @@ function start() {
         document.body.append(layer);
         Object.assign(els, { layer, body: layer.querySelector('.plana-body'), canvas: layer.querySelector('canvas'), hit: layer.querySelector('.plana-hit') });
         probe = layer.querySelector('.plana-probe'); readInsets();
-        const s = new Stage(els, { url: MODEL, reduced, insets: () => insets });
+        const s = new Stage(els, { url: MODEL, ahead, reduced, insets: () => insets });
+        ahead = null;
         await s.load();
         await yieldMain();
         world = new World();
@@ -170,8 +172,8 @@ function start() {
     if (await ensure()) apply();
   };
   const later = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 2500));
-  // Her file is downloaded early, at low priority, into the browser's cache: nothing is parsed or drawn yet, so the first entrance stays smooth.
-  const fetchAhead = () => { if (userHidden || saving) return; fetch(MODEL, { priority: 'low' }).then(response => response.arrayBuffer()).catch(() => { /* she is loaded the usual way later */ }); };
+  // Her file is downloaded early, at low priority: nothing is parsed or drawn yet, so the first entrance stays smooth.
+  const fetchAhead = () => { if (userHidden || saving || loading || stage) return; ahead = fetch(MODEL, { priority: 'low' }).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null); };   // null: loaded the usual way instead
   const whenLoaded = fn => { if (document.readyState === 'complete') fn(); else addEventListener('load', fn, { once: true }); };
   whenLoaded(fetchAhead);
   // while the first entrance is on screen she is not built: that work would slow the black opening and the page rising under it
