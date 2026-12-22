@@ -2,6 +2,7 @@
 // eases in. The /plana/ viewer and the archive layer (embed/) both use this, so there is one look and one set of morph rules.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // ---------- toon shading (from the creator's data in material.extras.plana) ----------
 export const SUN_WORLD = new THREE.Vector3(0, 1, 0); // direction TO the light; the project's Sun is straight down
@@ -48,8 +49,11 @@ export function outlineMesh(source, info, colour) {
 }
 
 // ---------- the model ----------
-export function loadModel(url, onProgress) {
-  return new Promise((resolve, reject) => new GLTFLoader().load(url, resolve, onProgress, reject));
+// `ahead` (optional) is a promise for the file's bytes when they were already asked for: the file is then not requested a second time.
+export async function loadModel(url, onProgress, ahead) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), bytes = ahead && await ahead;
+  if (bytes) return loader.parseAsync(bytes, new URL('./', url).href);
+  return new Promise((resolve, reject) => loader.load(url, resolve, onProgress, reject));
 }
 
 // Preserve every material slot on a mesh. GLTF geometry groups refer to material indices,

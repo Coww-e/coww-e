@@ -1038,7 +1038,7 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .jn-menu .jn-top{position:relative;isolation:isolate}
 .jn-menu .jn-header-video{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .jn-menu .jn-header-video.is-unavailable{display:none}
-.jn-menu .jn-brand.jn-wordmark{position:relative;z-index:1;display:block;flex:0 1 auto;width:clamp(132px,43vw,158px);aspect-ratio:858/187}
+.jn-menu .jn-brand.jn-wordmark{position:relative;z-index:1;display:block;flex:0 1 auto;width:clamp(132px,43vw,158px);aspect-ratio:900/187}
 .jn-menu .jn-wordmark-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain;mix-blend-mode:difference}
 .jn-menu .jn-x{position:relative;z-index:2;color:#fff;mix-blend-mode:difference}
 @media(max-width:370px){.jn-menu .jn-brand.jn-wordmark{width:clamp(126px,42vw,140px)}}
@@ -1046,15 +1046,15 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 
 
 /* Agent: a full-screen chat. The page bar is the header, the message area is the only part that scrolls, the field stays at the bottom. */
-#jayeAgent.jv{--a-bg:#080808;--a-line:#333330;--a-text:#F8F8F7;--a-mute:#A6A6A1;--a-brand:#F8F8F7;inset:var(--ja-top,0px) 0 auto 0;width:100%;height:var(--ja-vh,100vh);height:var(--ja-vh,100dvh);display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(80% 30% at 50% -8%,rgba(248,248,247,.07),transparent 72%),linear-gradient(180deg,#0c0c0b,#080808);color:var(--a-text)}
+#jayeAgent.jv{--a-bg:#050506;--a-line:#2A2B2E;--a-text:#F8F8F7;--a-mute:#A6A6A1;--a-brand:#F8F8F7;inset:var(--ja-top,0px) 0 auto 0;width:100%;height:var(--ja-vh,100vh);height:var(--ja-vh,100dvh);display:flex;flex-direction:column;overflow:hidden;background:#050506;color:var(--a-text)}
 #jayeAgent.jv::before{content:none}
-#jayeAgent .jv-bar{position:relative;z-index:1;flex:0 0 auto;box-sizing:border-box;height:calc(62px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));grid-template-columns:48px minmax(0,1fr) 48px 48px;background:transparent;border-bottom-color:#20201E}
+#jayeAgent .jv-bar{position:relative;z-index:1;flex:0 0 auto;box-sizing:border-box;height:calc(62px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));grid-template-columns:48px minmax(0,1fr) 48px 48px;background:transparent;border-bottom-color:#1A1B1E}
 #jayeAgent .jv-where{display:flex;align-items:center;gap:12px;min-width:0;text-align:left;text-indent:0;text-transform:none;letter-spacing:-.01em;font:500 16px/1 var(--sans)}
 #jayeAgent .jv-body{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;min-height:0;width:100%;max-width:none;margin:0;padding:0;overflow:hidden}
 #jayeAgent .jv-foot{display:none}
 .ja-new{color:var(--a-mute,#A6A6A1);border-radius:50%}
 .ja-new:active{background:#20201E;color:#F8F8F7}
-@media(hover:hover){.ja-new:hover{background:#141414;color:#F8F8F7}}
+@media(hover:hover){.ja-new:hover{background:#0E0F11;color:#F8F8F7}}
 .ja-new .jn-icon{width:22px;height:22px;stroke-width:1.6}
 .ja-chat{display:flex;flex:1;flex-direction:column;min-height:0;width:100%;max-width:680px;margin:0 auto}
 .ja-orb{--s:84px;display:grid;place-items:center;flex:0 0 auto;width:var(--s);height:var(--s);border-radius:50%;background:#E6E6E6}
@@ -1067,7 +1067,7 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .ja-hello{margin:20px 0 0;color:var(--a-mute);font:400 17px/1.3 var(--sans)}
 .ja-ask{margin:3px 0 0;font:600 clamp(31px,9.5vw,42px)/1.1 var(--sans);letter-spacing:-.035em;color:#F8F8F7}
 .ja-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:400px;margin-top:28px}
-.ja-chips button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px 0 17px;border:1px solid var(--a-line);border-radius:999px;background:#141414;color:#F8F8F7;font:400 14px/1 var(--sans);cursor:pointer}
+.ja-chips button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px 0 17px;border:1px solid var(--a-line);border-radius:999px;background:#0E0F11;color:#F8F8F7;font:400 14px/1 var(--sans);cursor:pointer}
 .ja-chips button .jn-icon{width:15px;height:15px;color:var(--a-mute);stroke-width:1.7}
 .ja-chips button:active{border-color:#F8F8F7;background:#20201E}
 @media(hover:hover){.ja-chips button:hover{border-color:#4A4A46;background:#1A1A19}}
@@ -1076,12 +1076,21 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .ja-msg{display:flex;align-items:flex-start;gap:10px;max-width:94%}
 .ja-msg p{margin:0;font:400 15px/1.65 var(--sans);overflow-wrap:anywhere}
 .ja-msg.is-user{align-self:flex-end;max-width:86%}
-.ja-msg.is-user p{padding:11px 15px;border:1px solid #333330;border-radius:20px 20px 6px 20px;background:#242421;box-shadow:inset 0 1px 0 rgba(248,248,247,.05),0 8px 20px -17px rgba(0,0,0,.85);color:#F8F8F7;white-space:pre-wrap}
+.ja-msg.is-user p{padding:11px 15px;border-radius:20px 20px 6px 20px;background:#F2F1ED;color:#0B0B0A;font-weight:450;white-space:pre-wrap}
 .ja-msg.is-agent{align-self:flex-start;max-width:100%}
 .ja-msg .ja-orb-xs{margin-top:1px}
 .ja-card{min-width:0;padding:11px 16px 13px;border:1px solid #333330;border-radius:6px 20px 20px 20px;background:#171715;box-shadow:0 8px 22px -18px rgba(0,0,0,.85)}
 .ja-who{display:block;margin-bottom:5px;color:#A6A6A1;font:500 12.5px/1 var(--sans);letter-spacing:.01em}
 .ja-card p{color:#F8F8F7}
+/* Clove's replies: a darker, cooler card than the page (no brown), and the avatar inside the card beside the name, so the bubble starts at the left margin instead of after the avatar. */
+.ja-msg.is-agent:not(.is-error){position:relative;display:block}
+.ja-msg.is-agent:not(.is-error) .ja-card{display:block;width:max-content;max-width:100%;box-sizing:border-box;padding:10px 16px 14px 15px;border:1px solid rgba(248,248,247,.13);border-radius:4px 18px 18px 18px;background:#0A0B0D}
+.ja-msg.is-agent:not(.is-error) .ja-orb-xs{--s:22px;position:absolute;left:15px;top:10px;margin:0}
+.ja-msg.is-agent:not(.is-error) .ja-who{display:flex;align-items:center;gap:7px;min-height:22px;margin:0 0 6px;padding-left:30px;color:#F8F8F7;font:600 13px/1 var(--sans);letter-spacing:.01em}
+.ja-msg.is-agent:not(.is-error) .ja-who::after{content:"AI";padding:3px 5px 2px;border:1px solid rgba(248,248,247,.3);border-radius:4px;color:#A6A6A1;font:600 9px/1 var(--sans);letter-spacing:.08em}
+.ja-msg.is-agent:not(.is-error) .ja-card p{color:#ECECEA}
+.ja-msg.is-agent.is-pending .ja-card{padding:10px 16px 10px 15px}
+.ja-msg.is-agent.is-pending .ja-thinking{min-height:22px;margin:0;padding-left:30px}
 .ja-card p+p{margin-top:9px}
 .ja-msg.is-pending .ja-card{padding:13px 16px}
 .ja-thinking{display:flex;align-items:center;gap:9px;color:var(--a-mute)!important}
@@ -1091,13 +1100,13 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .ja-dots i:nth-child(3){animation-delay:.32s}
 @keyframes ja-dot{0%,70%,100%{opacity:.35;transform:none}35%{opacity:1;transform:translateY(-3px)}}
 .ja-msg.is-error{max-width:100%}
-.ja-msg.is-error .ja-card{display:flex;align-items:flex-start;gap:10px;padding:11px 15px;border-color:rgba(255,160,100,.3);border-radius:16px;background:linear-gradient(180deg,rgba(255,150,90,.12),rgba(255,150,90,.06))}
-.ja-msg.is-error .jn-icon{flex:0 0 auto;width:20px;height:20px;margin-top:2px;color:#ffb27c;stroke-width:1.8}
-.ja-msg.is-error p{color:#f6d3bb}
+.ja-msg.is-error .ja-card{display:flex;align-items:flex-start;gap:10px;padding:11px 15px;border-color:rgba(255,120,120,.28);border-radius:16px;background:rgba(255,90,90,.07)}
+.ja-msg.is-error .jn-icon{flex:0 0 auto;width:20px;height:20px;margin-top:2px;color:#ff9a9a;stroke-width:1.8}
+.ja-msg.is-error p{color:#f1d3d3}
 .ja-msg.is-agent:not(.is-pending){animation:ja-in .22s ease-out}
 @keyframes ja-in{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.ja-dots i,.ja-msg.is-agent:not(.is-pending){animation:none}.ja-dots i{opacity:.7}}
-.ja-compose{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;margin:0 max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));padding:12px 10px 9px 16px;border:1px solid var(--a-line);border-radius:22px;background:#141414}
+.ja-compose{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;margin:0 max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));padding:12px 10px 9px 16px;border:1px solid var(--a-line);border-radius:22px;background:#0E0F11}
 .ja-compose:focus-within{border-color:rgba(248,248,247,.6);box-shadow:0 0 0 2px rgba(248,248,247,.08)}
 .ja-compose textarea{display:block;width:100%;max-height:120px;margin:0;padding:0;resize:none;border:0;outline:0;background:transparent;color:#F8F8F7;font:400 16px/1.45 var(--sans);caret-color:#F8F8F7}
 .ja-compose textarea::placeholder{color:#777772}

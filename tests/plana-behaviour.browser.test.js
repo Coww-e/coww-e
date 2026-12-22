@@ -86,6 +86,8 @@ async function newContext({ vp = PHONE, reduced = false, welcomed = true } = {})
     return route.fulfill({ body: '' });
   });
   // `welcomed`: pretend the welcome was already given in this session, so the tests of other behaviour are not disturbed by her greeting wave
+  // the first entrance (black screen, once per browser session) is not what these tests are about
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('navone-entered', '1'); } catch (_) { /* private mode */ } });
   await ctx.addInitScript(w => { try { if (w && !sessionStorage.getItem('plana.welcome')) sessionStorage.setItem('plana.welcome', '1'); } catch (_) { /* private mode */ } }, welcomed);
   return ctx;
 }
