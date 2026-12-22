@@ -59,9 +59,11 @@ test.before(async () => {
 test.after(async () => { if (browser) await browser.close(); });
 
 async function boot(options = {}) {
-  const { viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0 } = options;
+  const { viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
   const data = extraTracks ? rows.concat(Array.from({ length: extraTracks }, (_, i) => ({ ...rows[0], id: 'x' + i, title: 'Extra ' + i, artist_name: i % 5 ? 'Extra artist' : null, created_at: new Date(2026, 9, 1 + (i % 28)).toISOString() }))) : rows;
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
+  // the first entrance (black screen, once per browser session) is left out unless the test is about it
+  if (!entrance) await context.addInitScript(() => { try { sessionStorage.setItem('navone-entered', '1'); } catch (_) { /* private mode */ } });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push('pageerror: ' + error.message));
@@ -95,6 +97,9 @@ async function boot(options = {}) {
     return route.fulfill({ body: '' });
   });
   await page.addInitScript(({ noWebGL }) => {
+    // What the first entrance looked like when the page was parsed, and when it opened.
+    addEventListener('DOMContentLoaded', () => { const b = document.getElementById('entrance'), r = b && b.getBoundingClientRect(), logo = document.querySelector('.hm-logo'); window.__first = { on: document.documentElement.classList.contains('entrance-on'), covers: Boolean(r) && r.width >= innerWidth && r.height >= innerHeight, words: b ? [...b.querySelectorAll('.en-fixed,.en-reel>span')].map(s => s.textContent || s.querySelector('img').alt).join('|') : '', logoOpacity: logo ? getComputedStyle(logo).opacity : null }; });
+    addEventListener('navone:entered', () => { window.__enteredAt = performance.now(); });
     // A deterministic Media Session surface lets the suite verify lock-screen metadata without relying on host support.
     window.__mediaSession = { metadata: null, playbackState: 'none', handlers: {}, positionState: null,
       setActionHandler(action, handler) { this.handlers[action] = handler; },
@@ -885,18 +890,18 @@ test('the tab underline changes section by fading and growing (transform and opa
   assert.deepStrictEqual(errors, []);
 });
 
-test('the header keeps only the Archive wordmark (no Jaye turn), the hero says Indic VOL. I where INDIA was, the signature is smaller and nearer the right edge, and the tabs sit 2% higher', { skip }, async () => {
+test('the header keeps only the Archive wordmark (no Jaye turn), the hero says Ink House where Indic VOL. I was, the signature is smaller and nearer the right edge, and the tabs sit 2% higher', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 } });
   await sleep(8800);   // longer than the old turn (7s): the name must still be Archive
   const r = await page.evaluate(() => {
     const stage = document.querySelector('.archive-stage-space').getBoundingClientRect();
     const box = selector => { const q = document.querySelector(selector).getBoundingClientRect(); return { left: (q.left - stage.left) / stage.width * 100, right: (q.right - stage.left) / stage.width * 100, width: q.width / stage.width * 100 }; };
-    const indic = document.querySelector('.hm-indic');
-    return { label: document.querySelector('#brandTitle').getAttribute('aria-label'), src: document.querySelector('#brandTitle img').getAttribute('src'), indicLoaded: indic.complete && indic.naturalWidth === 867, indic: box('.hm-indic'), sig: box('.hm-signature'), oldIndia: Boolean(document.querySelector('.hm-india')), toolbarMargin: getComputedStyle(document.querySelector('.toolbar')).marginTop };
+    const indic = document.querySelector('.hm-ink');
+    return { label: document.querySelector('#brandTitle').getAttribute('aria-label'), src: document.querySelector('#brandTitle img').getAttribute('src'), indicLoaded: indic.complete && indic.naturalWidth === 704, indic: box('.hm-ink'), sig: box('.hm-signature'), oldIndia: Boolean(document.querySelector('.hm-india')), toolbarMargin: getComputedStyle(document.querySelector('.toolbar')).marginTop };
   });
   assert.deepStrictEqual([r.label, r.src], ['Archive', 'assets/archive-wordmark.png'], 'the name is still the Archive wordmark after the old turn time');
-  assert.ok(r.indicLoaded && !r.oldIndia, 'Indic VOL. I replaced the INDIA picture');
-  assert.ok(Math.abs((r.indic.left + r.indic.right) / 2 - 75.97) < 0.6 && Math.abs(r.indic.width - 20) < 0.5, 'it is centred where INDIA was, a little wider');
+  assert.ok(r.indicLoaded && !r.oldIndia, 'the Ink House picture replaced Indic VOL. I');
+  assert.ok(Math.abs((r.indic.left + r.indic.right) / 2 - 75.97) < 0.6 && Math.abs(r.indic.width - 24) < 0.5, 'it is centred where Indic VOL. I was, a little wider');
   assert.ok(r.sig.width < 11.2 && r.sig.right > 96.5 && r.sig.right <= 98, 'the signature is smaller (' + r.sig.width.toFixed(1) + '% wide) and its right end is nearer the edge (' + r.sig.right.toFixed(1) + '%)');
   assert.strictEqual(r.toolbarMargin, '14px', 'the tabs row is back at its normal height: no extra 2% of the screen');
   await context.close();
@@ -961,11 +966,55 @@ test('the home picture is the looping video with a still statue over it: placed 
   }
 });
 
-test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
-  const pieces = { 'hm-carriage': { size: [900, 452], at: [0.61949, 0.18637, 0.18735] }, 'hm-cowone': { size: [835, 161], at: [0.54631, 0.33344, 0.42185] }, 'hm-indic': { size: [867, 148], at: [0.65973, 0.49442, 0.2] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
+test('the first entrance (black screen, a line, one word rolling into the next) opens by itself, leaves the page working, and is not shown again in the same tab, on a link with a hash, or with reduced motion', { skip }, async () => {
+  const { page, context, errors } = await boot({ entrance: true });
+  const first = await page.evaluate(() => window.__first);
+  assert.ok(first.on && first.covers, 'the entrance covers the whole screen when the page is first drawn');
+  assert.strictEqual(first.words, 'NavOne|Notes & Letters|Ink House|Souvenirs|Archive');
+  assert.strictEqual(first.logoOpacity, '0', 'the logo waits under the black');
+  await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 9000 });
+  const opened = await page.evaluate(() => ({ at: window.__enteredAt, on: document.documentElement.classList.contains('entrance-on'), flag: sessionStorage.getItem('navone-entered') }));
+  assert.ok(opened.at > 1600 && opened.at < 6600, 'it opens by itself after the minimum time and well before the 6.5 second safety stop (opened at ' + Math.round(opened.at) + ' ms)');
+  assert.strictEqual(opened.on, false);
+  assert.strictEqual(opened.flag, '1');
+  await page.waitForFunction(() => [...document.querySelectorAll('.archive-stage-marks>*')].every(e => getComputedStyle(e).opacity === '1'), null, { timeout: 6000 });
+  await page.click('#tab-music');
+  await page.waitForSelector('[data-open-entry="m0"]');
+  await page.reload();
+  await page.waitForSelector('.tab');
+  assert.strictEqual(await page.evaluate(() => window.__first.on), false, 'the same tab does not see it twice');
+  await page.evaluate(() => sessionStorage.removeItem('navone-entered'));
+  await page.goto('https://site.test/?plana=0&visit=2#top');
+  await page.waitForSelector('.tab');
+  assert.strictEqual(await page.evaluate(() => window.__first.on), false, 'a link with a hash goes straight to the page');
+  await page.goto('https://site.test/?plana=0&visit=3');
+  await page.waitForSelector('.tab');
+  assert.strictEqual(await page.evaluate(() => window.__first.on), true, 'a new session (no flag, no hash) sees it again');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+  const calm = await boot({ entrance: true, reducedMotion: 'reduce' });
+  assert.strictEqual(await calm.page.evaluate(() => window.__first.on), false, 'reduced motion skips it');
+  assert.strictEqual(await calm.page.evaluate(() => getComputedStyle(document.querySelector('.hm-logo')).opacity), '1');
+  await calm.context.close();
+});
+
+test('a tap on the first entrance skips it', { skip }, async () => {
+  const { page, context, errors } = await boot({ entrance: true });
+  assert.ok(await page.evaluate(() => window.__first.on));
+  await sleep(500);
+  const tappedAt = await page.evaluate(() => performance.now());
+  await page.touchscreen.tap(195, 420);
+  await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 3000 });
+  assert.ok(await page.evaluate(() => window.__enteredAt) - tappedAt < 900, 'it opened at the tap, not after the full time');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
+test('the wordmark (the NavOne horse logo, Ink House, the line of words and the signature) sits over the home video on the frame: same place on every screen, plain pictures that never take a tap', { skip }, async () => {
+  const pieces = { 'hm-logo': { size: [1100, 549], at: [0.53638, 0.126, 0.43208] }, 'hm-ink': { size: [704, 148], at: [0.6397, 0.516, 0.24] }, 'hm-signature': { size: [358, 148], at: [0.867, 0.93107, 0.107] } };
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const { page, context, errors } = await boot({ viewport });
-    await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 4 && all.every(i => i.complete && i.naturalWidth > 0); });
+    await page.waitForFunction(() => { const all = [...document.querySelectorAll('.archive-stage-marks img')]; return all.length === 3 && all.every(i => i.complete && i.naturalWidth > 0); });
     await page.evaluate(() => document.fonts.ready);
     const read = () => page.evaluate(() => {
       const stage = document.querySelector('.archive-stage-space'), box = stage.querySelector('.archive-stage-marks'), sr = stage.getBoundingClientRect();
@@ -977,7 +1026,7 @@ test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature
       }
       const tag = box.querySelector('.hm-tagline'), tcs = getComputedStyle(tag);
       out.tag = { text: tag.textContent, weight: tcs.fontWeight, size: parseFloat(tcs.fontSize) / sr.width, nowrap: tcs.whiteSpace };
-      const cow = box.querySelector('.hm-cowone').getBoundingClientRect();
+      const cow = box.querySelector('.hm-logo').getBoundingClientRect();
       out.topmost = (document.elementFromPoint(cow.left + cow.width * 0.2, cow.top + cow.height * 0.5) || {}).className;
       return out;
     });
@@ -995,10 +1044,10 @@ test('the wordmark (carriage, CowOne, INDIA, the line of words and the signature
     const tagline = at.parts['hm-tagline'];
     assert.strictEqual(at.tag.text, 'Lieu des souvenirs');
     assert.ok(at.tag.weight === '300' && Math.abs(at.tag.size - 0.0378) < 0.0005 && at.tag.nowrap === 'nowrap', 'the line of words is light, one line, sized with the frame: ' + JSON.stringify(at.tag));
-    assert.ok(Math.abs(tagline.frac[0] - 0.60509) < 0.002 && tagline.frac[2] > 0.28 && tagline.frac[2] < 0.34, 'and sits under INDIA: ' + JSON.stringify(tagline.frac));
+    assert.ok(Math.abs(tagline.frac[0] - 0.60509) < 0.002 && tagline.frac[2] > 0.28 && tagline.frac[2] < 0.34, 'and sits under Ink House: ' + JSON.stringify(tagline.frac));
     assert.ok(tagline.events === 'none' && tagline.select === 'none', 'it cannot be tapped or selected');
     assert.ok(at.parts['hm-dash'] && at.parts['hm-dash'].events === 'none', 'the little dash before the signature');
-    assert.notStrictEqual(at.topmost, 'hm-cowone', 'a tap on the wordmark goes to what is under it');
+    assert.notStrictEqual(at.topmost, 'hm-logo', 'a tap on the logo goes to what is under it');
     assert.ok(at.sideways <= 0, 'no sideways scrolling');
     await page.evaluate(() => scrollTo({ top: 140, behavior: 'instant' })); await sleep(400);
     const later = await read();

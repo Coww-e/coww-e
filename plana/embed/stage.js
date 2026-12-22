@@ -43,7 +43,8 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: false, depth: true, powerPreference: 'default' });
     this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
-    const gltf = await loadModel(this.options.url);
+    const gltf = await loadModel(this.options.url, undefined, this.options.ahead);
+    this.options.ahead = null;                                 // the downloaded bytes are not kept
     debugMark('load:model-ready');
     await yieldMain();                                         // from here to her first picture the work is cut into pieces: taps and scrolls are answered in between
     const model = await prepareModelAsync(gltf, this.scene);

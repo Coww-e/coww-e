@@ -403,3 +403,43 @@ dialog.jp-editor::backdrop{
 
 /* Owner Room editor controls, scoped to its independent modal. */
 .jp-room-edit-wrap{display:flex;justify-content:flex-end;margin-top:8px}.jp-room-edit{padding:5px 8px;border:1px solid rgba(23,26,28,.18);border-radius:3px;background:transparent;color:#555d61;font:500 10px/1.2 var(--sans);cursor:pointer}.jp-room-edit:focus-visible{outline:2px solid #171a1c;outline-offset:3px}.jr-edit-page{margin:16px 0;padding:14px;border:1px solid #292929;border-radius:3px;background:#0d0d0d}.jr-edit-page>header{display:flex;align-items:center;justify-content:space-between;color:#eee}.jr-edit-page>header div{display:flex;gap:6px}.jr-edit-page>header button{width:30px;height:30px;border:1px solid #333;border-radius:2px;background:#111;color:#ddd}.jr-edit-page .jp-field{margin:12px 0}.jr-edit-page .jp-field textarea{min-height:100px}.jp-room-editor #jrAddPage{margin:8px 0 0;padding:8px 0}.jp-room-editor{overscroll-behavior:contain;touch-action:pan-y}
+
+/* Five zones: identity, archive index, collection fingerprint, latest addition and archive history are five separate panels, each with its own edge, on a slightly darker page. */
+dialog.jn-profile{background:#ECECE7!important}
+dialog.jn-profile::backdrop{background:#ECECE7}
+.jn-profile .jp-card{gap:12px}
+.jn-profile .jp-card .jp-zone{box-sizing:border-box;margin:0;padding:20px;border:1px solid rgba(20,25,29,.08);border-radius:16px;background:#fff;transform:none!important}
+.jn-profile .jp-card .jp-archive{display:flex;flex:0 0 auto;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
+/* Identity: the top of the page is one wide area. It runs edge to edge behind the buttons, with a soft wash of the profile photo that fades into white. The picture and the text keep their size. */
+.jn-profile .jp-card{padding-top:0}
+.jn-profile .jp-card .jp-zone.jp-identity-zone{position:relative;isolation:isolate;overflow:hidden;margin:0 -24px;padding:84px 24px 44px;border:0;border-radius:0 0 28px 28px}
+.jn-profile .jp-card .jp-identity-zone .jp-bio{margin-top:26px}
+.jp-wash{position:absolute;left:-30px;top:-30px;z-index:-2;width:calc(100% + 60px);height:calc(100% + 60px);max-width:none;object-fit:cover;filter:blur(30px) saturate(.7);opacity:.3;pointer-events:none}
+.jn-profile .jp-card .jp-identity-zone::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,0) 28%,#fff 100%);pointer-events:none}
+.jn-profile .jp-card .jn-x,.jn-profile .jp-card .jp-instagram-top,.jn-profile .jp-card .jp-edit{z-index:3}
+.jn-profile .jp-card .jp-edit{top:52px;right:12px}
+.jn-profile .jp-card .jp-archive{flex:1 0 auto}
+.jn-profile .jp-card .jp-archive .jp-chronology{margin-top:auto}
+
+/* Wider panels (12px gutters), and Archive index + Collection fingerprint are one roomy panel. */
+.jn-profile .jp-card{padding-left:12px;padding-right:12px}
+.jn-profile .jp-card .jp-zone.jp-identity-zone{margin:0 -12px;padding:84px 32px 44px}
+.jn-profile .jp-card .jp-zone.jp-index{padding:30px 22px 32px}
+.jn-profile .jp-card .jp-index .jp-fingerprint{margin-top:34px;padding-top:26px;border-top:1px solid rgba(20,25,29,.08)}
+
+/* Panels run edge to edge (no floating boxes): each one is a full-width band closed by a line at its top and bottom. The text keeps its place, 33px from the screen edge. */
+.jn-profile .jp-card .jp-zone,
+.jn-profile .jp-card .jp-zone.jp-index{margin-left:-12px;margin-right:-12px;padding-left:33px;padding-right:33px;border-left:0;border-right:0;border-radius:0}
+.jn-profile .jp-card .jp-zone.jp-identity-zone{border-radius:0}
+
+/* "Visit in room" is a solid black button with white text. */
+.jn-profile .jp-card .jp-room{border-color:#080808;background:#080808;color:#fff}
+.jn-profile .jp-card .jp-room:active{background:#2a2c2e}
+
+/* The gender mark sits closer to the name and the language one step higher. */
+.jn-profile .jp-card .jp-gender{margin-left:-3px}
+.jn-profile .jp-card .jp-language{margin-top:2px}
+
+/* The last panel (first entry / last updated) is the very bottom of the page: nothing under it. */
+.jn-profile .jp-card{padding-bottom:0}
+.jn-profile .jp-card .jp-zone.jp-chronology{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));border-bottom:0}

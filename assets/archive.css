@@ -212,12 +212,11 @@ html,body{max-width:100%;overflow-x:hidden}
 /* The wordmark over the video, placed on the frame (every position and size is a share of the frame, so it sits the same on every screen). Plain pictures and one line of words: they never take a tap and do not move. */
 .archive-stage-marks{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;user-select:none;-webkit-user-select:none}
 .archive-stage-marks>*{position:absolute;display:block;max-width:none;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
-.hm-carriage{left:61.949%;top:18.637%;width:18.735%}
-.hm-cowone{left:54.631%;top:33.344%;width:42.185%}
-.hm-indic{left:65.973%;top:49.442%;width:20%}
+.hm-logo{left:53.638%;top:12.6%;width:43.208%}
+.hm-ink{left:63.97%;top:51.6%;width:24%}
 .hm-signature{left:86.7%;top:93.107%;width:10.7%}
 .hm-dash{left:81.8%;top:96.74%;width:.85%;height:.195vw;background:#222;border-radius:1px;transform:rotate(9deg);transform-origin:0 50%}
-.hm-tagline{left:60.509%;top:59.97%;font:300 3.78vw/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.0894vw;color:#222;white-space:nowrap}
+.hm-tagline{left:60.509%;top:61.8%;font:300 3.78vw/1 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.0894vw;color:#222;white-space:nowrap}
 
 .toolbar{border-top:0}
 
@@ -917,22 +916,22 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 .archive-stage-space{overflow:visible}
 .archive-stage-marks{pointer-events:none}
 .hm-feature{
-  left:58%;top:57.7%;width:41%;
-  height:clamp(32px,8.5%,42px);min-height:32px;max-height:42px;
+  left:58%;top:74%;width:40.59%;
+  height:clamp(26px,6.8%,34px);min-height:26px;max-height:34px;
   display:flex;align-items:center;justify-content:flex-start;
   gap:8px;padding:0 9px;border:0;border-radius:999px;
   background:#080808;color:#fff;text-align:left;pointer-events:auto;
   cursor:pointer;touch-action:pan-y;overflow:hidden;
-  font:500 clamp(9px,1.05vw,13px)/1.12 var(--sans);
+  font:500 clamp(7.62px,.889vw,11px)/1.12 var(--sans);
   -webkit-tap-highlight-color:transparent;
 }
 .hm-feature[hidden]{display:none}
 .hm-feature:focus-visible{outline:2px solid #20201d;outline-offset:3px}
 .hm-feature-icon{
-  display:grid;place-items:center;flex:0 0 15px;
-  width:15px;height:15px;color:#fff;opacity:.86;
+  display:grid;place-items:center;flex:0 0 12.7px;
+  width:12.7px;height:12.7px;color:#fff;opacity:.86;
 }
-.hm-feature-icon svg{display:block;width:15px;height:15px}
+.hm-feature-icon svg{display:block;width:12.7px;height:12.7px}
 .hm-feature-copy{
   display:flex;flex:1 1 auto;flex-direction:column;
   justify-content:center;gap:2px;min-width:0;overflow:hidden;padding-right:2px;
@@ -947,12 +946,50 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 }
 @media(max-width:650px){
  .hm-feature{
-   left:59%;top:70%;width:34%;
-   height:clamp(30px,8%,36px);min-height:30px;max-height:36px;
-   padding:0 7px;gap:6px;font-size:clamp(8px,2.15vw,10px);
+   left:59%;top:73%;width:33.66%;
+   height:clamp(25px,6.6%,29px);min-height:25px;max-height:29px;
+   padding:0 7px;gap:6px;font-size:clamp(6.77px,1.82vw,8.46px);
  }
- .hm-feature-icon,.hm-feature-icon svg{width:14px;height:14px;flex-basis:14px}
+ .hm-feature-icon,.hm-feature-icon svg{width:11.85px;height:11.85px;flex-basis:11.85px}
  .hm-feature-copy{gap:1px;padding-right:1px}
  .hm-feature-kind{font-size:.56em;letter-spacing:.1em}
 }
 @media(prefers-reduced-motion:reduce){.hm-feature{scroll-behavior:auto}}
+
+/* First entrance (once per browser session). A black screen with a thin line down the middle. The NavOne wordmark stays on the left of the line; on the right one word rolls up into the next (Notes & Letters, Ink House, Souvenirs, Archive), slowly, like a reel. Then the black opens along the line, each half carrying its words away, and the page rises underneath. Everything that moves here is transform or opacity, so it keeps its pace even while the page is busy loading. assets/entrance.js decides when it opens; without it, or with reduced motion, none of this shows. */
+.entrance{display:none}
+html.entrance-on{overflow:hidden}
+html.entrance-on .entrance,.entrance.is-open{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;color:#fff;font:400 clamp(19px,5.8vw,36px)/1.25 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.012em;touch-action:none;-webkit-user-select:none;user-select:none}
+.en-half{position:absolute;top:0;bottom:0;width:50.1%;display:flex;font-style:normal;align-items:center;background:#050506;will-change:transform;transition:transform 1s cubic-bezier(.77,0,.18,1)}
+.en-l{left:0;justify-content:flex-end;padding-right:calc(.1% + .42em)}
+.en-r{right:0;justify-content:flex-start;padding-left:calc(.1% + .42em)}
+.entrance.is-open .en-l{transform:translateX(-101%)}
+.entrance.is-open .en-r{transform:translateX(101%)}
+.en-line{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:rgba(255,255,255,.38);transform:scaleY(0);will-change:transform;animation:en-line .9s cubic-bezier(.65,0,.2,1) .1s forwards}
+@keyframes en-line{to{transform:scaleY(1)}}
+.en-fixed,.en-win{height:1.25em;line-height:1.25em;white-space:nowrap;opacity:0;animation:en-fade 1s cubic-bezier(.3,0,.2,1) .15s forwards}
+@keyframes en-fade{to{opacity:1}}
+.en-fixed{display:flex;align-items:center}
+.en-fixed img{display:block;width:auto;height:.9em}
+.en-win{position:relative;overflow:hidden}
+.en-reel{display:block;will-change:transform;animation:en-reel 2.6s linear forwards}
+.en-reel>span{display:block;height:1.25em;line-height:1.25em}
+@keyframes en-reel{
+  0%{transform:translateY(0)}
+  34.6%{transform:translateY(0);animation-timing-function:cubic-bezier(.6,0,.25,1)}
+  53.8%{transform:translateY(-1.25em)}
+  57.7%{transform:translateY(-1.25em);animation-timing-function:cubic-bezier(.6,0,.25,1)}
+  76.9%{transform:translateY(-2.5em)}
+  80.8%{transform:translateY(-2.5em);animation-timing-function:cubic-bezier(.6,0,.25,1)}
+  100%{transform:translateY(-3.75em)}
+}
+.entrance.is-open .en-line{animation:none;opacity:0;transition:opacity .25s linear}
+.entrance.is-open /* the header waits for the black to open, then plays its own entrance */
+html.entrance-on .top.is-entering,html.entrance-on .top.is-entering *,html.entrance-on .top.is-entering *:before,html.entrance-on .top.is-entering *:after,html.entrance-on .top.is-entering:after{animation-play-state:paused!important}
+/* the picture under the black: the marks rise one after another, the statue fades in */
+html.entrance-on .archive-stage-marks>*,html.entrance-on .archive-stage-statue{opacity:0}
+@keyframes en-mark{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+.archive-stage-marks>:nth-child(1){--en-i:0}.archive-stage-marks>:nth-child(2){--en-i:1}.archive-stage-marks>:nth-child(3){--en-i:2}.archive-stage-marks>:nth-child(4){--en-i:3}.archive-stage-marks>:nth-child(5){--en-i:4}.archive-stage-marks>:nth-child(6){--en-i:5}
+html.entrance-play .archive-stage-marks>*{animation:en-mark 1s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.15s + var(--en-i,0) * .14s)}
+html.entrance-play .archive-stage-statue{animation:en-fade 1.1s ease-out .1s backwards}
+@media(prefers-reduced-motion:reduce){html.entrance-on .entrance,.entrance.is-open{display:none}html.entrance-on .archive-stage-marks>*,html.entrance-on .archive-stage-statue{opacity:1}}
