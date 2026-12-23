@@ -558,8 +558,11 @@ test('her button is only on the feed (and in Learn, where it switches her guide)
   const shown = async (want) => { try { await page.waitForFunction(w => { const c = getComputedStyle(document.getElementById('planaToggle')); return (c.display !== 'none' && Number(c.opacity) > 0.5) === w; }, want, { timeout: 4000 }); return want; } catch { return !want; } };
   await until(page, () => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; }, null, 10000);
   assert.strictEqual(await shown(true), true, 'on the idle feed the button is there');
-  await page.evaluate(() => window.scrollTo(0, 300));
-  await page.waitForFunction(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return Number(c.opacity) < 0.05 && c.pointerEvents === 'none'; }, null, { timeout: 3000 });
+  // Keep the page moving while looking: she comes back 220 ms after the last scroll, so one jump leaves only a few frames
+  // in which she is fully faded, and a slow machine can miss them all.
+  await page.evaluate(() => { let down = false; window.__scrolling = setInterval(() => { down = !down; window.scrollTo(0, down ? 320 : 300); }, 60); });
+  await page.waitForFunction(() => { const c = getComputedStyle(document.getElementById('planaToggle')); return Number(c.opacity) < 0.05 && c.pointerEvents === 'none'; }, null, { timeout: 5000 });
+  await page.evaluate(() => clearInterval(window.__scrolling));
   await until(page, () => { const c = getComputedStyle(document.getElementById('planaToggle')); return c.display !== 'none' && Number(c.opacity) > 0.5; }, null, 10000);
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(500);
