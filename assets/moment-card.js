@@ -87,10 +87,10 @@
  function footer(ctx,family){
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   ctx.font='800 64px '+family;
-  const width=ctx.measureText('Cowcos').width;
+  const width=ctx.measureText('NavOne').width;
   const g=ctx.createLinearGradient(W/2-width/2,0,W/2+width/2,0);
   GOLD.forEach((c,i)=>g.addColorStop(i/(GOLD.length-1),c));
-  ctx.fillStyle=g;ctx.fillText('Cowcos',W/2,1810);
+  ctx.fillStyle=g;ctx.fillText('NavOne',W/2,1810);
  }
 
  function label(ctx,text,x,y,family){
@@ -197,10 +197,10 @@
  // Resolves with 'shared', 'saved' or 'cancelled'.
  async function share(entry,options){
   const blob=await make(entry,options);
-  const file=new File([blob],'cowcos-'+slug(entry.title)+'.png',{type:'image/png'});
+  const file=new File([blob],'navone-'+slug(entry.title)+'.png',{type:'image/png'});
   const text=[entry.title,entry.artist_name].filter(Boolean).join(' · ');
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-   try{await navigator.share({files:[file],title:entry.title||'Cowcos',text:text});return 'shared'}
+   try{await navigator.share({files:[file],title:entry.title||'NavOne',text:text});return 'shared'}
    catch(error){if(error&&error.name==='AbortError')return 'cancelled'}
   }
   const url=URL.createObjectURL(blob),a=document.createElement('a');

@@ -1051,7 +1051,6 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .ja-msg.is-agent:not(.is-error) .ja-card{display:block;width:max-content;max-width:100%;box-sizing:border-box;padding:10px 16px 14px 15px;border:1px solid rgba(248,248,247,.13);border-radius:4px 18px 18px 18px;background:#0A0B0D}
 .ja-msg.is-agent:not(.is-error) .ja-orb-xs{--s:22px;position:absolute;left:15px;top:10px;margin:0}
 .ja-msg.is-agent:not(.is-error) .ja-who{display:flex;align-items:center;gap:7px;min-height:22px;margin:0 0 6px;padding-left:30px;color:#F8F8F7;font:600 13px/1 var(--sans);letter-spacing:.01em}
-.ja-msg.is-agent:not(.is-error) .ja-who::after{content:"AI";padding:3px 5px 2px;border:1px solid rgba(248,248,247,.3);border-radius:4px;color:#A6A6A1;font:600 9px/1 var(--sans);letter-spacing:.08em}
 .ja-msg.is-agent:not(.is-error) .ja-card p{color:#ECECEA}
 .ja-msg.is-agent.is-pending .ja-card{padding:10px 16px 10px 15px}
 .ja-msg.is-agent.is-pending .ja-thinking{min-height:22px;margin:0;padding-left:30px}

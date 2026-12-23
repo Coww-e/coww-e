@@ -15,7 +15,6 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
 .jp-card{position:relative;box-sizing:border-box;min-height:250px;padding:25px 22px 45px;text-align:left}
 .jp-card .jn-x{position:absolute;top:auto!important;right:12px!important;bottom:11px!important;left:auto!important;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(20,25,29,.055);color:#5d6265}
 .jp-card .jn-x .jn-icon{width:15px;height:15px}
-.jp-instagram-top{position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;min-height:32px;border:0;background:rgba(20,25,29,.055);color:#343a3e}
 .jp-head{display:flex;align-items:center;gap:14px;min-width:0;padding-right:62px}
 .jp-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;margin:0;overflow:hidden;border:1px solid rgba(20,25,29,.10);border-radius:50%;background:#e6e8e5;color:#202427;font-size:22px;font-weight:500}
 .jp-avatar img{display:block;width:100%;height:100%;object-fit:cover}
@@ -316,10 +315,6 @@ dialog.jn-profile::backdrop{background:rgba(0,0,0,.76)}
  bottom:auto!important;
  left:auto!important;
 }
-.jp-card .jp-instagram-top{
- top:12px!important;
- right:52px!important;
-}
 .jp-chronology{
  transform:translateY(6px);
 }
@@ -416,7 +411,8 @@ dialog.jn-profile::backdrop{background:#ECECE7}
 .jn-profile .jp-card .jp-identity-zone .jp-bio{margin-top:26px}
 .jp-wash{position:absolute;left:-30px;top:-30px;z-index:-2;width:calc(100% + 60px);height:calc(100% + 60px);max-width:none;object-fit:cover;filter:blur(30px) saturate(.7);opacity:.3;pointer-events:none}
 .jn-profile .jp-card .jp-identity-zone::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,0) 28%,#fff 100%);pointer-events:none}
-.jn-profile .jp-card .jn-x,.jn-profile .jp-card .jp-instagram-top,.jn-profile .jp-card .jp-edit{z-index:3}
+.jn-profile .jp-card .jn-x,.jn-profile .jp-card .jp-top-links,.jn-profile .jp-card .jp-edit{z-index:3}
+.jp-links.jp-top-links{position:absolute;top:12px;right:52px;margin:0;gap:8px;flex-wrap:nowrap}
 .jn-profile .jp-card .jp-edit{top:52px;right:12px}
 .jn-profile .jp-card .jp-archive{flex:1 0 auto}
 .jn-profile .jp-card .jp-archive .jp-chronology{margin-top:auto}

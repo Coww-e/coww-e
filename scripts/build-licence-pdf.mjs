@@ -1,4 +1,4 @@
-// Builds assets/legal/Cowcos-Code-and-Software-Licence.pdf from the licence text shown on the site.
+// Builds assets/legal/NavOne-Code-and-Software-Licence.pdf from the licence text shown on the site.
 // Usage: node scripts/build-licence-pdf.mjs <licence.json>   (JSON extracted from the rendered #jlegal-license section)
 // Needs Playwright with Chromium; fonts come from assets/fonts (Inter, SIL OFL).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = process.cwd();
 const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const out = join(root, 'assets/legal/Cowcos-Code-and-Software-Licence.pdf');
+const out = join(root, 'assets/legal/NavOne-Code-and-Software-Licence.pdf');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const mail = (s) => esc(s).replace(/([\w.+-]+@[\w-]+\.[\w.-]+)/g, '<a href="mailto:$1">$1</a>');
 const font = (w) => pathToFileURL(join(root, `assets/fonts/inter-${w}.woff`)).href;
@@ -24,7 +24,7 @@ const body = data.blocks.map((b) => {
   throw new Error('Unhandled block ' + b.t);
 }).join('\n');
 
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cowcos - ${esc(data.title)}</title>
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NavOne - ${esc(data.title)}</title>
 <style>
 @font-face{font-family:Inter;font-weight:400;src:url(${font(400)})}
 @font-face{font-family:Inter;font-weight:600;src:url(${font(600)})}
@@ -45,7 +45,7 @@ ul{margin:0 0 3.4mm;padding-left:5.5mm;max-width:150mm}
 li{margin:0 0 1.4mm}
 a{color:#1a1c21;text-decoration:underline;text-decoration-color:#b0b3ba}
 </style></head><body>
-<div class="mark">Cowcos</div>
+<div class="mark">NavOne</div>
 <h1>${esc(data.title)}</h1>
 ${body}
 </body></html>`;
@@ -55,7 +55,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent(html, { waitUntil: 'load' });
 await page.evaluate(() => document.fonts.ready);
-const footer = `<div style="width:100%;padding:0 22mm;font:7.5pt Arial,sans-serif;color:#6d717a;display:flex;justify-content:space-between"><span>Cowcos &middot; ${esc(data.title)} &middot; ${esc(version.replace(/\. Last reviewed.*$/, ''))}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`;
+const footer = `<div style="width:100%;padding:0 22mm;font:7.5pt Arial,sans-serif;color:#6d717a;display:flex;justify-content:space-between"><span>NavOne &middot; ${esc(data.title)} &middot; ${esc(version.replace(/\. Last reviewed.*$/, ''))}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`;
 await page.pdf({ path: out, format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<div></div>', footerTemplate: footer, margin: { top: '24mm', bottom: '24mm', left: '22mm', right: '22mm' } });
 await browser.close();
 console.log('wrote', out);
