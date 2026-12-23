@@ -1287,3 +1287,35 @@ test('playback ticks leave a closed viewer alone and update the time in place wh
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
+
+test('switching to a shorter section keeps the tabs where they are', { skip }, async () => {
+  const { page, context, errors } = await boot({ extraTracks: 9, viewport: { width: 390, height: 844 } });
+  await page.waitForTimeout(500);
+  const seen = await page.evaluate(async () => {
+    const bar = () => Math.round(document.querySelector('.toolbar').getBoundingClientRect().top);
+    document.getElementById('tab-all').click();
+    await new Promise(r => setTimeout(r, 900));
+    scrollTo({ top: 150, behavior: 'instant' });
+    const before = bar();
+    document.getElementById('tab-notes').click();
+    await new Promise(r => setTimeout(r, 900));
+    return { before, after: bar(), y: scrollY };
+  });
+  assert.strictEqual(seen.y, 150, 'the page does not jump back up');
+  assert.strictEqual(seen.after, seen.before);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('pressing close twice in a hurry does not leave the site', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  const url = page.url();
+  await page.locator('#menuBtn').click();
+  await page.locator('#jayeMenu[open]').waitFor();
+  await page.evaluate(() => { const close = document.querySelector('#jayeMenu [data-close]'); close.click(); close.click(); });
+  await page.waitForFunction(() => !document.querySelector('#jayeMenu[open]'));
+  await page.waitForTimeout(400);
+  assert.strictEqual(page.url(), url);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});

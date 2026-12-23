@@ -195,11 +195,11 @@
   const links=getLinks().filter(link=>link&&safeHttps(link.url)).slice(0,5);
   const instagram=links.find(link=>String(link.label||'').toLowerCase()==='instagram');
   const socialAnchor=(link,extraClass='')=>'<a class="jp-link '+extraClass+'" href="'+esc(safeHttps(link.url))+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(link.label||'Website')+'" title="'+esc(link.label||'Website')+'">'+iconFor(link.label)+'</a>';
-  const instagramControl=instagram?socialAnchor(instagram,'jp-instagram-top'):'';
-  const socials=links.filter(link=>link!==instagram).map(link=>socialAnchor(link)).join('');
+  // Every link sits in the top row; Instagram stays next to the close button.
+  const topLinks=links.filter(link=>link!==instagram).map(link=>socialAnchor(link)).join('')+(instagram?socialAnchor(instagram,'jp-instagram-top'):'');
   const extraFacts=[config.status?'<div class="jp-row"><dt>Status</dt><dd>'+esc(config.status)+'</dd></div>':'',...(Array.isArray(config.extras)?config.extras.map(item=>item&&item.label&&item.value?'<div class="jp-row"><dt>'+esc(item.label)+'</dt><dd>'+esc(item.value)+'</dd></div>':''):[])].join('');
   card.innerHTML=
-   instagramControl+
+   (topLinks?'<div class="jp-links jp-top-links" aria-label="Social links">'+topLinks+'</div>':'')+
    '<button type="button" class="jn-x" data-close aria-label="Close profile">'+
     '<svg class="jn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
    '<button type="button" class="jp-edit" data-edit-profile '+(isOwner?'':'hidden')+' aria-label="Edit profile">Edit</button>'+
@@ -209,7 +209,7 @@
      '</div></div>'+
    (profile.bio?'<p class="jp-bio">'+esc(profile.bio)+'</p>':'')+
    (extraFacts?'<dl class="jp-facts">'+extraFacts+'</dl>':'')+
-   '<div class="jp-links" aria-label="Social links">'+socials+'</div></section>'+
+   '</section>'+
    archiveMarkup();
  }
  function linksForEditor(){

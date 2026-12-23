@@ -662,9 +662,9 @@ html{scroll-padding-top:68px}
 /* The owner's Manage and Add share the row with the tabs: on a phone everything sits closer, so neither is cut off at the edge */
 @media(max-width:430px){.toolbar:has(#addBtn:not([hidden])){column-gap:6px}.toolbar:has(#addBtn:not([hidden])) .tabs{gap:13px}.toolbar:has(#addBtn:not([hidden])) .actions{gap:5px}.toolbar:has(#addBtn:not([hidden])) .actions button{padding-inline:8px;min-width:0}}
 .grid{transition:none}
-.grid.is-filter-transitioning{opacity:0;transform:translateX(calc(var(--dir,1) * -18px));filter:none!important;transition:opacity .13s ease-in,transform .13s ease-in}
+.grid.is-filter-transitioning{opacity:0;transform:translateX(calc(var(--dir,1) * -18px));filter:none!important;transition:opacity .08s ease-in,transform .08s ease-in}
 .grid.is-section-arriving{animation:none}
-.item.is-visible.is-quick{animation:card-switch .46s cubic-bezier(.16,1,.3,1) var(--d) backwards}
+.item.is-visible.is-quick{animation:card-switch .28s cubic-bezier(.16,1,.3,1) var(--d) backwards}
 .item.is-visible.is-quick .archive-frame::before,.item.is-visible.is-quick .archive-frame::after{animation:none}
 .grid .item.is-visible.is-quick img.archive-image,.grid .item.is-visible.is-quick>:is(.caption,.itemmeta,.entry-watermark,.itemtools,.note,.music-entry),.grid .item.is-visible.is-quick>:is(.note,.music-entry)>*{animation:none}
 @keyframes card-switch{from{opacity:0;transform:translate3d(calc(var(--dir,1) * 20px),20px,0) scale(.96)}to{opacity:1;transform:none}}

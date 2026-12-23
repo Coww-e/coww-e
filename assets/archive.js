@@ -262,6 +262,7 @@ function switchArchiveTab(button){
  filterTransitionTimer=setTimeout(()=>{
   filter=nextFilter;
   revealed.clear();quickUntil=performance.now()+700;
+  holdScroll();
   render();
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    grid.classList.remove('is-filter-transitioning');
@@ -270,7 +271,13 @@ function switchArchiveTab(button){
    grid.classList.add('is-section-arriving');
    setTimeout(()=>grid.classList.remove('is-section-arriving'),620);
   }));
- },130);
+ },80);
+}
+// A shorter section must not pull the page up under the finger. Keep the page tall enough for where the reader is, and if the tabs are already out of sight, start the new section from them.
+function holdScroll(){
+ const shell=document.querySelector('.shell'),tabsAt=document.querySelector('.toolbar').getBoundingClientRect().top+scrollY-document.querySelector('.top').offsetHeight;
+ if(scrollY>tabsAt)scrollTo({top:Math.max(0,tabsAt),behavior:'instant'});
+ shell.style.minHeight=scrollY>0?Math.ceil(scrollY+innerHeight)+'px':'';
 }
 const tabs=[...document.querySelectorAll('.tab')];
 // .word is the tab's name; .echo is a copy of it that bursts outward at the peak of a tap.
@@ -843,7 +850,7 @@ const revealObserver=new IntersectionObserver(records=>{
   .forEach((record,index)=>{
    const item=record.target,img=item.querySelector('img.archive-image');
    // Wait for the picture, so the shutter never opens onto an empty box.
-   const show=()=>{if(item.isConnected&&!item.classList.contains('is-visible')&&item.getBoundingClientRect().top<innerHeight)reveal(item,Math.min(index,3)*120)};
+   const show=()=>{if(item.isConnected&&!item.classList.contains('is-visible')&&item.getBoundingClientRect().top<innerHeight)reveal(item,Math.min(index,3)*(performance.now()<quickUntil?30:120))};
    if(!img||img.complete)show();else{img.addEventListener('load',show,{once:true});img.addEventListener('error',show,{once:true})}
   });
 },{rootMargin:'0px 0px -8% 0px',threshold:.04});
