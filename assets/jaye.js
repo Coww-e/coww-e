@@ -269,9 +269,11 @@
   else history.replaceState({jaye:next,pushed},'',address(next));
   show(next);
  }
+ // The browser answers history.back() a moment later. A second press before that would go back twice and leave the site.
+ let backing=0;
  function back(){
-  if(!stack.length)return;
-  if(history.state?.pushed){history.back();return}
+  if(!stack.length||backing)return;
+  if(history.state?.pushed){backing=setTimeout(()=>{backing=0},1000);history.back();return}
   const next=stack.slice(0,-1);
   history.replaceState(next.length?{jaye:next,pushed:0}:null,'',address(next));show(next);
  }
@@ -279,9 +281,10 @@
  function home(then){
   const finish=()=>{history.replaceState(null,'',location.pathname+location.search);show([]);if(then)setTimeout(then,90)};
   const pushed=history.state?.pushed||0;
-  if(pushed){whenBack=finish;history.go(-pushed)}else finish();
+  if(pushed){const waiting=whenBack;whenBack=finish;if(!waiting)history.go(-pushed)}else finish();
  }
  addEventListener('popstate',()=>{
+  clearTimeout(backing);backing=0;
   if(whenBack){const next=whenBack;whenBack=null;next();return}
   show(history.state?.jaye||[]);
  });
