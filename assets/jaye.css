@@ -642,32 +642,8 @@ html.jv-lock{overflow:hidden}
  perspective:360px;
 }
 .jn-top .jn-x{margin-left:auto}
-.jn-signin-item{padding:5px 14px 8px}
-.jn-menu .jn-row.jn-signin-row{
- position:relative;
- min-height:62px;
- gap:max(9px,calc(20px - 4vw));
- padding:0 15px;
- border:1px solid #303030;
- border-left:1px solid #303030;
- border-radius:3px;
- background:linear-gradient(105deg,#171717 0%,#0b0b0b 68%,#080808 100%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 18px rgba(0,0,0,.18);
-}
-.jn-signin-row .jn-icon{width:25px!important;height:25px!important}
-.jn-label-stack{display:flex;flex-direction:column;gap:4px;min-width:0}
-.jn-signin-row .jn-label{font-size:20px;line-height:1.1}
-.jn-sublabel{
- color:#858585;
- font-size:8px;
- font-weight:650;
- line-height:1;
- letter-spacing:.2em;
-}
-.jn-signin-row:active{background:#222!important;border-color:#555}
 @media(max-width:370px){
  .jn-brand.jn-wordmark{font-size:23px}
- .jn-signin-item{padding-left:12px;padding-right:12px}
 }
 
 /* Refine the Cowcos mark: substantial lettering with a living surface, not just an entrance. */
@@ -677,18 +653,6 @@ html.jv-lock{overflow:hidden}
  letter-spacing:-.085em;
  -webkit-text-stroke:.35px rgba(255,255,255,.35);
  text-shadow:0 1px 0 #d8d8d8,0 2px 0 #777,0 4px 0 #383838,0 8px 18px rgba(255,255,255,.10);
-}
-.jn-label-stack{gap:8px}
-.jn-sublabel{
- display:block;
- width:max-content;
- margin-top:1px;
- padding-top:5px;
- border-top:1px solid #383838;
- color:#999;
- font-size:7px;
- letter-spacing:.23em;
- line-height:1.2;
 }
 @media(max-width:370px){.jn-brand.jn-wordmark{font-size:26px}}
 @media(prefers-reduced-motion:reduce){

@@ -601,9 +601,10 @@ body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important
 .item img.archive-image:not(.image-loaded){aspect-ratio:auto 3/4}
 @media(prefers-reduced-motion:reduce){.tab,.tab.active{transition:none!important}}
 
-/* Site footer: credit, then the copyright line closes the page */
-.shell footer{flex-direction:column;align-items:center;gap:8px;padding-top:22px;color:#555555;font:500 11px/1.5 var(--sans);letter-spacing:.04em}
-.shell footer a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+/* Site footer: the credit alone, with no rule above or under it */
+.shell footer{flex-direction:column;align-items:center;gap:8px;padding-top:22px;border-top:0;color:#555555;font:500 11px/1.5 var(--sans);letter-spacing:.04em}
+.shell footer a{color:var(--ink);font-weight:600;text-decoration:none}
+.shell footer a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .shell footer .copyright{font-weight:400}
 @keyframes about-shade{from{opacity:0}to{opacity:1}}
 
@@ -654,6 +655,8 @@ html{scroll-padding-top:68px}
 .actions{flex:0 0 auto}
 @media(max-width:480px){.add-more{display:none}#addBtn{white-space:nowrap}}
 @media(max-width:340px){.toolbar{column-gap:6px}.toolbar .tabs{gap:19px}#addBtn{padding-inline:10px}}
+/* The owner's Manage and Add share the row with the tabs: on a phone everything sits closer, so neither is cut off at the edge */
+@media(max-width:430px){.toolbar:has(#addBtn:not([hidden])){column-gap:6px}.toolbar:has(#addBtn:not([hidden])) .tabs{gap:13px}.toolbar:has(#addBtn:not([hidden])) .actions{gap:5px}.toolbar:has(#addBtn:not([hidden])) .actions button{padding-inline:8px;min-width:0}}
 .grid{transition:none}
 .grid.is-filter-transitioning{opacity:0;transform:translateX(calc(var(--dir,1) * -18px));filter:none!important;transition:opacity .13s ease-in,transform .13s ease-in}
 .grid.is-section-arriving{animation:none}

@@ -356,8 +356,12 @@
   }
  }
  form.addEventListener('submit',event=>{event.preventDefault();save()});
- let ownerCheckSequence=0;
+ let ownerCheckSequence=0,checkedUserId;
  async function syncOwner(user){
+  // Clerk calls its listeners again on every session refresh, every few seconds. The same person keeps what they have open.
+  // undefined means Clerk is mid-transition.
+  if(user===undefined||(user?.id??null)===checkedUserId)return;
+  checkedUserId=user?.id??null;
   const sequence=++ownerCheckSequence;
   ownerId=user?.id||null;
   isOwner=false;
@@ -369,8 +373,10 @@
     const result=await client.rpc('archive_owner_status');
     if(sequence!==ownerCheckSequence)return;
     isOwner=!result.error&&result.data===true;
+    if(result.error)checkedUserId=undefined;              // ask again at Clerk's next call
    }catch(error){
     if(sequence!==ownerCheckSequence)return;
+    checkedUserId=undefined;
     console.warn('Profile owner check failed:',error);
    }
   }
