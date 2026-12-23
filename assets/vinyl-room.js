@@ -484,11 +484,14 @@
     sync();
   }
 
+  // Building and freeing the 3D picture is the heavy part of a tap on a song or on close: the screen is painted first.
+  const afterPaint = () => new Promise(resolve => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 120); });
+
   async function onOpen(event) {
     const seq = ++openSeq;
     active = true;
     const art = (event.detail && event.detail.art) || '';
-    const three = await loadThree();
+    const [three] = await Promise.all([loadThree(), afterPaint()]);
     if (seq !== openSeq || !active || !dialog.open) return; // closed, or a newer open took over
     if (!three) { setView('static'); sync(); return; }
     mount(art);
@@ -499,7 +502,8 @@
     active = false;
     notice = '';
     viewState = 'loading';
-    teardown();
+    stopLoop();
+    afterPaint().then(() => { if (!active) teardown(); }); // reopened in the meantime: the renderer is kept
   }
 
   window.addEventListener('cowcos:music-open', onOpen);

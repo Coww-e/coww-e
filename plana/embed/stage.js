@@ -71,6 +71,10 @@ export class Stage {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.contextLost = false; this.dirty = true; this.wake(); });
     this.bindDrag();
+    // A tap on the page comes first: for a moment her picture is not redrawn, so the page's answer reaches the screen sooner. Taps and drags on her are not held.
+    this.holdUntil = 0;
+    const hold = e => { if (!this.drag && !(this.els.layer && this.els.layer.contains(e.target))) this.holdUntil = performance.now() + 250; };
+    for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, hold, { capture: true, passive: true });
     this.resize();
     this.animator.apply(0);
     updateSun(this.camera);
@@ -302,20 +306,22 @@ export class Stage {
     const dt = this.last ? clamp((now - this.last) / 1000, 0, 0.1) : 1 / 60; this.last = now;
     this.counts.frames++;
     let again = false;
+    const held = now < this.holdUntil;                  // a tap on the page is being answered
     if (this.onTick) this.onTick(dt);
     if (this.move(dt)) again = true;
     if (this.face.moving) { this.face.step(dt); again = true; this.dirty = true; }
     const a = this.animator;
     if (a.active) {
       again = true; this.acc += dt;
-      if (this.acc >= 1 / a.renderFps - 0.004) {
+      if (!held && this.acc >= 1 / a.renderFps - 0.004) {
         this.feedEye();
         a.update(this.acc); this.counts.updates++; this.acc = 0;
         this.face.applyBlink(); this.dirty = true;
       }
       this.guardQuality(dt);
     }
-    if (this.dirty && this.ready && !this.contextLost) {
+    if (this.dirty && held) again = true;               // drawn as soon as the hold is over
+    else if (this.dirty && this.ready && !this.contextLost) {
       this.dirty = false;
       this.renderer.render(this.scene, this.camera); this.counts.renders++;
     }

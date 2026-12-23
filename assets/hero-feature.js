@@ -116,9 +116,11 @@
     if (!item) return;
     currentId = item.id;
     button.dataset.entryId = item.id;
-    button.setAttribute('aria-label', (item.kind === 'music' ? 'Open song: ' : 'Read note: ') + item.title);
+    const caption = item.kind === 'music' ? (item.subtitle || 'MUSIC') : 'NOTES';
+    // the spoken name starts with the words on the button, then says what a tap does
+    button.setAttribute('aria-label', item.title + ' ' + caption + (item.kind === 'music' ? ', open song' : ', read note'));
     titleNode.textContent = item.title;
-    kindNode.textContent = item.kind === 'music' ? (item.subtitle || 'MUSIC') : 'NOTES';
+    kindNode.textContent = caption;
     iconNode.innerHTML = item.kind === 'music'
       ? '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M6 3.5h8l5 5V21H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.5V9h5M9 13h7M9 16.5h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
