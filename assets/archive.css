@@ -606,6 +606,10 @@ body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important
 .shell footer a{color:var(--ink);font-weight:600;text-decoration:none}
 .shell footer a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .shell footer .copyright{font-weight:400}
+/* On a page with little on it the footer still sits at the bottom of the screen. */
+.shell{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+.shell>#archiveMain{margin-bottom:55px}
+.shell>footer{margin-top:auto}
 @keyframes about-shade{from{opacity:0}to{opacity:1}}
 
 /* Header: stays at the top, drawing itself in as the page scrolls (--c runs from 0 to 1) */
