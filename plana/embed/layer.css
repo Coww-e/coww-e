@@ -11,12 +11,14 @@
 html.jv-agent .plana-toggle{display:none}
 /* her button is for the feed only: not over the menu, the profile, a page or a popup, and not while the page scrolls */
 html.jv-lock .plana-toggle,html:has(dialog[open]) .plana-toggle{display:none}
-html.jv-lock:has(#jayeLearn:not([hidden])) .plana-toggle{display:grid}   /* except Learn, where the same button switches her guide (Pixe) on and off */
+html.jv-lock:has(#jayeLearn:not([hidden])) .plana-toggle{display:grid;top:calc(11px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:calc(max(10px,(100% - 680px)/2 + 6px) + 54px)}
+html.jv-lock:has(#jayeLearn:not([hidden])) .plana-toggle.is-scrolling{opacity:1;pointer-events:auto}   /* except Learn, where the same button switches her guide (Pixe) on and off: there it sits in the header, covers nothing and stays */
 .plana-toggle.is-scrolling{opacity:0;pointer-events:none}
 
 /* the layer: zero-sized, in the browser's top layer so she stays above dialogs; it never receives pointer events itself */
 .plana-layer{position:fixed;z-index:28;inset:auto;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:inherit}
 .plana-layer:not(:popover-open){display:none}
+.plana-layer.is-under:not(:popover-open){display:block}
 .plana-body{position:absolute;left:0;top:0;opacity:0;transition:opacity .35s ease;will-change:transform;pointer-events:none;contain:layout style}
 .plana-body.is-on{opacity:1}
 .plana-canvas{position:absolute;left:0;top:0;display:block;pointer-events:none}

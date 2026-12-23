@@ -53,9 +53,15 @@ function start() {
   const els = {};
   let probe = null, insets = { t: 0, r: 0, b: 0, l: 0 };
   const readInsets = () => { const c = getComputedStyle(probe); insets = { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 }; };
+  // Behind the menu drawer she is an ordinary page element, so the drawer covers her; everywhere else she is in the top layer, above dialogs.
+  const raise = () => {
+    const nav = world.nav(), under = nav.menu && !nav.viewer && !nav.about && !nav.profile && !nav.page;
+    els.layer.classList.toggle('is-under', under);
+    try { if (els.layer.matches(':popover-open')) els.layer.hidePopover(); if (!under) els.layer.showPopover(); } catch (_) { /* not showing */ }
+  };
   const promote = () => {                          // the top layer is ordered by when things were added: a dialog that just opened sits above her until she is shown again
     if (!els.layer || !els.layer.showPopover || !stage || !stage.visible) return;
-    try { els.layer.hidePopover(); els.layer.showPopover(); } catch (_) { /* not showing */ }
+    raise();
     if (talk) talk.promote();
   };
   async function ensure() {
@@ -126,7 +132,7 @@ function start() {
     else if (!watchWorld && worldOn) { world.stop(); worldOn = false; }
     const want = !userHidden && !autoHidden && !inChat();
     if (want && !stage.visible) {
-      if (els.layer.showPopover && !els.layer.matches(':popover-open')) { try { els.layer.showPopover(); } catch (_) { /* already open */ } }
+      if (els.layer.showPopover) raise();
       stage.resize(); director.dirty = true; director.pending = null; director.attendUntil = -1;   // nothing half-done from before she was hidden
       if (['held', 'rising', 'perched', 'approach', 'walking'].includes(director.state)) { stage.goal = null; stage.anchor = null; stage.animator.go('idle', 0.1); director.rest(1); }
       stage.show();
