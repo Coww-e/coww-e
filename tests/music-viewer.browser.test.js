@@ -1319,3 +1319,32 @@ test('pressing close twice in a hurry does not leave the site', { skip }, async 
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
+
+test('menu rows arrive from the top down, and a page is solid from its first frame', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await page.locator('#menuBtn').click();
+  await page.locator('#jayeMenu[open]').waitFor();
+  const delays = await page.evaluate(() => [...document.querySelectorAll('#jayeMenu .jn-primary li')].map(li => parseFloat(getComputedStyle(li).animationDelay)));
+  assert.ok(delays.length >= 6 && delays.every((d, i) => !i || d > delays[i - 1]), 'every row waits longer than the one above it: ' + delays);
+  await page.locator('#jayeMenu [data-go="learn"]').click();
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.getElementById('jayeLearn')).animationName), 'none', 'the page itself never fades in over the feed');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('with a song in the mini-player, the chat box stays above it', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await page.locator('#tab-music').click();
+  await page.locator('#grid .item[data-entry-kind="music"] .music-card-open').first().click();
+  await page.locator('#viewerPlay').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#persistentPlayer:not([hidden])').waitFor();
+  await page.locator('#menuBtn').click();
+  await page.locator('#jayeMenu [data-go="agent"]').click();
+  await page.locator('#jayeAgent .ja-compose').waitFor();
+  await page.waitForTimeout(700);
+  const gap = await page.evaluate(() => document.getElementById('persistentPlayer').getBoundingClientRect().top - document.querySelector('.ja-compose').getBoundingClientRect().bottom);
+  assert.ok(gap >= 0, 'the mini-player is below the message box, gap ' + gap);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});

@@ -429,6 +429,7 @@
   agent.style.setProperty('--ja-top',Math.round(agentViewport.offsetTop)+'px');
   agent.style.setProperty('--ja-vh',Math.round(agentViewport.height)+'px');
   agent.classList.toggle('is-short',agentViewport.height<640);
+  agent.classList.toggle('is-keyboard',innerHeight-agentViewport.height>150);   // the keyboard covers the mini-player: no room to keep for it
   if(agent.clientHeight<was&&agentChat.children.length)agentChat.scrollTop=agentChat.scrollHeight;
  }
  function startAgentViewport(){

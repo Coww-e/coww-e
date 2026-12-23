@@ -88,7 +88,8 @@ dialog.jn-dialog.jn-menu.is-leaving{animation:jn-out .24s cubic-bezier(.5,0,.75,
 .jn-secondary .jn-label{font-size:16px;font-weight:600;letter-spacing:-.008em}
 
 .jn-menu li{animation:jn-row .5s cubic-bezier(.2,.85,.15,1) backwards}
-.jn-primary li:nth-child(1){animation-delay:.07s}.jn-primary li:nth-child(2){animation-delay:.1s}.jn-primary li:nth-child(3){animation-delay:.13s}.jn-primary li:nth-child(4){animation-delay:.16s}.jn-primary li:nth-child(5){animation-delay:.19s}.jn-secondary li{animation-delay:.22s}
+.jn-primary li:nth-child(1){animation-delay:.07s}.jn-primary li:nth-child(2){animation-delay:.1s}.jn-primary li:nth-child(3){animation-delay:.13s}.jn-primary li:nth-child(4){animation-delay:.16s}.jn-primary li:nth-child(5){animation-delay:.19s}
+.jn-secondary li{animation-delay:.22s}
 @media(max-width:370px){.jn-row{gap:max(9px,calc(18px - 4vw));padding:0 20px}.jn-label{font-size:20px}.jn-secondary .jn-label{font-size:15px}.jn-top,.jn-foot{padding-left:20px}}
 @media(max-height:640px){.jn-row{min-height:52px}.jn-menu .jn-secondary .jn-row{min-height:50px}.jn-menu ul{padding:6px 0}.jn-top{height:60px}.jn-label{font-size:20px}}
 
@@ -115,7 +116,9 @@ dialog.jn-profile{width:min(340px,calc(100% - 40px));max-height:calc(100vh - 40p
 
 /* ---------- Pages ---------- */
 html.jv-lock{overflow:hidden}
-.jv{position:fixed;inset:0;z-index:25;overflow-y:auto;overscroll-behavior:contain;background:var(--k0);color:#fff;font-family:var(--sans);letter-spacing:0;color-scheme:dark;-webkit-font-smoothing:antialiased;animation:jv-in .44s cubic-bezier(.2,.85,.15,1)}
+.jv{position:fixed;inset:0;z-index:25;overflow-y:auto;overscroll-behavior:contain;background:var(--k0);color:#fff;font-family:var(--sans);letter-spacing:0;color-scheme:dark;-webkit-font-smoothing:antialiased}
+/* The page is solid from its first frame (the feed never shows through while the menu slides away); what is on it rises in. */
+.jv>*{animation:jv-in .44s cubic-bezier(.2,.85,.15,1)}
 .jv[hidden]{display:none}
 .jv:focus{outline:0}
 .jv-bar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:62px;padding:0 max(10px,calc((100% - 680px)/2 + 6px));border-bottom:1px solid var(--k2);background:var(--k0)}
@@ -604,7 +607,7 @@ html.jv-lock{overflow:hidden}
 @keyframes jv-in{from{opacity:0;translate:0 18px}}
 @keyframes found{0%,70%{outline-color:#111}100%{outline-color:transparent}}
 @media(prefers-reduced-motion:reduce){
- dialog.jn-dialog.jn-menu,dialog.jn-dialog.jn-menu.is-leaving,.jn-menu::backdrop,.jn-menu li,.jn-profile,.jn-profile::backdrop,.jv,.top.is-entering .menu-btn,.jl-music.is-playing .jl-orb,.about-dialog[open]::backdrop,.about-dialog.is-closing::backdrop,.grid .item.is-found{animation:none!important}
+ dialog.jn-dialog.jn-menu,dialog.jn-dialog.jn-menu.is-leaving,.jn-menu::backdrop,.jn-menu li,.jn-profile,.jn-profile::backdrop,.jv,.jv>*,.top.is-entering .menu-btn,.jl-music.is-playing .jl-orb,.about-dialog[open]::backdrop,.about-dialog.is-closing::backdrop,.grid .item.is-found{animation:none!important}
  .jn-row,dialog.jn-dialog.jn-menu,.js-kinds button::after,.js-image img,.jl-tile,.about-signin svg,.about-signin,.about-action{transition:none!important}
  .jl-tile.is-holding .jl-fill{transition:transform 2s linear!important}
 }
@@ -788,6 +791,7 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 .jn-menu .jn-primary li:nth-child(3){animation-delay:.22s}
 .jn-menu .jn-primary li:nth-child(4){animation-delay:.26s}
 .jn-menu .jn-primary li:nth-child(5){animation-delay:.30s}
+.jn-menu .jn-primary li:nth-child(6){animation-delay:.33s}
 .jn-menu .jn-secondary li{animation-delay:.36s}
 @keyframes jn-row-v2{from{opacity:0;translate:-16px 0}}
 .top .menu-btn .jn-menu-icon{transition:scale .18s cubic-bezier(.2,.8,.2,1)}
@@ -1070,6 +1074,10 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 @keyframes ja-in{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.ja-dots i,.ja-msg.is-agent:not(.is-pending){animation:none}.ja-dots i{opacity:.7}}
 .ja-compose{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;margin:0 max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));padding:12px 10px 9px 16px;border:1px solid var(--a-line);border-radius:22px;background:#0E0F11}
+/* With a song in the mini-player the message box sits above it, so the player never covers the send button. With the keyboard up the player is under it, and the box goes back down. */
+@media (max-width:1280px){
+ body:has(#persistentPlayer:not([hidden])) #jayeAgent:not(.is-keyboard) .ja-compose{margin-bottom:calc(var(--dock-gap,8px) + 64px + env(safe-area-inset-bottom,0px))}
+}
 .ja-compose:focus-within{border-color:rgba(248,248,247,.6);box-shadow:0 0 0 2px rgba(248,248,247,.08)}
 .ja-compose textarea{display:block;width:100%;max-height:120px;margin:0;padding:0;resize:none;border:0;outline:0;background:transparent;color:#F8F8F7;font:400 16px/1.45 var(--sans);caret-color:#F8F8F7}
 .ja-compose textarea::placeholder{color:#777772}

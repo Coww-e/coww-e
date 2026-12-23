@@ -381,6 +381,20 @@ test('the Agent chat has no Plana: she and her button are gone while it is open,
   await ctx.close();
 });
 
+test('the menu drawer covers her: she waits behind it and comes back on top when it closes', { skip, timeout: 120000 }, async () => {
+  const { ctx, page, problems } = await open({ vp: PHONE });
+  const layer = () => page.evaluate(() => { const l = document.querySelector('.plana-layer'); return { under: l.classList.contains('is-under'), top: l.matches(':popover-open') }; });
+  assert.deepStrictEqual(await layer(), { under: false, top: true });
+  await page.click('#menuBtn');
+  await until(page, () => !document.querySelector('.plana-layer').matches(':popover-open'), null, 10000);
+  assert.deepStrictEqual(await layer(), { under: true, top: false }, 'behind the drawer while it is open');
+  await page.click('#jayeMenu [data-close]');
+  await until(page, () => document.querySelector('.plana-layer').matches(':popover-open'), null, 10000);
+  assert.deepStrictEqual(await layer(), { under: false, top: true }, 'on top again on the feed');
+  await ctx.close();
+  assert.deepStrictEqual(problems, []);
+});
+
 /* ---------- music ---------- */
 test('while a track plays she sits on its card, follows a track change, and gets up some time after a pause; she never touches the player', { skip, timeout: 240000 }, async () => {
   const { ctx, page } = await open({ vp: DESKTOP });
