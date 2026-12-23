@@ -421,7 +421,8 @@ function syncPlayback(){
  const id=persistentAudio.dataset.entryId||'',state=playbackState(),busy=state==='playing'||state==='loading';
  const duration=persistentAudio.duration;
  const progress=!persistentAudio.ended&&Number.isFinite(duration)&&duration>0?Math.max(0,Math.min(1,persistentAudio.currentTime/duration)):0;
- const label=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
+ // Changing the text of the existing node is far cheaper than replacing it: a replaced node makes the browser restyle the whole page.
+ const label=(el,text)=>{if(!el||el.textContent===text)return;const node=el.firstChild;if(node&&node===el.lastChild&&node.nodeType===3)node.data=text;else el.textContent=text};
  const word=state==='loading'?'Loading':'Playing';
  document.body.classList.toggle('is-audio-playing',state==='playing');
  const playingEntry=busy&&entries.find(x=>x.id===id);
@@ -441,14 +442,16 @@ function syncPlayback(){
   });
  }
  const viewer=$('entryViewer'),mine=Boolean(id)&&viewer.dataset.entryId===id;
+ // Nothing below can be seen while the viewer is closed; opening a track syncs it again.
+ if(!viewer.open)return;
  const viewerButton=$('viewerPlay');
  if(viewerButton){viewerButton.dataset.state=mine&&busy?'playing':'paused';viewerButton.setAttribute('aria-label',mine&&state==='loading'?'Loading':mine&&busy?'Pause':'Play');viewerButton.setAttribute('aria-pressed',mine&&busy?'true':'false')}
  viewer.classList.toggle('is-playing',mine&&state==='playing');
  const slider=$('viewerProgress'),mediaDuration=Number.isFinite(persistentAudio.duration)?persistentAudio.duration:0;
  if(slider){slider.value=String(mediaDuration>0&&mine?Math.round(persistentAudio.currentTime/mediaDuration*1000):0);slider.disabled=!mine||mediaDuration<=0;slider.setAttribute('aria-valuetext',audioTime(mine?persistentAudio.currentTime:0)+' of '+audioTime(mine?mediaDuration:0))}
  const elapsed=$('viewerElapsed'),total=$('viewerDuration');
- if(elapsed)elapsed.textContent=audioTime(mine?persistentAudio.currentTime:0);
- if(total)total.textContent=audioTime(mine?mediaDuration:0);
+ label(elapsed,audioTime(mine?persistentAudio.currentTime:0));
+ label(total,audioTime(mine?mediaDuration:0));
  if(slider)slider.style.setProperty('--p',(Number(slider.value)/10)+'%');
  const eid=viewer.dataset.entryId,prevBtn=$('viewerPrev'),nextBtn=$('viewerNext');
  if(prevBtn)prevBtn.disabled=!(mine||trackBeside(eid,-1));
