@@ -1259,3 +1259,31 @@ test("profile editor: Clerk refreshing the same sign-in leaves the editor open; 
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
+
+test('playback ticks leave a closed viewer alone and update the time in place while it is open', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  await openMusic(page);
+  await page.evaluate(() => document.getElementById('viewerPlay').click());
+  await page.waitForFunction(() => document.getElementById('persistentAudio').currentTime > 0.3);
+  const kept = await page.evaluate(async () => {
+    const node = document.getElementById('viewerElapsed').firstChild;
+    await new Promise(r => setTimeout(r, 1400));
+    return { same: document.getElementById('viewerElapsed').firstChild === node, text: node.data };
+  });
+  assert.strictEqual(kept.same, true, 'the elapsed time is not rebuilt on every tick');
+  assert.notStrictEqual(kept.text, '0:00', 'and it still counts');
+  await page.locator('#entryViewer .viewer-head .close').click();
+  const changes = await page.evaluate(async () => {
+    let count = 0;
+    const watch = new MutationObserver(list => { count += list.length; });
+    watch.observe(document.getElementById('entryViewer'), { subtree: true, childList: true, attributes: true, characterData: true });
+    await new Promise(r => setTimeout(r, 1500));
+    watch.disconnect();
+    return count;
+  });
+  assert.strictEqual(changes, 0, 'nothing in the closed viewer changes while the song plays on');
+  await openMusic(page);
+  assert.notStrictEqual(await page.locator('#viewerElapsed').textContent(), '0:00', 'reopening shows where the song is');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
