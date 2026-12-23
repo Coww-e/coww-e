@@ -12,7 +12,7 @@ html.jv-agent .plana-toggle{display:none}
 /* her button is for the feed only: not over the menu, the profile, a page or a popup, and not while the page scrolls */
 html.jv-lock .plana-toggle,html:has(dialog[open]) .plana-toggle{display:none}
 html.jv-lock:has(#jayeLearn:not([hidden])) .plana-toggle{display:grid;top:calc(11px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:calc(max(10px,(100% - 680px)/2 + 6px) + 54px)}
-html.jv-lock:has(#jayeLearn:not([hidden])) .plana-toggle.is-scrolling{opacity:1;pointer-events:auto}   /* in Learn's header it covers nothing, so it stays */   /* except Learn, where the same button switches her guide (Pixe) on and off */
+html.jv-lock:has(#jayeLearn:not([hidden])) .plana-toggle.is-scrolling{opacity:1;pointer-events:auto}   /* except Learn, where the same button switches her guide (Pixe) on and off: there it sits in the header, covers nothing and stays */
 .plana-toggle.is-scrolling{opacity:0;pointer-events:none}
 
 /* the layer: zero-sized, in the browser's top layer so she stays above dialogs; it never receives pointer events itself */
