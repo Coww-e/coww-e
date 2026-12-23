@@ -15,7 +15,7 @@
   learn:icon('<path d="M12 6.800C10.200 5.200 7.600 4.500 3 4.500v14c4.600 0 7.200.7 9 2.300 1.800-1.600 4.400-2.300 9-2.300v-14c-4.600 0-7.200.7-9 2.300zM12 6.800v14"/>'),
   support:icon('<circle cx="12" cy="12" r="9"/><path d="M9.300 9.400a2.750 2.750 0 0 1 5.4.7c0 1.900-2.7 2.200-2.7 4"/><circle class="dot" cx="12" cy="17.200" r="1"/>'),
   agent:icon('<path d="M4 5.5h16v11H9l-5 3v-14z"/><path d="M8 9.5h8M8 13h5"/>'),
-  signin:icon('<path d="M13.500 3.800h6.200v16.400h-6.200M3.800 12h11.200M10.800 7.600l4.400 4.400-4.400 4.400"/>'),
+  signin:icon('<path d="M8.200 8V5.600a1.100 1.100 0 0 1 1.100-1.100h10.100a1.100 1.100 0 0 1 1.100 1.100v12.800a1.100 1.100 0 0 1-1.100 1.100H9.300a1.100 1.100 0 0 1-1.100-1.100V16M2.500 12h8.200M7.700 8.800l3.200 3.200-3.200 3.200"/><path class="dot" d="M13.400 2.600l7.900 2.300v14.700l-7.900-2.500z"/>'),
   back:icon('<path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/>'),
   close:icon('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
   menu:'<svg class="jn-menu-icon" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 4.500h20M1 11.500h20"/></svg>',
@@ -32,7 +32,7 @@
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
   '<div class="jn-panel" tabindex="-1" autofocus><div class="jn-top"><video class="jn-header-video" src="https://vobfgcrkmsjbqkzhfdsu.supabase.co/storage/v1/object/public/archive-media/site-assets/cowone-menu-video.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><div class="jn-brand jn-wordmark" aria-label="NavOne"><img class="jn-wordmark-image" src="assets/navone-wordmark.png" alt="NavOne" width="900" height="187"></div><button type="button" class="jn-x" data-close aria-label="Close navigation">'+ICONS.close+'</button></div>'+
-  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li class="jn-signin-item"><a class="jn-row jn-signin-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label-stack"><span class="jn-label">Sign In</span><span class="jn-sublabel">ARCHIVE ACCESS</span></span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Policies &amp; Support'])+'</ul></nav>'+
+  '<nav aria-label="Jaye"><ul class="jn-primary">'+NAV.map(navRow).join('')+'<li><a class="jn-row" data-go="signin" href="signin.html">'+ICONS.signin+'<span class="jn-label">Sign In</span></a></li></ul><ul class="jn-secondary">'+navRow(['support','Policies &amp; Support'])+'</ul></nav>'+
   '</div>');
 
  // Only what has been filled in is shown, so the card never looks half finished.
@@ -219,12 +219,13 @@
   const before=stack;stack=next.filter(known);
   // A panel is shown unless a page was opened on top of it; Back then brings it back.
   const shown=name=>{const at=stack.lastIndexOf(name);return at>-1&&!stack.slice(at+1).some(x=>x in pages)};
+  const fresh=[];                       // just shown: scrolled to the top once, after every change above has been made
   const headerVideo=menu.querySelector(".jn-header-video");
   if(headerVideo){if(shown("menu")&&!calm.matches){const playback=headerVideo.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>headerVideo.classList.add("is-unavailable"));}else{headerVideo.pause();}}
   Object.entries(dialogs).forEach(([name,el])=>{
    if(shown(name)){
     clearTimeout(leaving.get(el));leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';
-    if(!el.open){el.showModal();el.scrollTop=0}
+    if(!el.open){el.showModal();fresh.push(el)}
    }else if(el.open&&!leaving.has(el)){
     const done=()=>{leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';if(el.open)el.close()};
     // A page opening underneath must not wait, or the panel would cover it.
@@ -238,7 +239,7 @@
   if(top!=='learn')cleanupLearnDemo();
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
-   if(open&&el.hidden){el.hidden=false;el.scrollTop=0;if(name==='studio')drawStudio();if(name==='learn')fillDemo();if(name==='room'){loadSign();drawRoom(0)}}
+   if(open&&el.hidden){el.hidden=false;fresh.push(el);if(name==='studio')drawStudio();if(name==='learn')fillDemo();if(name==='room'){loadSign();drawRoom(0)}}
    else if(!open)el.hidden=true;
   });
   // Measure only after Agent is visible; viewport listeners exist only during its session.
@@ -248,6 +249,8 @@
   menuButton.setAttribute('aria-expanded',shown('menu'));
   const here=top||'feed';
   menu.querySelectorAll('[data-go]').forEach(button=>button.toggleAttribute('aria-current',button.dataset.go===here));
+  // Reading or setting a scroll position lays the page out: done last, it happens once instead of again after each change.
+  fresh.forEach(el=>{el.scrollTop=0});
   const last=stack[stack.length-1];
   if(last in pages&&before[before.length-1]!==last){
    // The keyboard opens by itself only where there is a real one.

@@ -74,8 +74,9 @@ async function boot(options = {}) {
     errors.push('console: ' + text.slice(0, 200));
   });
   const supabase = `(()=>{const rows=${JSON.stringify(data)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
-    window.supabase={createClient:()=>({rpc:async()=>({data:false,error:null}),from:()=>q(),storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
-  const clerk = 'window.Clerk={async load(){},user:null,session:null,addListener(f){f({user:null})},mountSignIn(){},unmountSignIn(){}};';
+    window.supabase={createClient:()=>({rpc:async()=>({data:${Boolean(options.owner)},error:null}),from:()=>q(),storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
+  const signedIn = options.owner ? '{id:"owner-1"}' : 'null';
+  const clerk = 'window.__auth=[];window.Clerk={async load(){},user:' + signedIn + ',session:null,addListener(f){window.__auth.push(f);f({user:this.user})},mountSignIn(){},unmountSignIn(){}};';
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     const cors = { 'access-control-allow-origin': '*' };
@@ -1238,6 +1239,23 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
   assert.strictEqual((await room()).count, '2/3', 'arrow keys still navigate when the Room content has focus');
   await page.click('#jayeRoom [data-close]');
   await page.waitForFunction(() => document.getElementById('jayeProfile').open, null, { timeout: 5000 });
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test("profile editor: Clerk refreshing the same sign-in leaves the editor open; signing out closes it", { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true, owner: true });
+  await page.click('#menuBtn');
+  await page.click('#jayeMenu .jn-row[data-go="profile"]');
+  await page.locator('[data-edit-profile]').click();
+  const editorOpen = () => page.evaluate(() => [...document.querySelectorAll('dialog[open]')].some(d => d.querySelector('#jpRemoveAvatar')));
+  assert.strictEqual(await editorOpen(), true);
+  await page.locator('dialog[open] textarea').fill('half typed');
+  await page.evaluate(async () => { for (let i = 0; i < 3; i++) window.__auth.forEach(f => f({ user: { id: 'owner-1' } })); window.__auth.forEach(f => f({ user: undefined })); await new Promise(r => setTimeout(r, 100)); });
+  assert.strictEqual(await editorOpen(), true, 'the editor stays open through session refreshes');
+  assert.strictEqual(await page.locator('dialog[open] textarea').inputValue(), 'half typed');
+  await page.evaluate(async () => { window.__auth.forEach(f => f({ user: null })); await new Promise(r => setTimeout(r, 100)); });
+  assert.strictEqual(await editorOpen(), false, 'signing out closes it');
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
