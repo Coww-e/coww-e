@@ -1,5 +1,5 @@
--- NOT APPLIED. Needs the owner's explicit approval before it is run on the database.
--- Lets the profile "gender symbol" be a star (for people who prefer not to say).
+-- Applied to the production Supabase project as migration 20261224065123.
+-- Allows the profile gender symbol to be a star for people who prefer not to say.
 alter table public.archive_profiles
   drop constraint if exists archive_profiles_gender_check;
 
