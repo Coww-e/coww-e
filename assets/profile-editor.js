@@ -321,7 +321,7 @@
     const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}[avatarFile.type];
     const imageToken=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
     uploadedPath='profile/avatar-'+imageToken+'.'+ext;
-    const upload=await client.storage.from('archive-media').upload(uploadedPath,avatarFile,{upsert:false,contentType:avatarFile.type});
+    const upload=await client.storage.from('archive-media').upload(uploadedPath,avatarFile,{cacheControl:'3600',upsert:false,contentType:avatarFile.type});
     if(upload.error)throw upload.error;
     nextAvatar=uploadedPath;
    }
