@@ -1260,6 +1260,40 @@ test("profile editor: Clerk refreshing the same sign-in leaves the editor open; 
   await context.close();
 });
 
+test('a large profile photo is scaled down before it is uploaded, and a refused upload says why', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true, owner: true });
+  await page.click('#menuBtn');
+  await page.click('#jayeMenu .jn-row[data-go="profile"]');
+  await page.locator('[data-edit-profile]').click();
+  await page.evaluate(() => {
+    window.__uploads = [];
+    window.__refuse = false;
+    client.storage.from = () => ({
+      getPublicUrl: p => ({ data: { publicUrl: 'https://site.test/red.png' } }),
+      upload: async (path, file) => { const bitmap = await createImageBitmap(file); window.__uploads.push({ path, type: file.type, width: bitmap.width, height: bitmap.height, size: file.size }); return { error: window.__refuse ? { message: 'new row violates row-level security policy' } : null }; },
+      remove: async () => ({ data: [], error: null })
+    });
+    client.rpc = async (name, args) => ({ data: { display_name: args.p_display_name, avatar_path: args.p_avatar_path }, error: null });
+  });
+  const choose = (name, w, h) => page.setInputFiles('#jpAvatarFile', { name, mimeType: 'image/png', buffer: solidPng(w, h, [20, 120, 90]) });
+  await choose('camera.png', 3000, 2000);
+  await page.click('dialog[open] .jp-save');
+  await page.waitForFunction(() => window.__uploads.length === 1 && !document.querySelector('#jpAvatarFile').closest('dialog').open, null, { timeout: 15000 });
+  const sent = await page.evaluate(() => window.__uploads[0]);
+  assert.deepStrictEqual([sent.width, sent.height, sent.type], [1024, 683, 'image/webp']);
+  assert.match(sent.path, /^profile\/avatar-.+\.webp$/);
+
+  await page.locator('[data-edit-profile]').click();
+  await page.evaluate(() => { window.__refuse = true; });
+  await choose('small.png', 96, 64);
+  await page.click('dialog[open] .jp-save');
+  await page.waitForFunction(() => !document.getElementById('jpEditorError').hidden, null, { timeout: 15000 });
+  assert.match(await page.locator('#jpEditorError').textContent(), /not allowing photo uploads/);
+  assert.strictEqual(await page.evaluate(() => window.__uploads[1].type), 'image/png', 'a small picture goes up as it is');
+  assert.deepStrictEqual(errors.filter(e => !/Profile save failed/.test(e)), []);
+  await context.close();
+});
+
 test('playback ticks leave a closed viewer alone and update the time in place while it is open', { skip }, async () => {
   const { page, context, errors } = await boot();
   await openMusic(page);
