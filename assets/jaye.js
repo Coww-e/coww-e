@@ -215,8 +215,10 @@
   if(hold){hold.classList.remove('has-focus');hold.querySelectorAll('.jl-tile').forEach(tile=>tile.setAttribute('aria-pressed','false'))}
   swipeFrom=null;
  }
- function show(next){
+ function show(next,returning){
   const before=stack;stack=next.filter(known);
+  // Coming Back to the menu from a section, it is simply there again: its opening animation belongs to the menu button.
+  if(!menu.open&&stack.includes('menu'))menu.classList.toggle('is-returning',Boolean(returning&&before.length));
   // A panel is shown unless a page was opened on top of it; Back then brings it back.
   const shown=name=>{const at=stack.lastIndexOf(name);return at>-1&&!stack.slice(at+1).some(x=>x in pages)};
   const fresh=[];                       // just shown: scrolled to the top once, after every change above has been made
@@ -275,7 +277,7 @@
   if(!stack.length||backing)return;
   if(history.state?.pushed){backing=setTimeout(()=>{backing=0},1000);history.back();return}
   const next=stack.slice(0,-1);
-  history.replaceState(next.length?{jaye:next,pushed:0}:null,'',address(next));show(next);
+  history.replaceState(next.length?{jaye:next,pushed:0}:null,'',address(next));show(next,true);
  }
  // Close everything, then carry on with what was asked.
  function home(then){
@@ -286,7 +288,7 @@
  addEventListener('popstate',()=>{
   clearTimeout(backing);backing=0;
   if(whenBack){const next=whenBack;whenBack=null;next();return}
-  show(history.state?.jaye||[]);
+  show(history.state?.jaye||[],true);
  });
  Object.entries(dialogs).forEach(([name,el])=>{
   el.addEventListener('cancel',ev=>{ev.preventDefault();back()});
@@ -313,7 +315,7 @@
   let entering=0;
   const stop=()=>{clearTimeout(first_t);clearTimeout(entering);clearInterval(every);text.classList.remove('is-swapping','is-entering')};
   text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
-  new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
+  new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches&&!menu.classList.contains('is-returning')){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
  })();
  [menu,profile,studio,learn,support,agent,room].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
