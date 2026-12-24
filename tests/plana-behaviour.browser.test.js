@@ -328,6 +328,8 @@ test('she remarks on Support and Profile once each, by where the visitor is, and
   await visit('profile');
   await page.waitForFunction(() => document.getElementById('jayeProfile').open);
   await page.waitForFunction(() => window.planaLayer.stage.visible, null, { timeout: 15000 });
+  // She may still be crossing from where she stood to the gutter; the claim is about where she settles.
+  await until(page, () => window.planaLayer.director.state !== 'walking', null, 30000);
   const profilePlacement = await page.evaluate(() => {
     const hit = document.querySelector('.plana-hit').getBoundingClientRect();
     const card = document.querySelector('.jp-card').getBoundingClientRect();
