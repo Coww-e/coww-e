@@ -1382,3 +1382,23 @@ test('with a song in the mini-player, the chat box stays above it', { skip }, as
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
+
+test('coming back from a section, the menu is just there; opened by its button it still animates in', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  const running = () => page.evaluate(() => document.getElementById('jayeMenu').getAnimations({ subtree: true }).filter(a => /^(jn-row|jn-row-v2|jn-in|about-shade|cowcos-enter)/.test(a.animationName || '')).map(a => a.animationName));
+  await page.locator('#menuBtn').click();
+  await page.locator('#jayeMenu[open]').waitFor();
+  assert.ok((await running()).length > 0, 'the button opens it with its animation');
+  await page.locator('#jayeMenu [data-go="learn"]').click();
+  await page.locator('#jayeMenu:not([open])').waitFor({ state: 'attached' });
+  await page.goBack();
+  await page.locator('#jayeMenu[open]').waitFor();
+  assert.deepStrictEqual(await running(), [], 'nothing replays on the way back');
+  await page.locator('#jayeMenu [data-close]').click();
+  await page.locator('#jayeMenu:not([open])').waitFor({ state: 'attached' });
+  await page.locator('#menuBtn').click();
+  await page.locator('#jayeMenu[open]').waitFor();
+  assert.ok((await running()).length > 0, 'and it animates again the next time it is opened');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
