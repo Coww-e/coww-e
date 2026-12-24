@@ -285,7 +285,10 @@
   const allowed=['image/jpeg','image/png','image/webp','image/avif'];
   if(!allowed.includes(file.type)){fileInput.value='';setError('Choose a JPG, PNG, WebP or AVIF image.');return}
   if(file.size>30*1024*1024){fileInput.value='';setError('The image must be 30 MB or smaller.');return}
-  avatarFile=file;removeAvatar=false;
+  // Read now, while the phone still lets this page open the file: a photo from a cloud-backed gallery can
+  // become unreadable later, and the upload then fails without ever reaching the server.
+  avatarFile=file.arrayBuffer().then(bytes=>new Blob([bytes],{type:file.type}));avatarFile.catch(()=>{});
+  removeAvatar=false;
   clearPreviewUrl();previewUrl=URL.createObjectURL(file);showPreview(previewUrl);setError('');
  });
  editor.querySelector('#jpRemoveAvatar').addEventListener('click',()=>{
@@ -333,13 +336,14 @@
   let nextAvatar=removeAvatar?null:oldAvatar;
   try{
    if(avatarFile){
-    const photo=await shrinkPhoto(avatarFile);
+    const picked=await avatarFile.catch(()=>{throw new Error('This phone could not read that photo. Pick it again from the gallery.')});
+    const photo=await shrinkPhoto(picked);
     if(photo.size>5*1024*1024)throw new Error('This photo could not be made smaller than 5 MB. Choose another one.');
     const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}[photo.type];
     const imageToken=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
     uploadedPath='profile/avatar-'+imageToken+'.'+ext;
     const upload=await client.storage.from('archive-media').upload(uploadedPath,photo,{cacheControl:'3600',upsert:false,contentType:photo.type});
-    if(upload.error)throw /row-level security|unauthorized/i.test(upload.error.message||'')?new Error('The database is not allowing photo uploads yet, so nothing was saved.'):upload.error;
+    if(upload.error)throw /row-level security|unauthorized/i.test(upload.error.message||'')?new Error('The database is not allowing photo uploads yet, so nothing was saved.'):new Error('The photo upload failed, so nothing was saved. ('+upload.error.message+')');
     nextAvatar=uploadedPath;
    }
    if(useAvatarAsLogo.checked&&!nextAvatar)throw new Error('Add a profile picture before using it as the header logo.');
