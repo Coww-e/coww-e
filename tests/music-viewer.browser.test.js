@@ -831,7 +831,7 @@ test('the header name is the white Archive wordmark picture, sized to the old te
     const box = img.getBoundingClientRect(), t = title.getBoundingClientRect();
     return { src: img.getAttribute('src'), loaded: img.complete && img.naturalWidth > 0, label: title.getAttribute('aria-label'), text: title.textContent.trim(), solid, dark, h: Math.round(box.height), w: Math.round(box.width), inside: box.top >= t.top - 4 && box.bottom <= t.bottom + 1, titleH: Math.round(t.height), smallTop: Math.round(small.getBoundingClientRect().top), opacity: getComputedStyle(img).opacity };
   });
-  assert.ok(r.src.endsWith('assets/archive-wordmark.png') && r.loaded, 'the wordmark picture is there and loaded');
+  assert.ok(r.src.endsWith('assets/archive-wordmark.webp') && r.loaded, 'the wordmark picture is there and loaded');
   assert.strictEqual(r.label, 'Archive'); assert.strictEqual(r.text, '', 'no text is left in the name');
   assert.ok(r.solid > 500 && r.dark === 0, 'the wordmark is white: no dark pixel in it');
   assert.ok(r.h >= 20 && r.h <= 24 && r.w >= 78 && r.w <= 92 && r.inside && r.opacity === '1', 'it is about as big as the old name and fully shown');
@@ -900,7 +900,7 @@ test('the header keeps only the Archive wordmark (no Jaye turn), the hero says I
     const indic = document.querySelector('.hm-ink');
     return { label: document.querySelector('#brandTitle').getAttribute('aria-label'), src: document.querySelector('#brandTitle img').getAttribute('src'), indicLoaded: indic.complete && indic.naturalWidth === 704, indic: box('.hm-ink'), sig: box('.hm-signature'), oldIndia: Boolean(document.querySelector('.hm-india')), toolbarMargin: getComputedStyle(document.querySelector('.toolbar')).marginTop };
   });
-  assert.deepStrictEqual([r.label, r.src], ['Archive', 'assets/archive-wordmark.png'], 'the name is still the Archive wordmark after the old turn time');
+  assert.deepStrictEqual([r.label, r.src], ['Archive', 'assets/archive-wordmark.webp'], 'the name is still the Archive wordmark after the old turn time');
   assert.ok(r.indicLoaded && !r.oldIndia, 'the Ink House picture replaced Indic VOL. I');
   assert.ok(Math.abs((r.indic.left + r.indic.right) / 2 - 75.97) < 0.6 && Math.abs(r.indic.width - 24) < 0.5, 'it is centred where Indic VOL. I was, a little wider');
   assert.ok(r.sig.width < 11.2 && r.sig.right > 96.5 && r.sig.right <= 98, 'the signature is smaller (' + r.sig.width.toFixed(1) + '% wide) and its right end is nearer the edge (' + r.sig.right.toFixed(1) + '%)');

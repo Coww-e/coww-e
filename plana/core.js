@@ -16,6 +16,9 @@ const HSV_GLSL = `vec3 hsvAdjust(vec3 c,float h,float s,float v,float fac){float
 
 export function toonMaterial(src, data) {
   const material = new THREE.MeshLambertMaterial({ map: src.map, transparent: src.transparent, alphaTest: src.alphaTest, side: src.side, depthWrite: src.depthWrite, name: src.name });
+  // Double-sided see-through parts (body, eyes, eyelines, tears) are drawn once. Three's default draws them twice and re-checks their shader both times, every frame;
+  // compared pixel by pixel over 21 poses and angles the two look the same.
+  material.forceSinglePass = true;
   const shadow = data.shadow || {}, hsv = shadow.hsv, flat = shadow.const_linear_rgb || [0, 0, 0];
   material.onBeforeCompile = shader => {
     shader.uniforms.uSun = sunView;

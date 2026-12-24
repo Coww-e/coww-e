@@ -251,7 +251,7 @@ html,body{max-width:100%;overflow-x:hidden}
 /* The popup already says what signing in is for */
 
 /* Pure white surface for the Images view only */
-#archiveMain.images-view,#archiveMain.music-view,#archiveMain.all-view{background:#fff}
+#archiveMain.music-view{background:#fff}
 
 /* Archive interactions: clear tab transitions and image crossfade viewer */
 .grid{transition:opacity 220ms ease,transform 220ms var(--motion-ease)}
@@ -370,7 +370,7 @@ html,body{max-width:100%;overflow-x:hidden}
 #deleteConfirm .delete-actions button:not(.delete-accept){color:#000000!important}
 
 /* Site-wide pure-white surfaces; About popup intentionally excluded */
-body,body.images-view,body.music-view,body.all-view{background:#FFFFFF!important}.item img{background:#FFFFFF!important}
+body,body.music-view{background:#FFFFFF!important}.item img{background:#FFFFFF!important}
 /* :where() keeps the old specificity; the music viewer has its own graphite surface (vinyl-room.css). */
 .entry-viewer:where(:not(.music-view)),#editor{background:#FFFFFF!important;color:#000000!important}
 .entry-viewer:where(:not(.music-view)) .viewer-inner,#editor .modal{background:#FFFFFF!important;color:#000000!important}

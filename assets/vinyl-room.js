@@ -9,7 +9,7 @@
   const audio = document.getElementById('persistentAudio');
   if (!dialog || !audio) return;
 
-  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js';
   const SPIN = 2.35; // radians per second, clockwise as seen from the front
   const FRAME_INTERVAL = 1000 / 30; // cap GPU rendering at 30 fps; the record still advances by elapsed time
   const FIT_SPACE = 1.113; // the pair and its shadow fill about 90% of the plate's limiting side (was 1.18, so the artwork is 6% bigger)
