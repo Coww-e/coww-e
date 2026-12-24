@@ -112,7 +112,7 @@
  const roomForm=roomEditor.querySelector('form'),roomRows=roomEditor.querySelector('#jrPages'),roomError=roomEditor.querySelector('#jrError'),roomSave=roomEditor.querySelector('.jp-save');
  const roomLabel=roomEditor.querySelector('#jrLabel'),roomEnabled=roomEditor.querySelector('#jrEnabled');
  const roomEsc=esc;
- const roomFields=(page,index)=>'<section class="jr-edit-page" data-room-page><header><strong>Page '+(index+1)+'</strong><div><button type="button" data-up aria-label="Move page up">↑</button><button type="button" data-down aria-label="Move page down">↓</button><button type="button" data-remove-page aria-label="Remove page">×</button></div></header><label class="jp-field"><span>Title</span><input data-title maxlength="100" value="'+roomEsc(page.title||'')+'" required></label><label class="jp-field"><span>Image path or HTTPS URL</span><input data-image maxlength="2048" value="'+roomEsc(page.image||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Video path or HTTPS URL</span><input data-video maxlength="2048" value="'+roomEsc(page.video||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Caption</span><input data-caption maxlength="240" value="'+roomEsc(page.caption||'')+'"></label><label class="jp-field"><span>Text</span><textarea data-text maxlength="5000" rows="5">'+roomEsc(page.text||'')+'</textarea></label></section>';
+ const roomFields=(page,index)=>'<section class="jr-edit-page" data-room-page><header><strong>Page '+(index+1)+'</strong><div><button type="button" data-up aria-label="Move page up">↑</button><button type="button" data-down aria-label="Move page down">↓</button><button type="button" data-remove-page aria-label="Remove page">×</button></div></header><label class="jp-field"><span>Title</span><input data-title maxlength="100" value="'+roomEsc(page.title||'')+'" required></label><div class="jr-media-edit"><div class="jr-thumb" data-thumb hidden></div><div class="jp-avatar-actions"><label class="jp-file-label">Choose photo<input class="jr-file" type="file" data-upload="image" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><label class="jp-file-label">Choose video<input class="jr-file" type="file" data-upload="video" accept="video/mp4"></label><button type="button" class="jp-text-action" data-clear-media>Remove</button><small data-media-note>Photo, or MP4 video up to 30 MB</small></div></div><details class="jr-link"><summary>Use a link instead</summary><label class="jp-field"><span>Image path or HTTPS URL</span><input data-image maxlength="2048" value="'+roomEsc(page.image||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Video path or HTTPS URL</span><input data-video maxlength="2048" value="'+roomEsc(page.video||'')+'" placeholder="/assets/... or https://..."></label></details><label class="jp-field"><span>Caption</span><input data-caption maxlength="240" value="'+roomEsc(page.caption||'')+'"></label><label class="jp-field"><span>Text</span><textarea data-text maxlength="5000" rows="5">'+roomEsc(page.text||'')+'</textarea></label></section>';
  function roomDraftFromUI(){
   const pages=[...roomRows.querySelectorAll('[data-room-page]')].map(row=>({
    title:row.querySelector('[data-title]').value.trim(),
@@ -130,8 +130,72 @@
   }
   return {enabled:roomEnabled.checked,label:roomLabel.value.trim(),pages};
  }
+ // Files chosen here go to archive-media/room/. One that ends up in no saved page is removed again.
+ const roomUploads=new Set();
+ let roomSession=0,roomBusy=false,roomTried=false;
+ const roomFolder=()=>{try{return client.storage.from('archive-media').getPublicUrl('room/').data.publicUrl}catch{return ''}};
+ const roomPaths=pages=>{
+  const folder=roomFolder();
+  return !folder?[]:(pages||[]).flatMap(page=>[page?.image,page?.video]).filter(url=>typeof url==='string'&&url.startsWith(folder)).map(url=>'room/'+url.slice(folder.length));
+ };
+ async function removeRoomFiles(paths){
+  if(!paths.length)return;
+  try{const {error}=await client.storage.from('archive-media').remove(paths);if(error)throw error}
+  catch(error){console.warn('Unused Room files could not be removed:',error)}
+ }
+ function showRoomMedia(row){
+  const box=row.querySelector('[data-thumb]'),image=row.querySelector('[data-image]').value.trim(),video=row.querySelector('[data-video]').value.trim();
+  box.hidden=!image&&!video;
+  box.innerHTML=image?'<img src="'+roomEsc(image)+'" alt="">':video?'<video src="'+roomEsc(video)+'" muted playsinline preload="metadata"></video>':'';
+  row.querySelector('[data-clear-media]').hidden=box.hidden;
+ }
+ function setRoomBusy(busy){
+  roomBusy=busy;
+  roomForm.querySelectorAll('[data-upload],[data-clear-media],[data-up],[data-down],[data-remove-page],#jrAddPage,.jp-save').forEach(control=>control.disabled=busy);
+ }
+ async function uploadRoomFile(input){
+  const file=input.files?.[0];if(!file||roomBusy)return;
+  const row=input.closest('[data-room-page]'),note=row.querySelector('[data-media-note]'),hint=note.textContent,kind=input.dataset.upload,session=roomSession;
+  const types=kind==='video'?{'video/mp4':'mp4'}:{'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif'};
+  const fail=message=>{roomError.textContent=message;roomError.hidden=false};
+  roomError.hidden=true;
+  if(!types[file.type]){input.value='';fail(kind==='video'?'Choose an MP4 video.':'Choose a JPG, PNG, WebP, AVIF or GIF photo.');return}
+  if(file.size>30*1024*1024){input.value='';fail('The file must be 30 MB or smaller.');return}
+  setRoomBusy(true);note.textContent='Uploading…';
+  try{
+   const bytes=await file.arrayBuffer().catch(()=>{throw new Error('This phone could not read that file. Pick it again from the gallery.')});
+   let media=new Blob([bytes],{type:file.type});
+   if(kind==='image'&&file.type!=='image/gif')media=await shrinkPhoto(media,1600);
+   const token=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
+   const path='room/'+token+'.'+types[media.type];
+   const upload=await client.storage.from('archive-media').upload(path,media,{cacheControl:'3600',upsert:false,contentType:media.type});
+   if(upload.error)throw new Error('The upload failed. ('+upload.error.message+')');
+   if(session!==roomSession){removeRoomFiles([path]);return}            // the editor was closed meanwhile
+   roomUploads.add(path);
+   row.querySelector('[data-image]').value=kind==='image'?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:'';
+   row.querySelector('[data-video]').value=kind==='video'?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:'';
+   showRoomMedia(row);
+  }catch(error){console.error('Room upload failed:',error);if(session===roomSession)fail(error?.message||'The upload failed. Please try again.')}
+  finally{input.value='';note.textContent=hint;if(session===roomSession)setRoomBusy(false)}
+ }
+ roomRows.addEventListener('change',event=>{
+  if(event.target.matches('[data-upload]'))uploadRoomFile(event.target);
+  else if(event.target.matches('[data-image],[data-video]'))showRoomMedia(event.target.closest('[data-room-page]'));
+ });
+ roomRows.addEventListener('click',event=>{
+  const clear=event.target.closest('[data-clear-media]');if(!clear)return;
+  const row=clear.closest('[data-room-page]');
+  row.querySelector('[data-image]').value='';row.querySelector('[data-video]').value='';showRoomMedia(row);
+ });
+ roomEditor.addEventListener('close',()=>{
+  roomSession++;
+  // After a save that failed, the server may still have taken it, so the files stay.
+  if(!roomTried)removeRoomFiles([...roomUploads]);
+  roomUploads.clear();setRoomBusy(false);
+ });
  function renderRoomRows(pages){
   roomRows.innerHTML=pages.map(roomFields).join('');
+  roomRows.querySelectorAll('[data-room-page]').forEach(showRoomMedia);
   roomRows.querySelectorAll('[data-up]').forEach(button=>button.addEventListener('click',()=>{const row=button.closest('[data-room-page]');if(row.previousElementSibling)row.parentNode.insertBefore(row,row.previousElementSibling);renumberRoomRows()}));
   roomRows.querySelectorAll('[data-down]').forEach(button=>button.addEventListener('click',()=>{const row=button.closest('[data-room-page]');if(row.nextElementSibling)row.parentNode.insertBefore(row.nextElementSibling,row);renumberRoomRows()}));
   roomRows.querySelectorAll('[data-remove-page]').forEach(button=>button.addEventListener('click',()=>{button.closest('[data-room-page]').remove();renumberRoomRows()}));
@@ -142,7 +206,7 @@
   const current=roomSettings();
   roomLabel.value=current.label;roomEnabled.checked=current.enabled;
   renderRoomRows(current.pages);
-  roomError.hidden=true;roomError.textContent='';
+  roomError.hidden=true;roomError.textContent='';roomTried=false;
   roomEditor.showModal();
  }
  card.addEventListener('click',event=>{if(event.target.closest('[data-edit-room]'))openRoomEditor()});
@@ -154,13 +218,17 @@
   pages.push({title:'',image:'',video:'',caption:'',text:''});renderRoomRows(pages);
  });
  roomForm.addEventListener('submit',async event=>{
-  event.preventDefault();if(saving||!isOwner||!ownerId)return;
+  event.preventDefault();if(saving||roomBusy||!isOwner||!ownerId)return;
   let draft;try{draft=roomDraftFromUI()}catch(error){roomError.textContent=error.message;roomError.hidden=false;return}
   saving=true;roomSave.disabled=true;roomSave.textContent='Saving…';roomError.hidden=true;
+  const before=roomPaths(profile.room?.pages);roomTried=true;
   try{
    const result=await client.rpc('save_archive_room',{p_room:draft,p_display_name:(profile.display_name||config.name||'Jaye').trim().slice(0,40)});
    if(result.error)throw result.error;
-   profile.room=result.data;profileExists=true;render();roomEditor.close();
+   profile.room=result.data;profileExists=true;
+   const used=new Set(roomPaths(draft.pages));
+   removeRoomFiles([...new Set([...before,...roomUploads])].filter(path=>!used.has(path)));
+   roomUploads.clear();render();roomEditor.close();
   }catch(error){console.error('Room save failed:',error);roomError.textContent=error?.message||'Room could not be saved. Please try again.';roomError.hidden=false}
   finally{saving=false;roomSave.disabled=false;roomSave.textContent='Save room'}
  });
@@ -308,10 +376,10 @@
  }
  // A phone camera photo is often past the 5 MB limit and far bigger than the profile ever shows, so it is scaled
  // down before it is sent. A small picture, or one this browser cannot redraw, goes up as it is.
- async function shrinkPhoto(file){
+ async function shrinkPhoto(file,side=1024){
   try{
    const bitmap=await createImageBitmap(file);
-   const scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));
+   const scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
    if(scale===1&&file.size<=1024*1024){bitmap.close();return file}
    const canvas=document.createElement('canvas');
    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));

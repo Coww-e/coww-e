@@ -1294,6 +1294,68 @@ test('a large profile photo is scaled down before it is uploaded, and a refused 
   await context.close();
 });
 
+test('room editor: photos are picked from the phone and uploaded; files no saved page uses are removed', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true, owner: true });
+  await page.click('#menuBtn');
+  await page.click('#jayeMenu .jn-row[data-go="profile"]');
+  await page.evaluate(() => {
+    window.__files = []; window.__removed = []; window.__saved = null; window.__refuse = false;
+    client.storage.from = () => ({
+      getPublicUrl: p => ({ data: { publicUrl: 'https://site.test/media/' + p } }),
+      upload: async (path, file) => { const bitmap = await createImageBitmap(file); window.__files.push({ path, width: bitmap.width }); return { error: window.__refuse ? { message: 'Failed to fetch' } : null }; },
+      remove: async paths => { window.__removed.push(...paths); return { data: [], error: null }; }
+    });
+    client.rpc = async (name, args) => { window.__saved = args.p_room; return { data: args.p_room, error: null }; };
+  });
+  const editor = '#jayeRoomEditor';
+  const added = editor + ' [data-room-page]:last-child';   // the page this test adds, after any the site ships with
+  const pick = (w, h) => page.setInputFiles(added + ' [data-upload="image"]', { name: 'p.png', mimeType: 'image/png', buffer: solidPng(w, h, [20, 120, 90]) });
+  const uploaded = n => page.waitForFunction(n => window.__files.length === n && !document.querySelector('#jayeRoomEditor .jp-save').disabled, n, { timeout: 15000 });
+  const open = async () => { await page.locator('[data-edit-room]').click(); };
+
+  // picked, then cancelled: the file goes away again
+  await open();
+  await page.click('#jrAddPage');
+  assert.strictEqual(await page.locator(added + ' [data-clear-media]').isVisible(), false, 'nothing to remove on an empty page');
+  await pick(2400, 1200);
+  await uploaded(1);
+  assert.strictEqual(await page.evaluate(() => window.__files[0].width), 1600, 'a large photo is scaled down');
+  assert.strictEqual(await page.locator(added + ' [data-thumb] img').count(), 1);
+  await page.click(editor + ' .jp-editor-close');
+  await page.waitForFunction(() => window.__removed.length === 1);
+
+  // picked and saved: the page carries the uploaded address
+  await open();
+  await page.click('#jrAddPage');
+  await page.fill(added + ' [data-title]', 'First');
+  await pick(96, 64);
+  await uploaded(2);
+  await page.click(editor + ' .jp-save');
+  await page.waitForFunction(() => window.__saved && !document.getElementById('jayeRoomEditor').open);
+  const [first, saved] = await page.evaluate(() => [window.__files[1].path, window.__saved.pages.at(-1).image]);
+  assert.match(first, /^room\/.+\.png$/);
+  assert.strictEqual(saved, 'https://site.test/media/' + first);
+  assert.strictEqual(await page.evaluate(() => window.__removed.length), 1, 'the saved file stays');
+
+  // replaced and saved: the old one is removed
+  await open();
+  await pick(64, 64);
+  await uploaded(3);
+  await page.click(editor + ' .jp-save');
+  await page.waitForFunction(() => !document.getElementById('jayeRoomEditor').open);
+  assert.strictEqual(await page.evaluate(() => window.__removed[1]), first);
+
+  await open();
+  await page.click(added + ' [data-clear-media]');
+  assert.strictEqual(await page.locator(added + ' [data-image]').inputValue(), '', 'Remove empties the page\'s picture');
+  await page.evaluate(() => { window.__refuse = true; });
+  await pick(64, 64);
+  await page.waitForFunction(() => !document.getElementById('jrError').hidden, null, { timeout: 15000 });
+  assert.match(await page.locator('#jrError').textContent(), /upload failed/);
+  assert.deepStrictEqual(errors.filter(e => !/Room upload failed/.test(e)), []);
+  await context.close();
+});
+
 test('playback ticks leave a closed viewer alone and update the time in place while it is open', { skip }, async () => {
   const { page, context, errors } = await boot();
   await openMusic(page);
