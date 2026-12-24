@@ -793,6 +793,8 @@ dialog.jn-dialog.jn-menu{animation-duration:.52s;animation-timing-function:cubic
 .jn-menu .jn-primary li:nth-child(5){animation-delay:.30s}
 .jn-menu .jn-primary li:nth-child(6){animation-delay:.33s}
 .jn-menu .jn-secondary li{animation-delay:.36s}
+/* Back from a section: no slide, fade or row by row again (closing still animates). */
+dialog.jn-dialog.jn-menu.is-returning:not(.is-leaving),.jn-menu.is-returning:not(.is-leaving)::backdrop,.jn-menu.is-returning li{animation:none}
 @keyframes jn-row-v2{from{opacity:0;translate:-16px 0}}
 .top .menu-btn .jn-menu-icon{transition:scale .18s cubic-bezier(.2,.8,.2,1)}
 .top .menu-btn:active .jn-menu-icon{scale:.86}
