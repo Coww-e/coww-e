@@ -221,7 +221,7 @@
  editor.innerHTML=
   '<form class="jp-editor-form" novalidate>'+
    '<header class="jp-editor-head"><h2 id="jpEditorTitle">Edit profile</h2><button type="button" class="jp-editor-close" data-cancel aria-label="Close">×</button></header>'+
-   '<section class="jp-editor-avatar"><span class="jp-preview" id="jpPreview"><span id="jpPreviewInitial">J</span></span><div class="jp-avatar-actions"><label class="jp-file-label" for="jpAvatarFile">Change picture</label><input id="jpAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><button type="button" id="jpRemoveAvatar" class="jp-text-action">Remove</button><small>JPG, PNG, WebP or AVIF · max 5 MB</small></div></section>'+
+   '<section class="jp-editor-avatar"><span class="jp-preview" id="jpPreview"><span id="jpPreviewInitial">J</span></span><div class="jp-avatar-actions"><label class="jp-file-label" for="jpAvatarFile">Change picture</label><input id="jpAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><button type="button" id="jpRemoveAvatar" class="jp-text-action">Remove</button><small>JPG, PNG, WebP or AVIF · large photos are resized</small></div></section>'+
    '<label class="jp-brand-toggle"><input id="jpUseAvatarAsLogo" type="checkbox"><span>Use profile photo as logo</span><small>Shows your photo inside the existing header square</small></label>'+
    '<label class="jp-field"><span>Display name</span><input id="jpDisplayName" maxlength="40" required autocomplete="name"></label>'+
    '<label class="jp-field"><span>Bio</span><textarea id="jpBio" maxlength="160" rows="3" placeholder="A short introduction"></textarea></label>'+
@@ -284,8 +284,11 @@
   const file=fileInput.files?.[0];if(!file)return;
   const allowed=['image/jpeg','image/png','image/webp','image/avif'];
   if(!allowed.includes(file.type)){fileInput.value='';setError('Choose a JPG, PNG, WebP or AVIF image.');return}
-  if(file.size>5*1024*1024){fileInput.value='';setError('The image must be 5 MB or smaller.');return}
-  avatarFile=file;removeAvatar=false;
+  if(file.size>30*1024*1024){fileInput.value='';setError('The image must be 30 MB or smaller.');return}
+  // Read now, while the phone still lets this page open the file: a photo from a cloud-backed gallery can
+  // become unreadable later, and the upload then fails without ever reaching the server.
+  avatarFile=file.arrayBuffer().then(bytes=>new Blob([bytes],{type:file.type}));avatarFile.catch(()=>{});
+  removeAvatar=false;
   clearPreviewUrl();previewUrl=URL.createObjectURL(file);showPreview(previewUrl);setError('');
  });
  editor.querySelector('#jpRemoveAvatar').addEventListener('click',()=>{
@@ -303,6 +306,21 @@
   });
   return result;
  }
+ // A phone camera photo is often past the 5 MB limit and far bigger than the profile ever shows, so it is scaled
+ // down before it is sent. A small picture, or one this browser cannot redraw, goes up as it is.
+ async function shrinkPhoto(file){
+  try{
+   const bitmap=await createImageBitmap(file);
+   const scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));
+   if(scale===1&&file.size<=1024*1024){bitmap.close();return file}
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+   bitmap.close();
+   const smaller=await new Promise(done=>canvas.toBlob(done,'image/webp',.86));
+   return smaller&&smaller.size<file.size?smaller:file;
+  }catch{return file}
+ }
  async function save(){
   if(saving)return;
   if(!isOwner||!ownerId){setError('Owner access is required to save profile changes.');return}
@@ -318,11 +336,14 @@
   let nextAvatar=removeAvatar?null:oldAvatar;
   try{
    if(avatarFile){
-    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}[avatarFile.type];
+    const picked=await avatarFile.catch(()=>{throw new Error('This phone could not read that photo. Pick it again from the gallery.')});
+    const photo=await shrinkPhoto(picked);
+    if(photo.size>5*1024*1024)throw new Error('This photo could not be made smaller than 5 MB. Choose another one.');
+    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}[photo.type];
     const imageToken=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
     uploadedPath='profile/avatar-'+imageToken+'.'+ext;
-    const upload=await client.storage.from('archive-media').upload(uploadedPath,avatarFile,{cacheControl:'3600',upsert:false,contentType:avatarFile.type});
-    if(upload.error)throw upload.error;
+    const upload=await client.storage.from('archive-media').upload(uploadedPath,photo,{cacheControl:'3600',upsert:false,contentType:photo.type});
+    if(upload.error)throw /row-level security|unauthorized/i.test(upload.error.message||'')?new Error('The database is not allowing photo uploads yet, so nothing was saved.'):new Error('The photo upload failed, so nothing was saved. ('+upload.error.message+')');
     nextAvatar=uploadedPath;
    }
    if(useAvatarAsLogo.checked&&!nextAvatar)throw new Error('Add a profile picture before using it as the header logo.');
