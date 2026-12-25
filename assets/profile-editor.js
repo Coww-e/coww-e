@@ -302,7 +302,7 @@
    '<div class="jp-panel">'+
    '<label class="jp-field"><span>Display name</span><input id="jpDisplayName" maxlength="40" required autocomplete="name"></label>'+
    '<label class="jp-field"><span>Bio</span><textarea id="jpBio" maxlength="160" rows="2" placeholder="A short introduction"></textarea></label>'+
-   '<div class="jp-pair"><label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Do not display</option><option value="male">Male ♂</option><option value="female">Female ♀</option><option value="star">Rather not say ★</option></select></label>'+
+   '<div class="jp-pair"><label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Hidden</option><option value="male">Male ♂</option><option value="female">Female ♀</option><option value="star">Rather not say ★</option></select></label>'+
    '<label class="jp-field"><span>Language</span><select id="jpLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Hindi &amp; English</option><option>Urdu</option><option>Bengali</option><option value="Other">Other</option></select><input id="jpLanguageOther" class="jp-language-other" maxlength="60" placeholder="Enter language" hidden></label></div></div>'+
    '<section class="jp-social-editor jp-panel"><div class="jp-social-head"><span>Social links</span><button type="button" id="jpAddLink">+ Add link</button></div><div id="jpLinkRows"></div></section>'+
    '<p class="jp-editor-error" id="jpEditorError" role="alert" hidden></p>'+
