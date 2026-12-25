@@ -112,7 +112,7 @@
  const roomForm=roomEditor.querySelector('form'),roomRows=roomEditor.querySelector('#jrPages'),roomError=roomEditor.querySelector('#jrError'),roomSave=roomEditor.querySelector('.jp-save');
  const roomLabel=roomEditor.querySelector('#jrLabel'),roomEnabled=roomEditor.querySelector('#jrEnabled');
  const roomEsc=esc;
- const roomFields=(page,index)=>'<section class="jr-edit-page" data-room-page><header><strong>Page '+(index+1)+'</strong><div><button type="button" data-up aria-label="Move page up">↑</button><button type="button" data-down aria-label="Move page down">↓</button><button type="button" data-remove-page aria-label="Remove page">×</button></div></header><label class="jp-field"><span>Title</span><input data-title maxlength="100" value="'+roomEsc(page.title||'')+'" required></label><div class="jr-media-edit"><div class="jr-thumb" data-thumb hidden></div><div class="jp-avatar-actions"><label class="jp-file-label">Choose photo<input class="jr-file" type="file" data-upload="image" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><label class="jp-file-label">Choose video<input class="jr-file" type="file" data-upload="video" accept="video/mp4"></label><button type="button" class="jp-text-action" data-clear-media>Remove</button><small data-media-note>Video: MP4, up to 30 MB</small></div></div><details class="jr-link"><summary>Use a link instead</summary><label class="jp-field"><span>Image path or HTTPS URL</span><input data-image maxlength="2048" value="'+roomEsc(page.image||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Video path or HTTPS URL</span><input data-video maxlength="2048" value="'+roomEsc(page.video||'')+'" placeholder="/assets/... or https://..."></label></details><label class="jp-field"><span>Caption</span><input data-caption maxlength="240" value="'+roomEsc(page.caption||'')+'"></label><label class="jp-field"><span>Text</span><textarea data-text maxlength="5000" rows="5">'+roomEsc(page.text||'')+'</textarea></label></section>';
+ const roomFields=(page,index)=>'<details class="jr-edit-page" name="jr-page" data-room-page><summary><strong>Page '+(index+1)+'</strong><span data-page-name>'+roomEsc(page.title||'')+'</span></summary><label class="jp-field"><span>Title</span><input data-title maxlength="100" value="'+roomEsc(page.title||'')+'" required></label><div class="jr-media-edit"><div class="jr-thumb" data-thumb hidden></div><div class="jp-avatar-actions"><label class="jp-file-label">Choose photo<input class="jr-file" type="file" data-upload="image" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><label class="jp-file-label">Choose video<input class="jr-file" type="file" data-upload="video" accept="video/mp4"></label><button type="button" class="jp-text-action" data-clear-media>Remove</button><small data-media-note>Video: MP4, up to 30 MB</small></div></div><details class="jr-link"><summary>Use a link instead</summary><label class="jp-field"><span>Image path or HTTPS URL</span><input data-image maxlength="2048" value="'+roomEsc(page.image||'')+'" placeholder="/assets/... or https://..."></label><label class="jp-field"><span>Video path or HTTPS URL</span><input data-video maxlength="2048" value="'+roomEsc(page.video||'')+'" placeholder="/assets/... or https://..."></label></details><label class="jp-field"><span>Caption</span><input data-caption maxlength="240" value="'+roomEsc(page.caption||'')+'"></label><label class="jp-field"><span>Text</span><textarea data-text maxlength="5000" rows="3">'+roomEsc(page.text||'')+'</textarea></label><div class="jr-page-tools"><button type="button" data-up aria-label="Move page up">↑</button><button type="button" data-down aria-label="Move page down">↓</button><button type="button" class="jr-delete" data-remove-page>Delete page</button></div></details>';
  function roomDraftFromUI(){
   const pages=[...roomRows.querySelectorAll('[data-room-page]')].map(row=>({
    title:row.querySelector('[data-title]').value.trim(),
@@ -182,6 +182,9 @@
   if(event.target.matches('[data-upload]'))uploadRoomFile(event.target);
   else if(event.target.matches('[data-image],[data-video]'))showRoomMedia(event.target.closest('[data-room-page]'));
  });
+ roomRows.addEventListener('input',event=>{
+  if(event.target.matches('[data-title]'))event.target.closest('[data-room-page]').querySelector('[data-page-name]').textContent=event.target.value;
+ });
  roomRows.addEventListener('click',event=>{
   const clear=event.target.closest('[data-clear-media]');if(!clear)return;
   const row=clear.closest('[data-room-page]');
@@ -200,12 +203,13 @@
   roomRows.querySelectorAll('[data-down]').forEach(button=>button.addEventListener('click',()=>{const row=button.closest('[data-room-page]');if(row.nextElementSibling)row.parentNode.insertBefore(row.nextElementSibling,row);renumberRoomRows()}));
   roomRows.querySelectorAll('[data-remove-page]').forEach(button=>button.addEventListener('click',()=>{button.closest('[data-room-page]').remove();renumberRoomRows()}));
  }
- function renumberRoomRows(){roomRows.querySelectorAll('[data-room-page] header strong').forEach((node,i)=>node.textContent='Page '+(i+1))}
+ function renumberRoomRows(){roomRows.querySelectorAll('[data-room-page] summary strong').forEach((node,i)=>node.textContent='Page '+(i+1))}
  function openRoomEditor(){
   if(!isOwner)return;
   const current=roomSettings();
   roomLabel.value=current.label;roomEnabled.checked=current.enabled;
   renderRoomRows(current.pages);
+  if(current.pages.length===1)roomRows.firstElementChild.open=true;
   roomError.hidden=true;roomError.textContent='';roomTried=false;
   roomEditor.showModal();
  }
@@ -216,10 +220,14 @@
   if(roomRows.children.length>=12){roomError.textContent='A Room can have at most 12 pages.';roomError.hidden=false;return}
   const pages=[...roomRows.querySelectorAll('[data-room-page]')].map(row=>({title:row.querySelector('[data-title]').value,image:row.querySelector('[data-image]').value,video:row.querySelector('[data-video]').value,caption:row.querySelector('[data-caption]').value,text:row.querySelector('[data-text]').value}));
   pages.push({title:'',image:'',video:'',caption:'',text:''});renderRoomRows(pages);
+  roomRows.lastElementChild.open=true;roomRows.lastElementChild.scrollIntoView({block:'nearest'});
  });
  roomForm.addEventListener('submit',async event=>{
   event.preventDefault();if(saving||roomBusy||!isOwner||!ownerId)return;
-  let draft;try{draft=roomDraftFromUI()}catch(error){roomError.textContent=error.message;roomError.hidden=false;return}
+  let draft;try{draft=roomDraftFromUI()}catch(error){
+   roomError.textContent=error.message;roomError.hidden=false;
+   const wrong=roomRows.children[Number(/page (\d+)/i.exec(error.message)?.[1])-1];if(wrong)wrong.open=true;   // show the page the message is about
+   return}
   saving=true;roomSave.disabled=true;roomSave.textContent='Saving…';roomError.hidden=true;
   const before=roomPaths(profile.room?.pages);roomTried=true;
   try{
@@ -293,9 +301,9 @@
    '<label class="jp-brand-toggle"><input id="jpUseAvatarAsLogo" type="checkbox"><span>Use profile photo as logo</span><small>Shows your photo in the header</small></label></div>'+
    '<div class="jp-panel">'+
    '<label class="jp-field"><span>Display name</span><input id="jpDisplayName" maxlength="40" required autocomplete="name"></label>'+
-   '<label class="jp-field"><span>Bio</span><textarea id="jpBio" maxlength="160" rows="3" placeholder="A short introduction"></textarea></label>'+
-   '<label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Do not display</option><option value="male">Male ♂</option><option value="female">Female ♀</option><option value="star">Rather not say ★</option></select></label>'+
-   '<label class="jp-field"><span>Language</span><select id="jpLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Hindi &amp; English</option><option>Urdu</option><option>Bengali</option><option value="Other">Other</option></select><input id="jpLanguageOther" class="jp-language-other" maxlength="60" placeholder="Enter language" hidden></label></div>'+
+   '<label class="jp-field"><span>Bio</span><textarea id="jpBio" maxlength="160" rows="2" placeholder="A short introduction"></textarea></label>'+
+   '<div class="jp-pair"><label class="jp-field"><span>Gender symbol</span><select id="jpGender"><option value="none">Do not display</option><option value="male">Male ♂</option><option value="female">Female ♀</option><option value="star">Rather not say ★</option></select></label>'+
+   '<label class="jp-field"><span>Language</span><select id="jpLanguage"><option value="">Not specified</option><option>English</option><option>Hindi</option><option>Hindi &amp; English</option><option>Urdu</option><option>Bengali</option><option value="Other">Other</option></select><input id="jpLanguageOther" class="jp-language-other" maxlength="60" placeholder="Enter language" hidden></label></div></div>'+
    '<section class="jp-social-editor jp-panel"><div class="jp-social-head"><span>Social links</span><button type="button" id="jpAddLink">+ Add link</button></div><div id="jpLinkRows"></div></section>'+
    '<p class="jp-editor-error" id="jpEditorError" role="alert" hidden></p>'+
    '<footer class="jp-editor-foot"><button type="button" class="jp-cancel" data-cancel>Cancel</button><button type="submit" class="jp-save">Save changes</button></footer>'+

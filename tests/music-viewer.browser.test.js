@@ -1346,6 +1346,8 @@ test('room editor: photos are picked from the phone and uploaded; files no saved
   assert.strictEqual(await page.evaluate(() => window.__removed[1]), first);
 
   await open();
+  assert.strictEqual(await page.locator(editor + ' [data-room-page][open]').count(), 0, 'with several pages, each starts as one line');
+  await page.click(added + ' > summary');
   await page.click(added + ' [data-clear-media]');
   assert.strictEqual(await page.locator(added + ' [data-image]').inputValue(), '', 'Remove empties the page\'s picture');
   await page.evaluate(() => { window.__refuse = true; });
