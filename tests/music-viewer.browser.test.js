@@ -1356,6 +1356,26 @@ test('room editor: photos are picked from the phone and uploaded; files no saved
   await context.close();
 });
 
+test('entry editor: the type buttons switch the fields, and display options open when an entry uses them', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true, owner: true });
+  const shown = () => page.evaluate(() => ['bodyField', 'fileField', 'audioField'].filter(id => document.getElementById(id).getClientRects().length));
+  await page.evaluate(() => modal());
+  assert.deepStrictEqual(await shown(), ['bodyField']);
+  assert.strictEqual(await page.locator('#entryMore').getAttribute('open'), null);
+  await page.click('.kind-tabs [data-kind="image"]');
+  assert.deepStrictEqual(await shown(), ['fileField']);
+  await page.click('.kind-tabs [data-kind="music"]');
+  assert.deepStrictEqual(await shown(), ['fileField', 'audioField']);
+  assert.strictEqual(await page.evaluate(() => document.getElementById('kind').value), 'music');
+  await page.click('#cancelEntry');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('editor').open), false);
+  await page.evaluate(() => modal({ id: 'x', kind: 'image', title: 'Old', show_date: true }));
+  assert.strictEqual(await page.locator('.kind-tabs [aria-pressed="true"]').textContent(), 'Image');
+  assert.strictEqual(await page.locator('#showDate').isVisible(), true);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
 test('playback ticks leave a closed viewer alone and update the time in place while it is open', { skip }, async () => {
   const { page, context, errors } = await boot();
   await openMusic(page);
