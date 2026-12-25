@@ -18,8 +18,7 @@ h1{font:clamp(38px,6vw,68px)/.98 var(--serif);margin:0;max-width:650px}
 .empty{padding:80px 20px;text-align:center;color:var(--muted);font:18px var(--serif);grid-column:1/-1}.empty span{display:block;font:11px Arial;margin-top:10px}
 footer{margin-top:55px;padding-top:15px;border-top:1px solid var(--line);display:flex;justify-content:center;text-align:center;color:#99978f;font-size:10px;text-transform:none}
 dialog{border:1px solid var(--line);padding:0;width:min(520px,calc(100% - 28px));background:var(--paper);color:var(--ink);box-shadow:0 22px 90px rgba(20,20,18,.12);transform:translateY(10px);opacity:0;transition:opacity .22s ease,transform .22s ease}dialog::backdrop{background:#17171570}.modal{padding:27px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.modalhead h2{font:26px var(--serif);font-weight:400;margin:0}.close{border:0;background:none;font-size:20px}.field{display:block;margin:17px 0}.field span{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}.field input,.field textarea{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 0;outline:none;font:14px var(--serif);color:var(--ink)}.field textarea{min-height:120px;resize:vertical;border:1px solid var(--line);padding:12px}.modalfoot{display:flex;justify-content:space-between;align-items:center;margin-top:25px}.hint{font-size:10px;color:var(--muted)}.primary{border:0;background:var(--ink);color:white;padding:12px 18px;font-size:11px}
-@media(max-width:650px){.shell{padding:19px 19px 45px}.toolbar{align-items:flex-end}.tabs{gap:20px}.actions{gap:10px}.actions .textbtn{display:none}.grid{grid-template-columns:repeat(auto-fill,minmax(max(135px,calc((100% - 26px)/2)),1fr))}.note{padding:16px 14px;min-height:130px}.note .note-title{font-size:19px}.itemtools{opacity:1}.itemtools button{padding:6px 7px}footer{font-size:8px}
- #editor .modalfoot{align-items:center}}
+@media(max-width:650px){.shell{padding:19px 19px 45px}.toolbar{align-items:flex-end}.tabs{gap:20px}.actions{gap:10px}.actions .textbtn{display:none}.grid{grid-template-columns:repeat(auto-fill,minmax(max(135px,calc((100% - 26px)/2)),1fr))}.note{padding:16px 14px;min-height:130px}.note .note-title{font-size:19px}.itemtools{opacity:1}.itemtools button{padding:6px 7px}footer{font-size:8px}}
 
 /* Editorial motion system */
 
@@ -70,31 +69,45 @@ dialog[open]{transform:translateY(0);opacity:1}
 
 /* Form refinement: quiet, legible, and mobile-first */
 [hidden]{display:none!important}
-dialog#editor{width:min(500px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #e4e2dc;box-shadow:0 18px 60px rgba(0,0,0,.14)}
-dialog#editor::backdrop{background:rgba(24,24,22,.48);backdrop-filter:blur(2px)}
-#editor .modal{padding:clamp(20px,4vw,30px);font-family:var(--sans);font-size:14px;line-height:1.5}
-#editor .modalhead{margin-bottom:22px}
-#editor .modalhead h2{font:500 24px/1.2 var(--sans);letter-spacing:-.7px}
-#editor .close{width:34px;height:34px;font:400 22px/1 var(--sans);color:#555}
-#editor .field{margin:18px 0}
-#editor .field span{font:500 10px/1.3 var(--sans);letter-spacing:.06em;text-transform:none;color:#77756e;margin-bottom:7px}
-#editor .field input,#editor .field textarea,#editor .field select{box-sizing:border-box;width:100%;font:400 14px/1.5 var(--sans);letter-spacing:0;border:1px solid #dedcd5;border-radius:0;padding:11px 12px;outline:none;background:#FFFFFF!important;color:#000000!important}
-#editor .field input::placeholder,#editor .field textarea::placeholder{color:#99978f;opacity:1}
-#editor .field input:focus,#editor .field textarea:focus,#editor .field select:focus{border-color:#777;box-shadow:0 0 0 2px rgba(40,40,36,.06)}
-#editor .field textarea{min-height:116px;resize:vertical}
-#editor .field input[type=file]{font-size:12px;padding:9px}
-#editor .field select{appearance:auto}
-#editor .modalfoot{gap:14px;margin-top:24px}
-#editor .hint{font:400 11px/1.45 var(--sans);color:#77756e}
-#editor .primary{font:500 12px/1 var(--sans);padding:13px 18px;min-height:42px}
-@media(max-width:650px){
- dialog#editor{width:calc(100% - 28px);max-height:calc(100dvh - 28px);margin:auto}
- #editor .modal{padding:20px}
- #editor .modalhead{margin-bottom:18px}
- #editor .modalhead h2{font-size:22px}
- #editor .field{margin:15px 0}
- #editor .field textarea{min-height:100px}
-}
+dialog#editor{width:min(500px,calc(100% - 20px));max-width:calc(100% - 20px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;margin:auto;border:0;border-radius:20px;color-scheme:light;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+dialog#editor::backdrop{background:rgba(24,26,28,.5)}
+#editor .modal{padding:0;font-family:var(--sans);font-size:15px;line-height:1.45}
+#editor [hidden]{display:none!important}
+/* the title and Save stay on screen however long the form is */
+#editor .modalhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0;padding:12px 12px 12px 20px;border-bottom:1px solid rgba(20,25,29,.08);background:#fff}
+#editor .modalhead h2{margin:0;font:600 21px/1.2 var(--sans);letter-spacing:-.025em}
+#editor .close{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#f2f2ef;color:#3d4347;font:400 22px/1 var(--sans);cursor:pointer}
+#editor .modalbody{padding:18px 20px}
+#editor .kind-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:#f2f2ef}
+#editor .kind-tabs button{min-height:42px;border:0;border-radius:999px;background:transparent;color:#4f575c;font:600 15px var(--sans);cursor:pointer}
+#editor .kind-tabs button[aria-pressed="true"]{background:#171a1c;color:#fff}
+#editor .field{display:block;margin:16px 0 0}
+#editor .field span{display:block;margin:0 0 6px;color:#4f575c;font:600 13px/1.3 var(--sans);letter-spacing:0;text-transform:none}
+#editor .field input,#editor .field textarea,#editor .field select{box-sizing:border-box;width:100%;min-height:48px;padding:11px 13px;border:1px solid transparent;border-radius:14px;outline:none;background:#f2f2ef;color:#171a1c;font:400 16px/1.45 var(--sans);letter-spacing:0}
+#editor .field textarea{min-height:150px;resize:vertical}
+#editor .field input::placeholder,#editor .field textarea::placeholder{color:#8a9195;opacity:1}
+#editor .field input:focus,#editor .field textarea:focus,#editor .field select:focus{border-color:#171a1c;background:#fff}
+#editor .field input[type=file]{padding:6px 8px;font-size:14px}
+#editor input[type=file]::file-selector-button{min-height:32px;margin-right:10px;padding:0 14px;border:1px solid rgba(20,25,29,.16);border-radius:999px;background:#fff;color:#171a1c;font:500 12px var(--sans);cursor:pointer}
+#editor .field .hint{margin:6px 0 0;color:#6f767a;font:400 12px/1.45 var(--sans)}
+#editor .entry-more{margin-top:18px;border-top:1px solid rgba(20,25,29,.08)}
+#editor .entry-more summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:600;font-size:15px;list-style:none;cursor:pointer}
+#editor .entry-more summary::-webkit-details-marker{display:none}
+#editor .entry-more summary::after{content:"+";color:#6f767a;font-size:20px;font-weight:400}
+#editor .entry-more[open] summary::after{content:"−"}
+#editor .metadata-options label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;font-size:15px;cursor:pointer}
+/* on/off settings are switches, as in the profile editor */
+#editor .metadata-options input{appearance:none;position:relative;flex:0 0 44px;width:44px;height:26px;margin:0;border-radius:999px;background:#cfd2d0;cursor:pointer;transition:background .15s}
+#editor .metadata-options input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+#editor .metadata-options input:checked{background:#171a1c}
+#editor .metadata-options input:checked::after{transform:translateX(18px)}
+#editor .modalfoot{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0;padding:12px 16px;border-top:1px solid rgba(20,25,29,.08);background:#fff}
+#editor .modalfoot button{min-height:50px;padding:0 20px;border:1px solid rgba(20,25,29,.16);border-radius:999px;font:600 15px var(--sans);cursor:pointer}
+#editor .modalfoot .cancel{background:#fff;color:#171a1c}
+#editor .modalfoot .primary{flex:1;border-color:#080808;background:#080808;color:#fff}
+#editor .modalfoot .primary:disabled{opacity:.55}
+#editor button:focus-visible,#editor summary:focus-visible,#editor .metadata-options input:focus-visible{outline:2px solid #171a1c;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#editor .metadata-options input,#editor .metadata-options input::after{transition:none}}
 @media(prefers-reduced-motion:no-preference){
  dialog#editor[open]{animation:editor-enter .22s ease-out}
  @keyframes editor-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
@@ -338,11 +351,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .music-artist{font:10px/1.35 var(--sans);color:#77746c;overflow-wrap:anywhere}
 
 /* Optional archive metadata controls */
-#editor .metadata-options{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:9px}
-#editor .metadata-options label{display:inline-flex;align-items:center;gap:7px;color:#66645e;font:400 12px/1.4 var(--sans)}
-#editor .metadata-options input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:#252520}
 .entry-watermark{padding:5px 1px 0;color:#8a887f;font:500 8px/1.5 var(--sans);letter-spacing:1.15px;text-transform:uppercase}
-@media(max-width:650px){#editor .metadata-options{gap:10px 14px}}
 
 /* Compact archive delete confirmation */
 #deleteConfirm{width:min(313px,calc(100% - 36px));padding:0;border:1px solid #d9d8d1;border-radius:3px;box-shadow:0 24px 80px rgba(20,20,18,.2);overflow:hidden;background:#FFFFFF!important;color:#000000!important;border-color:#DADADA!important}
@@ -805,13 +814,6 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
 
 /* Classic typography only — retain the original editor dimensions and spacing. */
 #editor, #editor * , #deleteConfirm, #deleteConfirm *{font-style:normal!important}
-#editor .modalhead h2{font-weight:600}
-#editor .field span{font-weight:600}
-#editor .field input,#editor .field textarea,#editor .field select{font-weight:500}
-#editor .field input::placeholder,#editor .field textarea::placeholder{font-weight:400}
-#editor .hint{font-weight:500}
-#editor .metadata-options label{font-weight:500}
-#editor .primary{font-weight:600}
 #deleteConfirm .delete-heading{font-weight:600}
 #deleteConfirm .delete-copy{font-weight:500}
 #deleteConfirm .delete-actions button{font-weight:600}
@@ -855,12 +857,6 @@ body:has(#entryViewer.music-view[open]) .persistent-player{opacity:0;pointer-eve
 
 /* Requested music controls and a restrained 10% editor spacing reduction */
 .music-card-play{border-top:0;border-bottom:0;border-left:1px solid #c9c6bc;border-right:1px solid #c9c6bc}
-#editor .modalhead{margin-bottom:20px}
-#editor .field{margin:16px 0}
-#editor .field span{margin-bottom:6px}
-#editor .field input,#editor .field textarea,#editor .field select{padding:10px 11px}
-#editor .field textarea{min-height:104px}
-#editor .modalfoot{margin-top:22px}
 
 /* Archive editing controls stay hidden until the owner enables Manage mode */
 .itemtools{display:none!important}
