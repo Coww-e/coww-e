@@ -48,12 +48,17 @@ function headerLight(){
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // A missing or unreadable date shows nothing instead of breaking the whole list.
 const date=t=>{const d=new Date(t||NaN);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'}).format(d)};
-function imageUrl(path){return path?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:''}
+// A Spotify cover is a full address; everything else is a file in the archive's storage.
+const remoteCover=path=>/^https:\/\//.test(path||'');
+function imageUrl(path){return !path?'':remoteCover(path)?path:client.storage.from('archive-media').getPublicUrl(path).data.publicUrl}
 function audioUrl(path){return path?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:''}
 // A music entry can be a Spotify link instead of an uploaded file: audio_path then holds "spotify:<type>:<id>".
 const spotifyRef=path=>{const m=/^spotify:(track|album|playlist):([A-Za-z0-9]{22})$/.exec(path||'');return m?{type:m[1],id:m[2],url:'https://open.spotify.com/'+m[1]+'/'+m[2]}:null};
 // Reads a link as Spotify shares it (also with words around it); returns '' for anything else.
 const parseSpotify=text=>{const m=/(?:https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?|spotify:)(track|album|playlist)[\/:]([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(String(text||''));return m?'spotify:'+m[1].toLowerCase()+':'+m[2]:''};
+// Title and cover as Spotify publishes them for a link.
+const spotifyInfo=async path=>(await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(spotifyRef(path).url),{signal:AbortSignal.timeout(5000)})).json();
+const spotifyCover=async path=>{try{const {thumbnail_url:url}=await spotifyInfo(path);return /^https:\/\/[a-z0-9.-]+\.(scdn\.co|spotifycdn\.com)\//.test(url)?url:null}catch{return null}};
 // Entries the archive's own player can play (Spotify ones play inside their own card).
 const playable=entry=>entry.kind==='music'&&Boolean(entry.audio_path)&&!spotifyRef(entry.audio_path);
 // ordering:start
@@ -157,7 +162,6 @@ function fitCards(items){
 const cardSizes=new ResizeObserver(changes=>fitCards(changes.map(change=>change.target)));
 let shownHtml='';
 var gridVersion=0,syncedCards='';
-const spotifyCard=entry=>{const ref=spotifyRef(entry.audio_path);return '<div class="spotify-entry"><iframe class="spotify-frame" title="Spotify: '+safe(entry.title||ref.type)+'" src="https://open.spotify.com/embed/'+ref.type+'/'+ref.id+'" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></div>'};
 function render(){
  ['images','music','all'].forEach(view=>$('archiveMain').classList.toggle(view+'-view',filter===view));
  ['images','music','all'].forEach(view=>document.body.classList.toggle(view+'-view',filter===view));
@@ -173,10 +177,8 @@ function render(){
   const watermark=e.show_watermark&&String(e.watermark||'').trim()?'<div class="entry-watermark">'+safe(String(e.watermark).trim())+'</div>':'';
   const content=e.kind==='image'
    ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" decoding="async" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'"></div>'
-   :e.kind==='music'&&spotifyRef(e.audio_path)
-    ?spotifyCard(e)
    :e.kind==='music'
-    ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button></div>'
+    ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button>'+(spotifyRef(e.audio_path)?'<span class="music-source">Spotify</span>':'')+'</div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
   const shareBtn=e.kind==='image'&&e.card_style==='share'?'<button class="image-share" type="button" data-share-entry="'+safe(e.id)+'" aria-label="Share as a card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>':'';
   return '<article class="item" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+shareBtn+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
@@ -203,8 +205,7 @@ document.addEventListener('contextmenu',ev=>{if(ev.target.closest('img,audio,vid
 document.addEventListener('dragstart',ev=>{if(ev.target.closest('img,.music-artwork'))ev.preventDefault()});
 let saving=false,draftId='';
 function modal(e){if(saving){alert('Still saving the previous entry. Please wait a moment.');return}draftId=e?.id||crypto.randomUUID();$('entryForm').reset();$('entryId').value=e?.id||'';$('kind').value=e?.kind||'note';$('title').value=e?.title||'';$('body').value=e?.body||'';$('tags').value=(e?.tags||[]).join(', ');$('artistName').value=e?.artist_name||'';$('cardStyle').value=e?.card_style||'glass';$('showDate').checked=Boolean(e?.show_date);$('showKind').checked=Boolean(e?.show_kind);$('showWatermark').checked=Boolean(e?.show_watermark);$('allowShare').checked=e?.kind==='image'&&e?.card_style==='share';$('watermark').value=e?.watermark||'';$('modalTitle').textContent=e?'Edit entry':'Add something';$('file').value='';$('audioFile').value='';$('spotifyLink').value=spotifyRef(e?.audio_path)?.url||'';toggleKind();$('entryMore').open=Boolean(e?.show_date||e?.show_kind||e?.show_watermark||e?.watermark||(e?.kind==='image'&&e?.card_style==='share'));$('editor').showModal()}
-// With a Spotify link the card is Spotify's own, so cover, file and card look have nothing to do.
-function toggleKind(){const kind=$('kind').value,music=kind==='music',own=music&&!parseSpotify($('spotifyLink').value);$('cardStyleField').hidden=!own;$('fileField').hidden=kind!=='image'&&!own;$('fileField').querySelector('span').textContent=music?'Cover artwork (optional)':'Image';$('imageUploadHint').textContent=music?'Optional, up to 10 MB':'Up to 10 MB';document.querySelectorAll('.kind-tabs [data-kind]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.kind===kind)));$('audioField').hidden=!own;$('spotifyField').hidden=!music;$('artistField').hidden=!music;$('bodyField').hidden=kind!=='note';$('shareOption').hidden=kind!=='image'}
+function toggleKind(){const kind=$('kind').value,music=kind==='music',linked=music&&Boolean(parseSpotify($('spotifyLink').value));$('cardStyleField').hidden=!music;$('fileField').hidden=kind!=='image'&&!music;$('fileField').querySelector('span').textContent=music?'Cover artwork (optional)':'Image';$('imageUploadHint').textContent=linked?'Optional. Left empty, Spotify’s cover is used.':music?'Optional, up to 10 MB':'Up to 10 MB';document.querySelectorAll('.kind-tabs [data-kind]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.kind===kind)));$('audioField').hidden=!music||linked;$('spotifyField').hidden=!music;$('artistField').hidden=!music;$('bodyField').hidden=kind!=='note';$('shareOption').hidden=kind!=='image'}
 let authCheck=0;
 async function checkOwner(user){
  const check=++authCheck;
@@ -384,7 +385,7 @@ function confirmArchiveDelete(){
 
 // Removes uploaded files; a failure is logged and never undoes a saved change.
 async function removeMedia(...paths){
- for(const path of paths.filter(path=>path&&!spotifyRef(path))){
+ for(const path of paths.filter(path=>path&&!spotifyRef(path)&&!remoteCover(path))){
   try{const {data,error}=await client.storage.from('archive-media').remove([path]);if(error)throw error;if(data&&!data.length)console.warn('File was not removed and may need manual cleanup:',path)}
   catch(error){console.warn('Could not remove a file, it may need manual cleanup:',path,error)}
  }
@@ -509,7 +510,7 @@ function warmTrack(entry){
 async function startAudio(entry){
  if(!entry.audio_path){console.warn('This music entry has no audio file.');return}
  const spotify=spotifyRef(entry.audio_path);
- if(spotify){persistentAudio.pause();window.open(spotify.url,'_blank','noopener');return}
+ if(spotify){openSpotify(entry);return}
  $('persistentPlayer').hidden=false;
  // A new track, a replaced file or a failed one is (re)loaded.
  if(persistentAudio.dataset.entryId!==entry.id||persistentAudio.dataset.path!==entry.audio_path||persistentAudio.error)loadTrack(entry);
@@ -529,10 +530,17 @@ async function toggleAudio(entry){
  if(audio.dataset.entryId===entry.id&&!audio.paused&&!audio.ended){audio.pause();return}
  await startAudio(entry);
 }
-// Only one thing sounds at a time. A Spotify card is another site's page, so all the archive can see is that it was tapped.
-let spotifyUsed=false;
-window.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.classList.contains('spotify-frame')){spotifyUsed=true;persistentAudio.pause()}},0));
-persistentAudio.addEventListener('play',()=>{if(!spotifyUsed)return;spotifyUsed=false;document.querySelectorAll('iframe.spotify-frame').forEach(frame=>{frame.src=frame.src})});
+// A Spotify song plays in Spotify's own player, in a small window. Only one thing sounds at a time.
+function openSpotify(entry){
+ const ref=spotifyRef(entry.audio_path);
+ persistentAudio.pause();
+ $('spotifyTitle').textContent=entry.title||'Untitled track';
+ $('spotifyBody').innerHTML='<iframe title="Spotify player" src="https://open.spotify.com/embed/'+ref.type+'/'+ref.id+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>';
+ if(!$('spotifyViewer').open)$('spotifyViewer').showModal();
+}
+$('spotifyViewer').addEventListener('close',()=>$('spotifyBody').replaceChildren());
+$('spotifyViewer').addEventListener('click',ev=>{if(ev.target===$('spotifyViewer')||ev.target.closest('#closeSpotify'))$('spotifyViewer').close()});
+persistentAudio.addEventListener('play',()=>{if($('spotifyViewer').open)$('spotifyViewer').close()});
 persistentAudio.addEventListener('play',()=>{audioBuffering=persistentAudio.readyState<3;syncPlayback()});
 persistentAudio.addEventListener('waiting',()=>{audioBuffering=true;syncPlayback()});
 persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlayback()});
@@ -561,8 +569,7 @@ function animateTrackSwitch(oldSheet,direction){
  fresh.querySelector('.vinyl-queue-item[aria-current="true"]')?.animate([{opacity:.3},{opacity:1}],{duration:380,delay:80,easing,fill:'backwards'});
 }
 function openEntryViewer(entry){
- const spotify=entry.kind==='music'&&spotifyRef(entry.audio_path);
- if(spotify){window.open(spotify.url,'_blank','noopener');return}
+ if(entry.kind==='music'&&spotifyRef(entry.audio_path)){openSpotify(entry);return}
  const dialog=$('entryViewer');
  $('viewerContent').querySelectorAll('.track-transition-old').forEach(node=>node.remove());
  const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
@@ -684,11 +691,11 @@ function setSaving(on){
 let lookedUp='';
 $('spotifyLink').addEventListener('input',async()=>{
  toggleKind();
- const ref=spotifyRef(parseSpotify($('spotifyLink').value)),entry=draftId;
+ const path=parseSpotify($('spotifyLink').value),ref=spotifyRef(path),entry=draftId;
  if(!ref||ref.url+entry===lookedUp||$('title').value.trim())return;
  lookedUp=ref.url+entry;
  try{
-  const {title}=await (await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(ref.url))).json();
+  const {title}=await spotifyInfo(path);
   if(title&&draftId===entry&&!$('title').value.trim())$('title').value=String(title).slice(0,120);
  }catch{lookedUp=''}
 });
@@ -699,7 +706,7 @@ $('entryForm').onsubmit=async ev=>{
  // Read the whole form before the first wait, so later changes to it cannot leak into this save.
  const editing=Boolean($('entryId').value),id=$('entryId').value||draftId,old=entries.find(e=>e.id===id),kind=$('kind').value;
  const link=kind==='music'?$('spotifyLink').value.trim():'',spotify=parseSpotify(link);
- const selectedFile=kind==='image'||(kind==='music'&&!spotify)?$('file').files[0]:null,selectedAudio=kind==='music'&&!spotify?$('audioFile').files[0]:null;
+ const selectedFile=kind==='image'||kind==='music'?$('file').files[0]:null,selectedAudio=kind==='music'&&!spotify?$('audioFile').files[0]:null;
  const row={id,kind,title:$('title').value.trim(),body:kind==='note'?$('body').value.trim():'',image_path:null,audio_path:null,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),artist_name:kind==='music'?$('artistName').value.trim():null,card_style:kind==='music'?$('cardStyle').value:(kind==='image'&&$('allowShare').checked?'share':'glass'),show_date:$('showDate').checked,show_kind:$('showKind').checked,show_watermark:$('showWatermark').checked,watermark:$('watermark').value.trim(),updated_at:new Date().toISOString(),published:true,owner_id:currentUser.id};
  if(kind==='image'&&!selectedFile&&!old?.image_path){alert('Choose an image first.');return}
  if(link&&!spotify){alert('That is not a Spotify song, album or playlist link. In Spotify, use Share, then Copy link.');return}
@@ -709,6 +716,7 @@ $('entryForm').onsubmit=async ev=>{
  setSaving(true);
  try{
   if(selectedFile){validateImage(selectedFile);uploaded.push(row.image_path=await uploadImage(selectedFile))}
+  else if(spotify&&(!old?.image_path||(remoteCover(old.image_path)&&old.audio_path!==spotify)))row.image_path=await spotifyCover(spotify);
   else if(kind==='image'||kind==='music')row.image_path=old?.image_path||null;
   if(selectedAudio){validateAudio(selectedAudio);uploaded.push(row.audio_path=await uploadAudio(selectedAudio))}
   else if(spotify)row.audio_path=spotify;

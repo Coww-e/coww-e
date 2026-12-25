@@ -8,7 +8,7 @@ export const FAQ = [
   { q: 'Who made it?', a: 'Jay made NavOne, and publishes here as Cvechz.', go: 'profile' },
   { q: 'What can I explore?', a: 'Images, music and notes. Switch between them with the tabs, newest first.', point: 'tabs' },
   { q: 'How do I see one picture?', a: 'Press and hold it for two seconds. Tap outside the pictures to bring the others back.' },
-  { q: 'How do I play music?', a: 'Tap a song, then press Play. Spotify songs play inside their own card.', point: 'play' },
+  { q: 'How do I play music?', a: 'Tap a song, then press Play. Spotify songs open in a small player.', point: 'play' },
   { q: 'How do I read a note?', a: 'Tap a note to open all of it. Close it to come back.' },
   { q: 'What is Studio?', a: 'Search by title, artist, note text or tag, and filter by images, music or notes.', go: 'studio' },
   { q: 'What is Learn?', a: 'A short guide to the archive: the feed, search, music, notes and getting around.', go: 'learn' },
