@@ -400,7 +400,7 @@
  }
  async function save(){
   if(saving)return;
-  if(!isOwner||!ownerId){setError('Owner access is required to save profile changes.');return}
+  if(!isOwner||!ownerId){setError('NavOne access is required to save profile changes.');return}
   const name=displayName.value.trim(),about=bio.value.trim();
   if(!name){setError('Add a display name before saving.');displayName.focus();return}
   let socialLinks,lang;

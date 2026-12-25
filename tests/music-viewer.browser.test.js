@@ -1486,3 +1486,42 @@ test('coming back from a section, the menu is just there; opened by its button i
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
+
+test('a music entry can be a Spotify link: saved without a file, shown as Spotify’s card, left out of the archive’s own player', { skip }, async () => {
+  const { page, context, errors } = await boot({ noWebGL: true, owner: true });
+  await page.route('https://open.spotify.com/**', route => route.fulfill(route.request().url().includes('/oembed')
+    ? { contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"title":"Title from Spotify"}' }
+    : { contentType: 'text/html', body: '<body>player</body>' }));
+  await page.evaluate(() => {
+    window.__saved = null; window.__removed = [];
+    const from = client.from.bind(client);
+    client.from = table => Object.assign(Object.create(from(table)), { insert: async row => { window.__saved = row; return { error: null }; } });
+    client.storage.from = () => ({ getPublicUrl: p => ({ data: { publicUrl: 'https://site.test/' + p } }), remove: async paths => { window.__removed.push(...paths); return { data: paths, error: null }; } });
+    modal();
+  });
+  await page.click('.kind-tabs [data-kind="music"]');
+  await page.fill('#spotifyLink', 'not a link');
+  await page.click('#entryForm button[type="submit"]').catch(() => {});
+  assert.strictEqual(await page.evaluate(() => window.__saved), null);
+  await page.fill('#spotifyLink', 'Listen: https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=abc');
+  await page.waitForFunction(() => document.getElementById('title').value === 'Title from Spotify');
+  assert.deepStrictEqual(await page.evaluate(() => ['fileField', 'audioField', 'cardStyleField'].filter(id => !document.getElementById(id).hidden)), []);
+  await page.click('#entryForm button[type="submit"]');
+  await page.waitForFunction(() => window.__saved && !document.getElementById('editor').open);
+  assert.strictEqual(await page.evaluate(() => window.__saved.audio_path), 'spotify:track:4uLU6hMCjMI75M1A2tKUQC');
+
+  const result = await page.evaluate(async () => {
+    entries.unshift({ ...window.__saved, id: 'sp', created_at: new Date().toISOString() });
+    filter = 'music'; render();
+    const opened = []; window.open = url => opened.push(url);
+    window.COWCOS_OPEN_ENTRY('sp');
+    await removeMedia('spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'owner-1/a.mp3');
+    return { src: document.querySelector('.item[data-entry-id="sp"] iframe').src, opened, removed: window.__removed, queued: entries.filter(playable).map(e => e.id) };
+  });
+  assert.strictEqual(result.src, 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
+  assert.deepStrictEqual(result.opened, ['https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC']);
+  assert.deepStrictEqual(result.removed, ['owner-1/a.mp3']);
+  assert.deepStrictEqual(result.queued, ['m0', 'm1', 'm2']);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});

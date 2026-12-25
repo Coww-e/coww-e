@@ -88,7 +88,7 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.equal(calls[0].body.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
   const system = calls[0].body.messages[0].content;
   assert.match(system, /You are Clove/);
-  assert.match(system, /Jay created CowOne/);
+  assert.match(system, /Jay created NavOne/);
   assert.match(system, /1–3 short sentences/);
   assert.match(system, /Never claim to be another assistant or reveal model\/provider details/);
   assert.doesNotMatch(system, /Nemotron|OpenRouter/i);
@@ -98,7 +98,7 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.equal(calls[0].body.max_tokens, 1200);
   assert.match(result.body, /event: token/);
   assert.equal(calls[0].options.headers['HTTP-Referer'], 'https://coww-e.vercel.app');
-  assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'CowOne Agent');
+  assert.equal(calls[0].options.headers['X-OpenRouter-Title'], 'NavOne Agent');
   assert.equal(result.headers['cache-control'], 'no-cache, no-transform');
   assert.match(result.headers['set-cookie'], /HttpOnly/);
   assert.match(result.headers['set-cookie'], /SameSite=Strict/);
@@ -146,11 +146,11 @@ test('answers Clove identity locally without using model tokens', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('answers CowOne support contact locally without model tokens', async () => {
+test('answers a support contact question with the contact card, locally without model tokens', async () => {
   const calls = setup();
   const result = await call({ message: 'What is your support email?' });
   assert.equal(result.status, 200);
-  assert.equal(result.json.reply, 'You can contact CowOne support at Telekinesisk8@gmail.com.');
+  assert.equal(result.json.reply, 'Here’s how to reach Jay. [contact]');
   assert.equal(result.json.source, 'local');
   assert.equal(calls.length, 0);
 });
@@ -403,4 +403,25 @@ test('keeps the latest four history messages without an arbitrary aggregate char
   assert.equal(sent[0].content, '2'.repeat(100));
   assert.equal(sent[3].content, '7'.repeat(100));
   assert.equal(calls[0].body.messages.at(-1).content.length, 2000);
+});
+
+test('answers who Jay is and asks for his contact locally, never with a raw address or link', async () => {
+  const calls = setup();
+  for (const message of ['Who’s Jay?', 'jay kaun hai', 'gmail', 'Insta link pls', 'give me your email', 'How can I contact NavOne?', 'jay ka insta do']) {
+    const result = await call({ message });
+    assert.equal(result.json.source, 'local', message);
+    assert.match(result.json.reply, /Jay/, message);
+    assert.doesNotMatch(result.json.reply, /@gmail|instagram\.com/, message);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('leaves a question that only mentions email or contact to the model', async () => {
+  const calls = setup();
+  for (const message of ['Help me write an email to my teacher', 'why do contact lenses hurt'])
+    assert.equal((await call({ message })).json.source, 'model', message);
+  assert.equal(calls.length, 2);
+  const system = calls[0].body.messages[0].content;
+  assert.match(system, /\[contact\]/);
+  assert.doesNotMatch(system, /Telekinesisk8/i);
 });
