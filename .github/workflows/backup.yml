@@ -1,0 +1,31 @@
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: '30 20 * * 6'   # Sunday 02:00 in India
+  workflow_dispatch:
+  pull_request:
+    paths: [scripts/backup.mjs, .github/workflows/backup.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copy the published archive and its files
+        run: node scripts/backup.mjs
+      - name: Keep the copy for 90 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: navone-backup
+          path: backup
+          retention-days: 90
+          if-no-files-found: error

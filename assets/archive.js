@@ -15,7 +15,9 @@ const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj';
 // If neither CDN delivered the data library, the page still opens (menu, profile, wordmark) and the archive shows as unavailable.
 const offlineClient=()=>{const fail=()=>Promise.resolve({data:null,error:new Error('The data library could not be loaded.'),count:null});const chain=new Proxy(function(){},{get:(t,k)=>k==='then'?(ok,no)=>fail().then(ok,no):()=>chain,apply:()=>chain});return {from:()=>chain,rpc:()=>chain,storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),upload:fail,remove:fail})}}};
-const client=!window.supabase?offlineClient():window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+// A read that gets no answer gives up after 15 s, so the page retries instead of waiting for ever. Saves and uploads are not cut off.
+const timedFetch=(input,init={})=>fetch(input,/^(GET|HEAD)$/i.test(init.method||'GET')&&!init.signal&&AbortSignal.timeout?{...init,signal:AbortSignal.timeout(15000)}:init);
+const client=!window.supabase?offlineClient():window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:timedFetch},accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let entries=[],filter='images',owner=false,currentUser=null;
 
 const $=id=>document.getElementById(id);
@@ -648,21 +650,38 @@ function validateImage(file){
  if(file.size>MAX_IMAGE_BYTES)throw new Error('Image must be 10 MB or smaller.');
 }
 const MAX_AUDIO_BYTES=30*1024*1024;
+const MEDIA_CACHE='604800';   // one week; not longer, so a deleted file does not linger in caches for months
 const ALLOWED_AUDIO_TYPES=new Set(['audio/mpeg','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/flac','audio/x-m4a']);
 function validateAudio(file){if(!file)return;if(!ALLOWED_AUDIO_TYPES.has(file.type))throw new Error('Choose an MP3, M4A, AAC, OGG, WAV or FLAC audio file.');if(file.size>MAX_AUDIO_BYTES)throw new Error('Audio must be 30 MB or smaller.');}
 async function uploadAudio(file){
  validateAudio(file);
  const ext=({'audio/mpeg':'mp3','audio/mp4':'m4a','audio/aac':'aac','audio/ogg':'ogg','audio/wav':'wav','audio/flac':'flac','audio/x-m4a':'m4a'})[file.type];
  const path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
- const {error}=await client.storage.from('archive-media').upload(path,file,{upsert:false,contentType:file.type});
+ const {error}=await client.storage.from('archive-media').upload(path,file,{cacheControl:MEDIA_CACHE,upsert:false,contentType:file.type});
  if(error)throw error;
  return path;
 }
-async function uploadImage(file){
- validateImage(file);
+// A PNG or JPEG is redrawn as WebP before it is sent (at most 2560px on the long side): much smaller, and it looks the same.
+// An animated PNG, anything this browser cannot redraw, or a picture that would not get smaller goes up as it is.
+async function toWebp(file){
+ if(file.type!=='image/jpeg'&&file.type!=='image/png')return file;
+ try{
+  if(file.type==='image/png'&&(await file.slice(0,65536).text()).includes('acTL'))return file;
+  const bitmap=await createImageBitmap(file),scale=Math.min(1,2560/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close();
+  const webp=await new Promise(done=>canvas.toBlob(done,'image/webp',.9));
+  return webp&&webp.type==='image/webp'&&webp.size<file.size?webp:file;
+ }catch{return file}
+}
+async function uploadImage(original){
+ validateImage(original);
+ const file=await toWebp(original);
  const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/avif':'avif' })[file.type];
  const path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
- const {error}=await client.storage.from('archive-media').upload(path,file,{upsert:false,contentType:file.type});
+ const {error}=await client.storage.from('archive-media').upload(path,file,{cacheControl:MEDIA_CACHE,upsert:false,contentType:file.type});
  if(error)throw error;
  return path;
 }

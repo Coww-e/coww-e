@@ -1488,6 +1488,55 @@ test('coming back from a section, the menu is just there; opened by its button i
   await context.close();
 });
 
+test('the profile’s Latest addition shows a Spotify cover from its own address', { skip }, async () => {
+  const { page, context } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  await page.waitForFunction(() => typeof entries !== 'undefined' && entries.length > 0);
+  await page.evaluate(() => {
+    entries.unshift({ id: 'sp', kind: 'music', title: 'Linked song', audio_path: 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', image_path: 'https://i.scdn.co/image/abc', published: true, created_at: new Date(Date.now() + 86400000).toISOString() });
+    location.hash = 'profile';
+    window.dispatchEvent(new CustomEvent('cowcos:archive-updated', { detail: { entries } }));
+  });
+  const img = page.locator('.jp-latest-thumb img');
+  await img.waitFor({ state: 'attached', timeout: 15000 });
+  assert.strictEqual(await img.getAttribute('src'), 'https://i.scdn.co/image/abc');
+  await context.close();
+});
+
+test('reads from the database give up after a while; saves and uploads are not cut off', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  const signals = await page.evaluate(async () => {
+    const real = window.fetch, seen = [];
+    window.fetch = async (input, init) => { seen.push(Boolean(init && init.signal)); return new Response('[]'); };
+    await timedFetch('/a'); await timedFetch('/a', { method: 'HEAD' }); await timedFetch('/a', { method: 'POST' }); await timedFetch('/a', { method: 'DELETE' });
+    window.fetch = real;
+    return seen;
+  });
+  assert.deepStrictEqual(signals, [true, true, false, false]);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a PNG photo is sent as a smaller WebP with a week of caching; a GIF goes up as it is', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true, owner: true });
+  await page.waitForFunction(() => !document.getElementById('addBtn').hidden);
+  const sent = await page.evaluate(async () => {
+    const calls = [];
+    client.storage.from = () => ({ upload: async (path, file, options) => { calls.push({ ext: path.split('.').pop(), type: file.type, size: file.size, sentAs: options.contentType, cache: options.cacheControl, side: file.type === 'image/gif' ? 0 : (await createImageBitmap(file)).width }); return { error: null }; } });
+    const canvas = document.createElement('canvas'); canvas.width = 3200; canvas.height = 1600;
+    const g = canvas.getContext('2d'), fill = g.createLinearGradient(0, 0, 3200, 1600); fill.addColorStop(0, '#c33'); fill.addColorStop(1, '#236'); g.fillStyle = fill; g.fillRect(0, 0, 3200, 1600);
+    const png = await new Promise(done => canvas.toBlob(done, 'image/png'));
+    await uploadImage(new File([png], 'a.png', { type: 'image/png' }));
+    await uploadImage(new File([new Uint8Array([71, 73, 70, 56, 57, 97])], 'b.gif', { type: 'image/gif' }));
+    return { calls, original: png.size };
+  });
+  const [photo, gif] = sent.calls;
+  assert.deepStrictEqual([photo.ext, photo.type, photo.sentAs, photo.cache, photo.side], ['webp', 'image/webp', 'image/webp', '604800', 2560]);
+  assert.ok(photo.size < sent.original, photo.size + ' < ' + sent.original);
+  assert.deepStrictEqual([gif.ext, gif.type, gif.size], ['gif', 'image/gif', 6]);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
 test('a music entry can be a Spotify link: saved without a file, shown like any song card with a small label, left out of the archive’s own player', { skip }, async () => {
   const { page, context, errors } = await boot({ noWebGL: true, owner: true });
   await page.route('https://i.scdn.co/**', route => route.fulfill({ body: IMAGES['red.png'], contentType: 'image/png' }));
