@@ -116,6 +116,8 @@ async function load(){
  catch(error){console.error(error);if(request===loadRequest){$('count').textContent='ARCHIVE UNAVAILABLE';retryLoad()}return false}
  // A slower, older request must never replace newer results.
  if(request!==loadRequest)return false;
+ // DEMO BRANCH ONLY, never merge: one Spotify song to look at on the preview. Nothing is written to the database.
+ if(location.hostname!=='coww-e.vercel.app')fetched=[{id:'demo-spotify',kind:'music',title:'Blinding Lights',artist_name:'The Weeknd',body:'',tags:[],audio_path:'spotify:track:0VjIjW4GlUZAMYd2vXMi3b',image_path:'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e028863bc11d2aa12b54f5aeb36',created_at:new Date().toISOString(),published:true,show_date:true,show_kind:true,card_style:'glass'},...fetched];
  entries=fetched;entriesLoaded=true;window.COWCOS_ARCHIVE_ENTRIES=entries;$('count').textContent='ENTRIES';
  syncPlayerWithEntries();render();
  window.dispatchEvent(new CustomEvent('cowcos:archive-updated',{detail:{entries}}));
