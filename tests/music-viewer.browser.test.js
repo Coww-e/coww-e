@@ -1488,6 +1488,20 @@ test('coming back from a section, the menu is just there; opened by its button i
   await context.close();
 });
 
+test('reads from the database give up after a while; saves and uploads are not cut off', { skip }, async () => {
+  const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  const signals = await page.evaluate(async () => {
+    const real = window.fetch, seen = [];
+    window.fetch = async (input, init) => { seen.push(Boolean(init && init.signal)); return new Response('[]'); };
+    await timedFetch('/a'); await timedFetch('/a', { method: 'HEAD' }); await timedFetch('/a', { method: 'POST' }); await timedFetch('/a', { method: 'DELETE' });
+    window.fetch = real;
+    return seen;
+  });
+  assert.deepStrictEqual(signals, [true, true, false, false]);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
 test('a PNG photo is sent as a smaller WebP with a week of caching; a GIF goes up as it is', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true, owner: true });
   await page.waitForFunction(() => !document.getElementById('addBtn').hidden);

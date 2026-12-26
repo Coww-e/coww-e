@@ -15,7 +15,9 @@ const SUPABASE_URL='https://vobfgcrkmsjbqkzhfdsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj';
 // If neither CDN delivered the data library, the page still opens (menu, profile, wordmark) and the archive shows as unavailable.
 const offlineClient=()=>{const fail=()=>Promise.resolve({data:null,error:new Error('The data library could not be loaded.'),count:null});const chain=new Proxy(function(){},{get:(t,k)=>k==='then'?(ok,no)=>fail().then(ok,no):()=>chain,apply:()=>chain});return {from:()=>chain,rpc:()=>chain,storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),upload:fail,remove:fail})}}};
-const client=!window.supabase?offlineClient():window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+// A read that gets no answer gives up after 15 s, so the page retries instead of waiting for ever. Saves and uploads are not cut off.
+const timedFetch=(input,init={})=>fetch(input,/^(GET|HEAD)$/i.test(init.method||'GET')&&!init.signal&&AbortSignal.timeout?{...init,signal:AbortSignal.timeout(15000)}:init);
+const client=!window.supabase?offlineClient():window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:timedFetch},accessToken:async()=>{try{return await window.Clerk?.session?.getToken()??null}catch(error){console.warn('Could not read the sign-in token:',error);return null}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let entries=[],filter='images',owner=false,currentUser=null;
 
 const $=id=>document.getElementById(id);

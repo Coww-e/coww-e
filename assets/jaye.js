@@ -366,6 +366,8 @@
   const question=String(value||'').trim();if(!question||agentBusy)return;
   agentBusy=true;agentWelcome.hidden=true;agentMessage('user',question);agentInput.value='';agentSync();
   const pending=agentMessage('agent','','pending'),request=agentRequest=new AbortController();
+  // a connection that goes quiet must not leave the chat waiting for ever
+  const patience=setTimeout(()=>request.abort(new DOMException('The Agent is taking too long to respond. Please try again.','TimeoutError')),90000);
   const history=agentHistory.slice(-8);
   let streamed='',liveText=null,completed=false;
   const showStream=piece=>{
@@ -427,7 +429,7 @@
     if(streamed){const p=document.createElement('p');p.className='ja-stream-error';p.textContent=error.message||'Agent is temporarily unavailable.';pending.querySelector('.ja-card')?.append(p);pending.classList.remove('is-pending')}
     else{pending.remove();agentMessage('agent',error.message||'Agent is temporarily unavailable.','error')}
    }else pending.remove();
-  }finally{if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync()}}
+  }finally{clearTimeout(patience);if(agentRequest===request){agentBusy=false;agentRequest=null;agentSync()}}
  }
  agentInput.addEventListener('input',agentSync);
  agentInput.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing&&matchMedia('(pointer: fine)').matches){ev.preventDefault();agentForm.requestSubmit()}});
