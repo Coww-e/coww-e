@@ -1520,6 +1520,7 @@ test('a music entry can be a Spotify link: saved without a file, shown like any 
   await card.locator('[data-open-entry]').click();
   assert.strictEqual(await page.locator('#viewerContent iframe').getAttribute('src'), 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
   assert.deepStrictEqual(await page.evaluate(() => { const box = document.getElementById('entryViewer').getBoundingClientRect(); return [box.width === innerWidth, box.height === innerHeight, document.querySelectorAll('#entryViewer canvas').length]; }), [true, true, 0], 'full screen, and no 3D');
+  assert.ok(await page.evaluate(() => document.querySelector('#viewerContent iframe').getBoundingClientRect().height > innerHeight * 0.8 && !document.getElementById('vinylStage')), 'one player, filling the screen');
   await page.click('#closeViewer');
   await page.waitForFunction(() => !document.querySelector('#viewerContent iframe'));
   await page.click('.item[data-entry-id="m0"] [data-open-entry]');
