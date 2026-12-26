@@ -52,7 +52,7 @@ test.before(async () => {
 });
 test.after(() => { ai.server.close(); rd.server.close(); site.close(); });
 
-const ENV = ['PLANA_AI_KEY', 'PLANA_AI_PROVIDER', 'PLANA_AI_MODEL', 'PLANA_AI_BASE_URL', 'PLANA_SESSION_SECRET', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'PLANA_IP_DAILY_MAX', 'PLANA_AI_TIMEOUT_MS'];
+const ENV = ['PLANA_AI_KEY', 'PLANA_AI_PROVIDER', 'PLANA_AI_MODEL', 'PLANA_AI_BASE_URL', 'PLANA_SESSION_SECRET', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'PLANA_IP_DAILY_MAX', 'PLANA_AI_TIMEOUT_MS', 'OPENROUTER_API_KEY'];
 function setup({ redis = false, key = FAKE_KEY, provider } = {}) {
   for (const k of ENV) delete process.env[k];
   if (key) process.env.PLANA_AI_KEY = key;
@@ -220,4 +220,27 @@ test('a forged or edited cookie is not accepted as the same session', async () =
   assert.notEqual(edited, a.cookie);
   const s = await call('GET', undefined, { cookie: edited }); assert.equal(s.json.used, 0, 'an edited cookie is ignored (it starts a new, unrelated session)');
   const real = await call('GET', undefined, { cookie: a.cookie }); assert.equal(real.json.used, 1);
+});
+
+test('without its own key, Text Help answers with the OpenRouter key, and that key only goes to OpenRouter', async () => {
+  setup({ key: null });
+  process.env.OPENROUTER_API_KEY = 'fake-openrouter-key-never-real';
+  const real = global.fetch, asked = [];
+  global.fetch = async (url, options) => {
+    if (String(url).startsWith('http://127.0.0.1')) return real(url, options);
+    const body = JSON.parse(options.body); asked.push({ url, body, auth: options.headers.authorization });
+    if (asked.length === 1) return new Response('{}', { status: 429 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'Hi from the second model.' } }] }), { status: 200 });
+  };
+  try {
+    const r = await say('hi', {}, { ctx: 'learn' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.reply, 'Hi from the second model.');
+    assert.ok(!r.text.includes('fake-openrouter-key'));
+  } finally { global.fetch = real; }
+  assert.equal(asked.length, 2, 'a busy model is followed by the next');
+  assert.ok(asked.every(a => a.url === 'https://openrouter.ai/api/v1/chat/completions' && a.auth === 'Bearer fake-openrouter-key-never-real'), 'never to PLANA_AI_BASE_URL');
+  assert.notEqual(asked[0].body.model, asked[1].body.model);
+  assert.ok(asked.every(a => a.body.model.endsWith(':free')));
+  assert.equal(ai.state.calls.length, 0);
 });

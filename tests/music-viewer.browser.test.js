@@ -795,9 +795,10 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   await openMusic(page); await waitReady(page);
   const read = () => page.evaluate(() => {
     const top = sel => Math.round(document.querySelector(sel).getBoundingClientRect().top);
-    const cat = document.querySelector('.catalogue'), content = document.getElementById('viewerContent');
-    return { stage: top('.vinyl-stage'), heading: top('.heading'), controls: top('.controls'), contentScroll: content.scrollTop, catScroll: cat.scrollTop, scrollable: cat.scrollHeight > cat.clientHeight, contentOverflow: getComputedStyle(content).overflowY };
+    const cat = document.querySelector('.vinyl-queue'), content = document.getElementById('viewerContent');
+    return { stage: top('.vinyl-stage'), heading: top('.heading'), controls: top('.controls'), tracks: top('.vinyl-queue-head'), contentScroll: content.scrollTop, catScroll: cat.scrollTop, scrollable: cat.scrollHeight > cat.clientHeight, contentOverflow: getComputedStyle(content).overflowY };
   });
+  await page.evaluate(() => { document.getElementById('vinylFacts').innerHTML = '<dt>Added</dt><dd>Today</dd><dt>Tags</dt><dd>one, two</dd>'; document.querySelector('.vinyl-queue').scrollTop = 0; });
   const before = await read();
   assert.ok(before.scrollable, 'the list is longer than its box');
   assert.strictEqual(before.contentOverflow, 'hidden');
@@ -806,7 +807,7 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   const after = await read();
   assert.ok(after.catScroll > 0, 'the list scrolled, ' + after.catScroll);
   assert.strictEqual(after.contentScroll, 0, 'the page itself did not scroll');
-  assert.deepStrictEqual([after.stage, after.heading, after.controls], [before.stage, before.heading, before.controls], 'picture, title and keys did not move');
+  assert.deepStrictEqual([after.stage, after.heading, after.controls, after.tracks], [before.stage, before.heading, before.controls, before.tracks], 'picture, title, keys and the Tracks heading did not move');
   const type = await page.evaluate(() => {
     const w = sel => Number(getComputedStyle(document.querySelector(sel)).fontWeight), s = sel => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
     return { title: w('.viewer-title'), row: w('.vinyl-queue-item:not([aria-current="true"]) strong'), artist: w('.vinyl-queue-item small'), titleSize: s('.viewer-title'), rowSize: s('.vinyl-queue-item strong') };
@@ -1483,6 +1484,60 @@ test('coming back from a section, the menu is just there; opened by its button i
   await page.locator('#menuBtn').click();
   await page.locator('#jayeMenu[open]').waitFor();
   assert.ok((await running()).length > 0, 'and it animates again the next time it is opened');
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a music entry can be a Spotify link: saved without a file, shown like any song card with a small label, left out of the archive’s own player', { skip }, async () => {
+  const { page, context, errors } = await boot({ noWebGL: true, owner: true });
+  await page.route('https://i.scdn.co/**', route => route.fulfill({ body: IMAGES['red.png'], contentType: 'image/png' }));
+  await page.route('https://open.spotify.com/**', route => route.fulfill(route.request().url().includes('/oembed')
+    ? { contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"title":"Title from Spotify","thumbnail_url":"https://i.scdn.co/image/abc"}' }
+    : { contentType: 'text/html', body: '<body>player</body>' }));
+  await page.evaluate(() => {
+    window.__saved = null; window.__removed = [];
+    const from = client.from.bind(client);
+    client.from = table => Object.assign(Object.create(from(table)), { insert: async row => { window.__saved = row; return { error: null }; } });
+    client.storage.from = () => ({ getPublicUrl: p => ({ data: { publicUrl: 'https://site.test/' + p } }), remove: async paths => { window.__removed.push(...paths); return { data: paths, error: null }; } });
+    modal();
+  });
+  await page.click('.kind-tabs [data-kind="music"]');
+  await page.fill('#spotifyLink', 'not a link');
+  await page.click('#entryForm button[type="submit"]').catch(() => {});
+  assert.strictEqual(await page.evaluate(() => window.__saved), null);
+  await page.fill('#spotifyLink', 'Listen: https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=abc');
+  await page.waitForFunction(() => document.getElementById('title').value === 'Title from Spotify');
+  assert.deepStrictEqual(await page.evaluate(() => ['fileField', 'audioField', 'cardStyleField'].filter(id => !document.getElementById(id).hidden)), ['fileField', 'cardStyleField']);
+  await page.click('#entryForm button[type="submit"]');
+  await page.waitForFunction(() => window.__saved && !document.getElementById('editor').open);
+  assert.strictEqual(await page.evaluate(() => window.__saved.audio_path), 'spotify:track:4uLU6hMCjMI75M1A2tKUQC');
+
+  assert.strictEqual(await page.evaluate(() => window.__saved.image_path), 'https://i.scdn.co/image/abc');
+  await page.evaluate(() => { entries.unshift({ ...window.__saved, id: 'sp', created_at: new Date().toISOString() }); filter = 'music'; render(); });
+  const card = page.locator('.item[data-entry-id="sp"]');
+  assert.strictEqual(await card.locator('.music-source').innerText(), 'Spotify');
+  assert.strictEqual(await card.locator('.music-card-art img').getAttribute('src'), 'https://i.scdn.co/image/abc');
+  assert.strictEqual(await card.locator('iframe').count(), 0, 'nothing of Spotify loads until the card is opened');
+  await card.locator('[data-open-entry]').click();
+  assert.strictEqual(await page.locator('#viewerContent iframe').getAttribute('src'), 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
+  assert.deepStrictEqual(await page.evaluate(() => { const box = document.getElementById('entryViewer').getBoundingClientRect(); return [box.width === innerWidth, box.height === innerHeight, document.querySelectorAll('#entryViewer canvas').length]; }), [true, true, 0], 'full screen, and no 3D');
+  assert.deepStrictEqual(await page.evaluate(() => {
+    const frame = document.querySelector('#viewerContent iframe').getBoundingClientRect(), link = document.querySelector('#viewerContent .spotify-open'), below = link.getBoundingClientRect();
+    return [frame.height, frame.top > 100 && Math.abs((frame.top - 56) - (innerHeight - 56 - below.bottom)) < 80, below.bottom <= innerHeight, link.href, !document.getElementById('vinylStage')];
+  }), [352, true, true, 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', true], 'Spotify’s large player in the middle of a dark screen, with a way to open the song in Spotify');
+  await page.click('#closeViewer');
+  await page.waitForFunction(() => !document.querySelector('#viewerContent iframe'));
+  await page.click('.item[data-entry-id="m0"] [data-open-entry]');
+  assert.strictEqual(await page.locator('#viewerPlay').count(), 1, 'an uploaded song still opens with its own keys');
+  assert.ok(await page.evaluate(() => { const stage = document.getElementById('vinylStage').getBoundingClientRect(), art = document.querySelector('#vinylFallback img').getBoundingClientRect(); return art.top >= stage.top && art.bottom <= stage.bottom; }), 'without WebGL the flat cover is inside the stage, not pushed out below the unused canvas');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('entryViewer').classList.contains('spotify-view')), false);
+  await page.click('#closeViewer');
+  const result = await page.evaluate(async () => {
+    await removeMedia('spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'https://i.scdn.co/image/abc', 'owner-1/a.mp3');
+    return { removed: window.__removed, queued: entries.filter(playable).map(e => e.id) };
+  });
+  assert.deepStrictEqual(result.removed, ['owner-1/a.mp3']);
+  assert.deepStrictEqual(result.queued, ['m0', 'm1', 'm2']);
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
