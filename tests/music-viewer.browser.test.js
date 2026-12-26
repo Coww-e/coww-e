@@ -795,9 +795,10 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   await openMusic(page); await waitReady(page);
   const read = () => page.evaluate(() => {
     const top = sel => Math.round(document.querySelector(sel).getBoundingClientRect().top);
-    const cat = document.querySelector('.catalogue'), content = document.getElementById('viewerContent');
-    return { stage: top('.vinyl-stage'), heading: top('.heading'), controls: top('.controls'), contentScroll: content.scrollTop, catScroll: cat.scrollTop, scrollable: cat.scrollHeight > cat.clientHeight, contentOverflow: getComputedStyle(content).overflowY };
+    const cat = document.querySelector('.vinyl-queue'), content = document.getElementById('viewerContent');
+    return { stage: top('.vinyl-stage'), heading: top('.heading'), controls: top('.controls'), tracks: top('.vinyl-queue-head'), contentScroll: content.scrollTop, catScroll: cat.scrollTop, scrollable: cat.scrollHeight > cat.clientHeight, contentOverflow: getComputedStyle(content).overflowY };
   });
+  await page.evaluate(() => { document.getElementById('vinylFacts').innerHTML = '<dt>Added</dt><dd>Today</dd><dt>Tags</dt><dd>one, two</dd>'; document.querySelector('.vinyl-queue').scrollTop = 0; });
   const before = await read();
   assert.ok(before.scrollable, 'the list is longer than its box');
   assert.strictEqual(before.contentOverflow, 'hidden');
@@ -806,7 +807,7 @@ test('on an upright phone only the track list scrolls: the picture, title and ke
   const after = await read();
   assert.ok(after.catScroll > 0, 'the list scrolled, ' + after.catScroll);
   assert.strictEqual(after.contentScroll, 0, 'the page itself did not scroll');
-  assert.deepStrictEqual([after.stage, after.heading, after.controls], [before.stage, before.heading, before.controls], 'picture, title and keys did not move');
+  assert.deepStrictEqual([after.stage, after.heading, after.controls, after.tracks], [before.stage, before.heading, before.controls, before.tracks], 'picture, title, keys and the Tracks heading did not move');
   const type = await page.evaluate(() => {
     const w = sel => Number(getComputedStyle(document.querySelector(sel)).fontWeight), s = sel => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
     return { title: w('.viewer-title'), row: w('.vinyl-queue-item:not([aria-current="true"]) strong'), artist: w('.vinyl-queue-item small'), titleSize: s('.viewer-title'), rowSize: s('.vinyl-queue-item strong') };
