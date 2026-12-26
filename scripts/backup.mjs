@@ -15,16 +15,19 @@ async function get(route) {
   if (!res.ok) throw new Error(route.split('?')[0] + ' answered ' + res.status);
   return res;
 }
-async function rows(table, order) {
+// the columns the public key may read (the owner's account id is not one of them)
+const ENTRY = 'id,kind,title,body,tags,image_path,audio_path,artist_name,card_style,show_date,show_kind,show_watermark,watermark,published,created_at,updated_at';
+const PROFILE = 'display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo,room';
+async function rows(table, select, order) {
   const all = [];
   for (;;) {
-    const part = await (await get(`/rest/v1/${table}?select=*&order=${order}&limit=1000&offset=${all.length}`)).json();
+    const part = await (await get(`/rest/v1/${table}?select=${select}&order=${order}&limit=1000&offset=${all.length}`)).json();
     all.push(...part);
     if (part.length < 1000) return all;
   }
 }
 
-const data = { saved_at: new Date().toISOString(), archive_entries: await rows('archive_entries', 'created_at.desc,id.desc'), archive_profiles: await rows('archive_profiles', 'owner_id') };
+const data = { saved_at: new Date().toISOString(), archive_entries: await rows('archive_entries', ENTRY, 'created_at.desc,id.desc'), archive_profiles: await rows('archive_profiles', PROFILE, 'display_name') };
 if (!data.archive_entries.length) throw new Error('No entries came back; not saving an empty backup.');
 
 const files = new Set();
