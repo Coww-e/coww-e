@@ -3,10 +3,10 @@
 // The browser never sees the AI key and never talks to the AI company: it only sends a short message here and gets a short reply back.
 //
 //   GET  /api/plana-chat   -> { used, left, limit, configured }          how many messages this session has used (no AI call)
-//   POST /api/plana-chat   -> { reply, used, left, limit }                one message in, one reply of at most 40 words out
+//   POST /api/plana-chat   -> { reply, used, left, limit }                one message in, one reply of at most 22 words out
 //                             429 { limit: true, message: "Your message limit has been reached." } once 10 messages have been accepted in the session
 //
-// Rules enforced HERE, not in the page: 10 accepted messages per session, replies of at most 40 words, one request at a time per session,
+// Rules enforced HERE, not in the page: 10 accepted messages per session, replies of at most 22 words, one request at a time per session,
 // same-site requests only, small JSON bodies, message 1-300 characters, a fixed list of page names as the only "context".
 // A message counts only once it has been accepted and answered: a request that fails (network, timeout, provider error) is given back and costs nothing.
 // Nothing is stored: no conversation text, no account, no database. The only state is a counter per session (see "Sessions" below).
@@ -32,7 +32,7 @@
 const crypto = require('node:crypto');
 
 const LIMIT = 10;                    // accepted visitor messages per session
-const MAX_WORDS = 40;                // words in one reply
+const MAX_WORDS = 22;                // words in one reply: it has to fit her small bubble
 const MAX_MESSAGE = 300;             // characters in one visitor message
 const MAX_BODY = 4096;               // bytes in one request
 const KEEP_HISTORY = 6;              // earlier turns sent back by the page for context (nothing is stored here)
@@ -172,10 +172,11 @@ function system(ctx, first) {
   return [
     ctx === 'learn'
       ? 'You are Pixe, a quiet visual guide inside the NavOne Learn section. A visitor is chatting with you in a small help bubble.'
-      : 'You are Plana, a small character who lives inside NavOne, a personal archive of images, music and notes collected and published by Cvechz. A visitor is chatting with you in a tiny text bubble.',
+      : 'You are Pixe, a small character who lives inside NavOne, a personal archive of images, music and notes collected and published by Cvechz. A visitor is chatting with you in a tiny text bubble.',
     'Voice: friendly, natural, a little playful, helpful, never over-enthusiastic. Casual and short.',
     'Rules:',
-    '- Plain text only, at most 30 words, usually one or two short sentences. No lists, no markdown, no emojis.',
+    '- Plain text only: ONE short sentence, at most 15 words. Never explain at length. No lists, no markdown, no emojis.',
+    '- Your name is Pixe. Never call yourself Plana.',
     '- Not every reply should end with a question.',
     first ? '- This is the visitor\'s first message; a quick hello is fine.' : '- You are already chatting: do not greet again and do not introduce yourself.',
     '- Avoid chatbot phrases such as "How can I assist you today", "Certainly!" and "As an AI".',

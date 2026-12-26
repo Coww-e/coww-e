@@ -30,9 +30,8 @@ function start() {
   const label = () => {
     const showing = !userHidden;
     button.setAttribute('aria-pressed', String(showing));
-    const name = world && world.nav().where === 'learn' ? 'Pixe' : 'Plana';
-    button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + name);
-    button.title = (showing ? 'Hide ' : 'Show ') + name;
+    button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + 'Pixe');
+    button.title = (showing ? 'Hide ' : 'Show ') + 'Pixe';
   };
   label();
   document.body.append(button);

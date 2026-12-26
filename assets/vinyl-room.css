@@ -14,7 +14,7 @@
 #entryViewer.music-view .viewer-share,#entryViewer.music-view .viewer-foot{display:none}
 
 /* Top bar: the section name in grey, and a key to close. */
-#entryViewer.music-view .viewer-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;height:var(--head);margin:0;padding:0 calc(var(--pad) - 10px) 0 var(--pad);border:0;color:var(--soft);font:500 14px/1 var(--sans);letter-spacing:0;text-transform:none}
+#entryViewer.music-view .viewer-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;height:var(--head);margin:0;padding:0 2px 0 var(--pad);border:0;color:var(--soft);font:500 14px/1 var(--sans);letter-spacing:0;text-transform:none}
 #entryViewer.music-view .viewer-head .close{position:relative;isolation:isolate;flex:0 0 64px;width:64px;height:var(--head);margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:400 21px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
 #entryViewer.music-view .viewer-head .close::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:38px;height:22.8px;margin:-11.4px 0 0 -19px;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:99px;background:linear-gradient(var(--cap),#efebe5);box-shadow:inset 0 2px 2px rgba(255,255,255,.9),0 0 0 3px var(--socket),0 7px 9px -5px rgba(80,70,50,.4)}
 #entryViewer.music-view .viewer-head .close:active::before{background:#e8e4dc;box-shadow:inset 0 3px 4px rgba(80,70,50,.32),0 0 0 3px var(--socket)}
