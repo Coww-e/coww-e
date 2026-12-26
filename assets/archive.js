@@ -540,7 +540,7 @@ function openSpotify(entry){
  dialog.dataset.entryId=entry.id;
  dialog.classList.add('music-view','spotify-view');dialog.classList.remove('note-view','is-playing');
  $('viewerType').textContent='Music';
- $('viewerContent').innerHTML='<iframe class="spotify-player" title="Spotify player: '+safe(entry.title||'Untitled track')+'" src="https://open.spotify.com/embed/'+ref.type+'/'+ref.id+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>';
+ $('viewerContent').innerHTML='<iframe class="spotify-player" title="Spotify player: '+safe(entry.title||'Untitled track')+'" src="https://open.spotify.com/embed/'+ref.type+'/'+ref.id+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe><a class="spotify-open" href="https://open.spotify.com/'+ref.type+'/'+ref.id+'" target="_blank" rel="noopener noreferrer">Open in Spotify</a>';
  if(!dialog.open)dialog.showModal();
 }
 persistentAudio.addEventListener('play',()=>{const viewer=$('entryViewer');if(viewer.open&&viewer.classList.contains('spotify-view'))viewer.close()});
