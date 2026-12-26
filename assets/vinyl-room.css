@@ -168,5 +168,10 @@
 @media(prefers-reduced-motion:reduce){#entryViewer.music-view .track-transition-old{display:none}}
 
 /* A Spotify song: Spotify's own player fills the screen under the top bar. */
-#entryViewer.music-view.spotify-view #viewerContent{display:flex;flex-direction:column;overflow:hidden;padding:0 12px max(12px,env(safe-area-inset-bottom))}
-#entryViewer .spotify-player{flex:1 1 0;width:100%;max-width:640px;min-height:0;margin:0 auto;border:0;border-radius:12px}
+#entryViewer.music-view.spotify-view{--bg:#121212;--cap:#242424;--ink:#fff;--soft:#b3b3b3;--edge:#5a5a5a;background:var(--bg)}
+#entryViewer.music-view.spotify-view .close::before{background:var(--cap);box-shadow:none}
+#entryViewer.music-view.spotify-view #viewerContent{display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:24px;overflow-y:auto;padding:0 12px calc(var(--head) + env(safe-area-inset-bottom))}
+#entryViewer .spotify-player{flex:0 0 auto;width:100%;max-width:520px;height:352px;border:0;border-radius:12px}
+#entryViewer .spotify-open{flex:0 0 auto;display:flex;align-items:center;min-height:48px;padding:0 28px;border-radius:99px;background:#fff;color:#121212;font:700 15px/1 var(--sans);text-decoration:none}
+#entryViewer .spotify-open:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-height:520px){#entryViewer.music-view.spotify-view #viewerContent{gap:12px;padding-bottom:12px}#entryViewer .spotify-player{height:152px}}
