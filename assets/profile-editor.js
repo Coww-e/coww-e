@@ -43,10 +43,8 @@
   const stamp=new Date(value);
   return Number.isFinite(stamp.getTime())?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(stamp).toUpperCase():'—';
  };
- const archiveImageUrl=path=>{
-  if(!path)return '';
-  try{return client.storage.from('archive-media').getPublicUrl(path).data.publicUrl||''}catch{return ''}
- };
+ // the Feed's own rule: a Spotify cover is already a full address, everything else is a file in storage
+ const archiveImageUrl=path=>{try{return imageUrl(path)}catch{return ''}};
  function archiveMarkup(){
   const items=archiveItems();
   const total=items.length;

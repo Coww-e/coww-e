@@ -1488,6 +1488,20 @@ test('coming back from a section, the menu is just there; opened by its button i
   await context.close();
 });
 
+test('the profile’s Latest addition shows a Spotify cover from its own address', { skip }, async () => {
+  const { page, context } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
+  await page.waitForFunction(() => typeof entries !== 'undefined' && entries.length > 0);
+  await page.evaluate(() => {
+    entries.unshift({ id: 'sp', kind: 'music', title: 'Linked song', audio_path: 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', image_path: 'https://i.scdn.co/image/abc', published: true, created_at: new Date(Date.now() + 86400000).toISOString() });
+    location.hash = 'profile';
+    window.dispatchEvent(new CustomEvent('cowcos:archive-updated', { detail: { entries } }));
+  });
+  const img = page.locator('.jp-latest-thumb img');
+  await img.waitFor({ state: 'attached', timeout: 15000 });
+  assert.strictEqual(await img.getAttribute('src'), 'https://i.scdn.co/image/abc');
+  await context.close();
+});
+
 test('reads from the database give up after a while; saves and uploads are not cut off', { skip }, async () => {
   const { page, context, errors } = await boot({ viewport: { width: 390, height: 844 }, noWebGL: true });
   const signals = await page.evaluate(async () => {
