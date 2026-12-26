@@ -530,17 +530,19 @@ async function toggleAudio(entry){
  if(audio.dataset.entryId===entry.id&&!audio.paused&&!audio.ended){audio.pause();return}
  await startAudio(entry);
 }
-// A Spotify song plays in Spotify's own player, in a small window. Only one thing sounds at a time.
+// A Spotify song opens in the same full screen as the other songs, with a flat cover (no 3D) and Spotify's own player where
+// the keys are. Spotify's page is loaded only while this is open. Only one thing sounds at a time.
 function openSpotify(entry){
- const ref=spotifyRef(entry.audio_path);
+ const dialog=$('entryViewer'),ref=spotifyRef(entry.audio_path),songs=entries.filter(item=>item.kind==='music'&&spotifyRef(item.audio_path));
  persistentAudio.pause();
- $('spotifyTitle').textContent=entry.title||'Untitled track';
- $('spotifyBody').innerHTML='<iframe title="Spotify player" src="https://open.spotify.com/embed/'+ref.type+'/'+ref.id+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>';
- if(!$('spotifyViewer').open)$('spotifyViewer').showModal();
+ dialog.dataset.entryId=entry.id;
+ dialog.classList.add('music-view','spotify-view');dialog.classList.remove('note-view','is-playing');
+ $('viewerType').textContent='Music';
+ $('viewerContent').innerHTML='<div class="sheet"><section class="plate" aria-label="Selected track"><div class="vinyl-stage" data-view="static"><div class="vinyl-stage-fallback">'+(entry.image_path?'<img src="'+safe(imageUrl(entry.image_path))+'" alt="">':'<div class="vinyl-stage-noart"></div>')+'</div></div><div class="heading"><div><h2 class="viewer-title">'+safe(entry.title||'Untitled track')+'</h2>'+(entry.artist_name?'<p class="viewer-music-artist">'+safe(entry.artist_name)+'</p>':'')+'</div></div><iframe class="spotify-player'+(ref.type==='track'?'':' is-list')+'" title="Spotify player" src="https://open.spotify.com/embed/'+ref.type+'/'+ref.id+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></section><section class="catalogue" aria-label="Details and tracks"><dl class="meta">'+viewerFacts(entry)+'</dl><div class="vinyl-queue-head"><span>On Spotify</span><span>'+songs.length+'</span></div><div class="vinyl-queue" id="vinylTracklist" aria-label="Spotify tracks">'+queueRows(songs,entry)+'</div></section></div>';
+ $('vinylTracklist').onclick=ev=>{const id=ev.target.closest('[data-queue-entry]')?.dataset.queueEntry,target=id!==entry.id&&songs.find(item=>item.id===id);if(target)openSpotify(target)};
+ if(!dialog.open)dialog.showModal();
 }
-$('spotifyViewer').addEventListener('close',()=>$('spotifyBody').replaceChildren());
-$('spotifyViewer').addEventListener('click',ev=>{if(ev.target===$('spotifyViewer')||ev.target.closest('#closeSpotify'))$('spotifyViewer').close()});
-persistentAudio.addEventListener('play',()=>{if($('spotifyViewer').open)$('spotifyViewer').close()});
+persistentAudio.addEventListener('play',()=>{const viewer=$('entryViewer');if(viewer.open&&viewer.classList.contains('spotify-view'))viewer.close()});
 persistentAudio.addEventListener('play',()=>{audioBuffering=persistentAudio.readyState<3;syncPlayback()});
 persistentAudio.addEventListener('waiting',()=>{audioBuffering=true;syncPlayback()});
 persistentAudio.addEventListener('playing',()=>{audioBuffering=false;syncPlayback()});
@@ -568,9 +570,12 @@ function animateTrackSwitch(oldSheet,direction){
  arriving.animate([{opacity:0,transform:'translate3d('+(direction*drift)+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:300,delay:150,easing,fill:'backwards'});
  fresh.querySelector('.vinyl-queue-item[aria-current="true"]')?.animate([{opacity:.3},{opacity:1}],{duration:380,delay:80,easing,fill:'backwards'});
 }
+const viewerFacts=entry=>[['Added',entry.show_date?date(entry.created_at):''],['Tags',(entry.tags||[]).join(', ')]].filter(fact=>fact[1]).map(fact=>'<dt>'+fact[0]+'</dt><dd>'+safe(fact[1])+'</dd>').join('');
+const queueRows=(list,current)=>list.map((item,index)=>'<button class="vinyl-queue-item" type="button" data-queue-entry="'+safe(item.id)+'" aria-current="'+(item.id===current.id)+'"><span class="vinyl-queue-index" aria-hidden="true">'+(index+1)+'</span><span class="vinyl-queue-copy"><strong>'+safe(item.title||'Untitled track')+'</strong>'+(item.artist_name?'<small>'+safe(item.artist_name)+'</small>':'')+'</span></button>').join('');
 function openEntryViewer(entry){
  if(entry.kind==='music'&&spotifyRef(entry.audio_path)){openSpotify(entry);return}
  const dialog=$('entryViewer');
+ dialog.classList.remove('spotify-view');
  $('viewerContent').querySelectorAll('.track-transition-old').forEach(node=>node.remove());
  const switchingTrack=dialog.open&&dialog.classList.contains('music-view')&&dialog.dataset.entryId!==entry.id;
  const oldSheet=switchingTrack?dialog.querySelector('#viewerContent .sheet')?.cloneNode(true):null;
@@ -590,8 +595,8 @@ function openEntryViewer(entry){
  if(entry.kind==='music'){
   const queue=entries.filter(playable);
     $('vinylQueueCount').textContent=String(queue.length);
-  $('vinylFacts').innerHTML=[['Added',entry.show_date?date(entry.created_at):''],['Tags',(entry.tags||[]).join(', ')]].filter(fact=>fact[1]).map(fact=>'<dt>'+fact[0]+'</dt><dd>'+safe(fact[1])+'</dd>').join('');
-  $('vinylTracklist').innerHTML=queue.map((item,index)=>'<button class="vinyl-queue-item" type="button" data-queue-entry="'+safe(item.id)+'" aria-current="'+(item.id===entry.id)+'"><span class="vinyl-queue-index" aria-hidden="true">'+(index+1)+'</span><span class="vinyl-queue-copy"><strong>'+safe(item.title||'Untitled track')+'</strong>'+(item.artist_name?'<small>'+safe(item.artist_name)+'</small>':'')+'</span></button>').join('');
+  $('vinylFacts').innerHTML=viewerFacts(entry);
+  $('vinylTracklist').innerHTML=queueRows(queue,entry);
   $('vinylTracklist').onclick=ev=>{const button=ev.target.closest('[data-queue-entry]');if(!button)return;const target=queue.find(item=>item.id===button.dataset.queueEntry);if(target){openEntryViewer(target);startAudio(target)}};
  }
  if(!$('entryViewer').open)$('entryViewer').showModal();
@@ -630,7 +635,7 @@ function viewerToast(text,sticky){
  t.textContent=text;t.classList.add('show');clearTimeout(viewerToast.t);viewerToast.t=setTimeout(()=>t.classList.remove('show'),sticky?1200:2200);
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
-$('entryViewer').addEventListener('close',()=>window.dispatchEvent(new CustomEvent('cowcos:music-close')));
+$('entryViewer').addEventListener('close',()=>{window.dispatchEvent(new CustomEvent('cowcos:music-close'));if($('entryViewer').classList.contains('spotify-view'))$('viewerContent').replaceChildren()});   // emptying it stops Spotify
 $('entryViewer').addEventListener('click',ev=>{if(ev.target===$('entryViewer'))$('entryViewer').close()});
 $('closePlayer').onclick=stopPlayer;
 $('grid').addEventListener('keydown',ev=>{

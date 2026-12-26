@@ -1518,9 +1518,15 @@ test('a music entry can be a Spotify link: saved without a file, shown like any 
   assert.strictEqual(await card.locator('.music-card-art img').getAttribute('src'), 'https://i.scdn.co/image/abc');
   assert.strictEqual(await card.locator('iframe').count(), 0, 'nothing of Spotify loads until the card is opened');
   await card.locator('[data-open-entry]').click();
-  assert.strictEqual(await page.locator('#spotifyBody iframe').getAttribute('src'), 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
-  await page.click('#closeSpotify');
-  await page.waitForFunction(() => !document.querySelector('#spotifyBody iframe'));
+  assert.strictEqual(await page.locator('#viewerContent iframe').getAttribute('src'), 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
+  assert.deepStrictEqual(await page.evaluate(() => { const box = document.getElementById('entryViewer').getBoundingClientRect(); return [box.width === innerWidth, box.height === innerHeight, document.querySelectorAll('#entryViewer canvas').length]; }), [true, true, 0], 'full screen, and no 3D');
+  await page.click('#closeViewer');
+  await page.waitForFunction(() => !document.querySelector('#viewerContent iframe'));
+  await page.click('.item[data-entry-id="m0"] [data-open-entry]');
+  assert.strictEqual(await page.locator('#viewerPlay').count(), 1, 'an uploaded song still opens with its own keys');
+  assert.ok(await page.evaluate(() => { const stage = document.getElementById('vinylStage').getBoundingClientRect(), art = document.querySelector('#vinylFallback img').getBoundingClientRect(); return art.top >= stage.top && art.bottom <= stage.bottom; }), 'without WebGL the flat cover is inside the stage, not pushed out below the unused canvas');
+  assert.strictEqual(await page.evaluate(() => document.getElementById('entryViewer').classList.contains('spotify-view')), false);
+  await page.click('#closeViewer');
   const result = await page.evaluate(async () => {
     await removeMedia('spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'https://i.scdn.co/image/abc', 'owner-1/a.mp3');
     return { removed: window.__removed, queued: entries.filter(playable).map(e => e.id) };
