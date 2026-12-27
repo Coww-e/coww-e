@@ -3,10 +3,10 @@
 // The browser never sees the AI key and never talks to the AI company: it only sends a short message here and gets a short reply back.
 //
 //   GET  /api/plana-chat   -> { used, left, limit, configured }          how many messages this session has used (no AI call)
-//   POST /api/plana-chat   -> { reply, used, left, limit }                one message in, one reply of at most 40 words out
+//   POST /api/plana-chat   -> { reply, used, left, limit }                one message in, one sentence of at most 15 words out
 //                             429 { limit: true, message: "Your message limit has been reached." } once 10 messages have been accepted in the session
 //
-// Rules enforced HERE, not in the page: 10 accepted messages per session, replies of at most 40 words, one request at a time per session,
+// Rules enforced HERE, not in the page: 10 accepted messages per session, replies of one sentence and at most 15 words, one request at a time per session,
 // same-site requests only, small JSON bodies, message 1-300 characters, a fixed list of page names as the only "context".
 // A message counts only once it has been accepted and answered: a request that fails (network, timeout, provider error) is given back and costs nothing.
 // Nothing is stored: no conversation text, no account, no database. The only state is a counter per session (see "Sessions" below).
@@ -32,7 +32,7 @@
 const crypto = require('node:crypto');
 
 const LIMIT = 10;                    // accepted visitor messages per session
-const MAX_WORDS = 40;                // words in one reply
+const MAX_WORDS = 15;                // words in one reply (one sentence): the same limit the prompt states
 const MAX_MESSAGE = 300;             // characters in one visitor message
 const MAX_BODY = 4096;               // bytes in one request
 const KEEP_HISTORY = 6;              // earlier turns sent back by the page for context (nothing is stored here)
@@ -54,16 +54,21 @@ const env = name => (process.env[name] || '').trim();
 const b64 = buf => Buffer.from(buf).toString('base64url');
 const words = text => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
-// At most `max` words (whitespace separated), ending on a sentence where there is one, with markdown noise removed.
+// The reply she shows is ONE sentence of at most `max` words (whitespace separated), with markdown noise removed, whatever the model returned.
+// A sentence ends at . ! ? before a space, at the Hindi danda or a CJK stop, or at a line break. An ellipsis only ends one when no small letter follows.
+const SENTENCE_BREAK = /(?<=[।॥。！？])\s*|(?<=(?:[!?]|(?<!\.\.|\b(?:[Ee]\.g|[Ii]\.e|[Vv]s|[Mm]rs?|[Dd]r))\.)["')\]]*)\s+|(?<=(?:\.\.\.|…)["')\]]*)\s+(?![a-z])/;
+const FILLER = /^(?:hi+|hey+|hello|heya|haha|hehe|oh|aww+|hmm+|sure|okay|ok|well)(?: there)?[\s!.,…]*$/i;   // a lead-in that says nothing on its own
 function limitWords(text, max = MAX_WORDS) {
-  const clean = String(text).replace(/[*_`#>~]/g, '').replace(/\s+/g, ' ').trim();
-  const list = clean ? clean.split(' ') : [];
-  if (list.length <= max) return list.join(' ');
-  const cut = list.slice(0, max).join(' ');
-  let end = -1;
-  for (const m of cut.matchAll(/[.!?]["')\]]?(?=\s|$)/g)) end = m.index + m[0].length;
-  if (end > 0 && words(cut.slice(0, end)) >= 5) return cut.slice(0, end).trim();
-  return cut.replace(/[\s,;:\-–—]+$/, '') + '…';
+  const parts = String(text).replace(/[*_`#>~]/g, '').split(/[\r\n]+/)
+    .map(line => line.replace(/^\s*(?:[-•]|\d{1,2}[.)])\s+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean)
+    .flatMap(line => line.split(SENTENCE_BREAK)).filter(Boolean);
+  let i = 0;
+  while (FILLER.test(parts[i] || '') && /[\p{L}\p{N}]/u.test(parts[i + 1] || '')) i++;      // "Hey! Try the Music tab." keeps the part that answers
+  let sentence = parts[i] || '';
+  while (/[:,]$/.test(sentence) && parts[i + 1]) sentence += ' ' + parts[++i];               // a line that runs on into the next
+  const list = sentence ? sentence.split(' ') : [];
+  if (list.length <= max) return sentence;
+  return list.slice(0, max).join(' ').replace(/[\s,;:\-–—]+$/, '') + '…';
 }
 
 function send(res, status, body, headers = {}) {
@@ -172,10 +177,11 @@ function system(ctx, first) {
   return [
     ctx === 'learn'
       ? 'You are Pixe, a quiet visual guide inside the NavOne Learn section. A visitor is chatting with you in a small help bubble.'
-      : 'You are Plana, a small character who lives inside NavOne, a personal archive of images, music and notes collected and published by Cvechz. A visitor is chatting with you in a tiny text bubble.',
+      : 'You are Pixe, a small character who lives inside NavOne, a personal archive of images, music and notes collected and published by Cvechz. A visitor is chatting with you in a tiny text bubble.',
     'Voice: friendly, natural, a little playful, helpful, never over-enthusiastic. Casual and short.',
     'Rules:',
-    '- Plain text only, at most 30 words, usually one or two short sentences. No lists, no markdown, no emojis.',
+    `- Plain text only: ONE short sentence, at most ${MAX_WORDS} words. Never explain at length. No lists, no markdown, no emojis.`,
+    '- Your name is Pixe. Never call yourself Plana.',
     '- Not every reply should end with a question.',
     first ? '- This is the visitor\'s first message; a quick hello is fine.' : '- You are already chatting: do not greet again and do not introduce yourself.',
     '- Avoid chatbot phrases such as "How can I assist you today", "Certainly!" and "As an AI".',

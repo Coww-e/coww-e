@@ -10,7 +10,7 @@
  const languageOptions=['English','Hindi','Hindi & English','Urdu','Bengali'];
  const defaultLinks=Array.isArray(config.links)?config.links.filter(x=>x&&x.url).map(x=>({label:x.label||'Website',url:x.url})).slice(0,5):[];
  let profile={display_name:config.name||'Jaye',bio:config.bio||'Creator of Jaye',gender:config.gender||'none',language:config.language||'',avatar_path:config.avatar_path||null,social_links:defaultLinks,use_avatar_as_logo:false};
- let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false,profileExists=false;
+ let isOwner=false,ownerId=null,avatarFile=null,previewUrl=null,removeAvatar=false,saving=false,profileExists=false,profileLoaded=false;
  const genderSymbol=gender=>gender==='male'?'♂':gender==='female'?'♀':gender==='star'?'★':'';
  const iconFor=label=>{
   const key=String(label||'').toLowerCase();
@@ -202,6 +202,20 @@
   roomRows.querySelectorAll('[data-remove-page]').forEach(button=>button.addEventListener('click',()=>{button.closest('[data-room-page]').remove();renumberRoomRows()}));
  }
  function renumberRoomRows(){roomRows.querySelectorAll('[data-room-page] summary strong').forEach((node,i)=>node.textContent='Page '+(i+1))}
+ // An editor filled with the stand-in values would overwrite the saved profile on Save, so it opens only once the real one is here.
+ let opening=false;
+ async function whenLoaded(open){
+  if(opening)return;                                      // a second tap while the profile is on its way
+  opening=true;
+  try{
+   if(!profileLoaded){
+    await loadProfile();
+    if(!dialog.open)return;                               // closed while waiting
+    if(!profileLoaded){alert('Your saved profile could not be loaded. Check your connection and try again.');return}
+   }
+   open();
+  }finally{opening=false}
+ }
  function openRoomEditor(){
   if(!isOwner)return;
   const current=roomSettings();
@@ -211,7 +225,7 @@
   roomError.hidden=true;roomError.textContent='';roomTried=false;
   roomEditor.showModal();
  }
- card.addEventListener('click',event=>{if(event.target.closest('[data-edit-room]'))openRoomEditor()});
+ card.addEventListener('click',event=>{if(event.target.closest('[data-edit-room]'))whenLoaded(openRoomEditor)});
  roomEditor.querySelectorAll('[data-room-cancel]').forEach(button=>button.addEventListener('click',()=>roomEditor.close()));
  roomEditor.addEventListener('click',event=>{if(event.target===roomEditor)roomEditor.close()});
  roomEditor.querySelector('#jrAddPage').addEventListener('click',()=>{
@@ -231,7 +245,7 @@
   try{
    const result=await client.rpc('save_archive_room',{p_room:draft,p_display_name:(profile.display_name||config.name||'Jaye').trim().slice(0,40)});
    if(result.error)throw result.error;
-   profile.room=result.data;profileExists=true;
+   profileVersion++;profile.room=result.data;profileExists=true;
    const used=new Set(roomPaths(draft.pages));
    removeRoomFiles([...new Set([...before,...roomUploads])].filter(path=>!used.has(path)));
    roomUploads.clear();render();roomEditor.close();
@@ -346,7 +360,7 @@
   populateEditor();
   if(!editor.open)editor.showModal();
  }
- dialog.addEventListener('click',event=>{if(event.target.closest('[data-edit-profile]'))openEditor()});
+ dialog.addEventListener('click',event=>{if(event.target.closest('[data-edit-profile]'))whenLoaded(openEditor)});
  dialog.addEventListener('close',()=>{if(editor.open)editor.close()});
  editor.querySelectorAll('[data-cancel]').forEach(button=>button.addEventListener('click',()=>editor.close()));
  editor.addEventListener('click',event=>{if(event.target===editor)editor.close()});
@@ -432,7 +446,7 @@
     p_use_avatar_as_logo:useAvatarAsLogo.checked
    });
    if(result.error)throw result.error;
-   profile=result.data;profileExists=true;
+   profileVersion++;profile=result.data;profileExists=true;
    if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.startsWith('profile/')){
     const removed=await client.storage.from('archive-media').remove([oldAvatar]);
     if(removed.error)console.warn('Old profile image could not be removed:',removed.error);
@@ -481,15 +495,26 @@
   if(!isOwner&&roomEditor.open)roomEditor.close();
   render();
  }
- async function loadProfile(){
-  try{
-   const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo,room').limit(1).maybeSingle();
-   if(result.error)throw result.error;
-   if(result.data){profile={...profile,...result.data};profileExists=true;}
-  }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
-  render();
+ // One read at a time: every caller shares the request in flight. A read that was overtaken by a save is thrown away.
+ let profileRequest=null,profileVersion=0;
+ function loadProfile(){
+  if(profileRequest)return profileRequest;
+  const version=profileVersion;
+  profileRequest=(async()=>{
+   try{
+    const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo,room').limit(1).maybeSingle();
+    if(result.error)throw result.error;
+    if(result.data&&version===profileVersion){profile={...profile,...result.data};profileExists=true;}
+    profileLoaded=true;
+   }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
+   finally{profileRequest=null}
+   render();
+  })();
+  return profileRequest;
  }
  loadProfile();
+ // Back online while a doomed read is still in flight: let it end, then try again.
+ window.addEventListener('online',()=>{Promise.resolve(profileRequest).then(()=>{if(!profileLoaded)loadProfile()})});
  // Keep the profile overview in sync with the Feed's published-entry list.
  window.addEventListener('cowcos:archive-updated',render);
  window.addEventListener('load',render,{once:true});

@@ -8,7 +8,7 @@
 import { FAQ, PLACES } from './faq.js';
 
 const API = '/api/plana-chat';
-const MAX_WORDS = 40;                                   // an answer is never longer than this (the server enforces it too; this only guards the display)
+const MAX_WORDS = 15;                                   // an answer is never longer than this (the server enforces it too; this only guards the display)
 const LIMIT_TEXT = 'Your message limit has been reached.';
 const MARGIN = 8, GAP = 6;
 const CTX_OK = new Set(['archive', 'images', 'music', 'notes', 'learn', 'studio', 'support', 'profile', 'menu', 'music-popup', 'note-popup']);
@@ -52,7 +52,7 @@ export class Talk {
     stage.onMoved = () => this.moved();
   }
 
-  characterName() { return this.world.nav().where === 'learn' ? 'Pixe' : 'Plana'; }
+  characterName() { return 'Pixe'; }
 
   // ---------- opening and closing ----------
   get visible() { return !!this.stage.visible; }
@@ -86,9 +86,8 @@ export class Talk {
   }
   // the archive changed what is on screen (a dialog or a page opened): her panels step aside; the conversation itself is kept in memory
   onWorld(reason, nav) {
-    const name = nav.where === 'learn' ? 'Pixe' : 'Plana';
-    this.panel.setAttribute('aria-label', name);
-    this.key.textContent = 'Talk to ' + name;
+    this.panel.setAttribute('aria-label', 'Pixe');
+    this.key.textContent = 'Talk to Pixe';
     if (this.open && navSig(nav) !== this.sig) this.close();
   }
   promote() { if (this.tipOn) { try { this.tip.hidePopover(); this.tip.showPopover(); } catch (_) { /* not a popover */ } } }

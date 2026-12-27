@@ -12,7 +12,7 @@ export const FAQ = [
   { q: 'How do I read a note?', a: 'Tap a note to open all of it. Close it to come back.' },
   { q: 'What is Studio?', a: 'Search by title, artist, note text or tag, and filter by images, music or notes.', go: 'studio' },
   { q: 'What is Learn?', a: 'A short guide to the archive: the feed, search, music, notes and getting around.', go: 'learn' },
-  { q: 'Who is Pixe?', a: 'That’s me. On the Learn page I go by Pixe, everywhere else by Plana.' },
+  { q: 'Who is Pixe?', a: 'That’s me, the little guide who lives on this site.' },
   { q: 'Who is Clove?', a: 'NavOne’s AI assistant. Open the menu and choose Ask Clove.', go: 'agent' },
   { q: 'How do I get around?', a: 'The menu at the top opens Feed, Studio, Profile, Learn and Support. The tabs switch between images, music and notes.', point: 'menu' },
   { q: 'Do I need to sign in?', a: 'No, anyone can browse. Signing in is only for approved accounts.' },

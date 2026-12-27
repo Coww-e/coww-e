@@ -665,12 +665,7 @@ html.jv-lock{overflow:hidden}
 /* Cowcos identity control: the mark itself is interactive, not a decorative shine. */
 button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8px 9px 8px 0;margin:0;background:transparent;color:#f5f5f5;cursor:pointer;text-align:left;overflow:visible}
 .jn-wordmark::after{display:none!important;animation:none!important}
-.jn-wordmark .jn-wordmark-text{display:inline-block;font:inherit;font-weight:950;letter-spacing:-.085em;transition:letter-spacing .28s ease,transform .28s cubic-bezier(.2,.85,.2,1),color .28s ease}
-
-.jn-wordmark.is-playing .jn-wordmark-text{animation:jn-cowcos-react .62s cubic-bezier(.16,.9,.22,1)}
-@keyframes jn-cowcos-react{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-4px) scale(1.055);letter-spacing:.02em}68%{transform:translateY(1px) scale(.985)}100%{transform:translateY(0) scale(1)}}
 .jn-wordmark:focus-visible{outline:1px solid #aaa;outline-offset:5px;border-radius:2px}
-@media(prefers-reduced-motion:reduce){.jn-wordmark .jn-wordmark-text,}
 
 /* Cowcos: quiet continuous presence. No tap, hover, or entrance effect. */
 .jn-brand.jn-wordmark{
@@ -678,62 +673,14 @@ button.jn-brand.jn-wordmark{position:relative;appearance:none;border:0;padding:8
  border:0;background:transparent;color:#f5f5f5;cursor:default;perspective:none;
  text-shadow:none;-webkit-text-stroke:0;
 }
-.jn-wordmark .jn-wordmark-text{
- display:inline-block;color:#f5f5f5;font:900 28px/1 var(--sans);
- letter-spacing:-.085em;text-shadow:none;transform:none;animation:none!important;
-}
 .jn-wordmark::before,.jn-wordmark::after{content:none!important;display:none!important;animation:none!important}
-@media(max-width:370px){.jn-wordmark .jn-wordmark-text{font-size:26px}}
 
 /* Cowcos drawer wordmark: size, static colour, a one-time entrance and the C swap.
    Nothing here loops except the swap (every 5 seconds, two letters, transform only), so the wordmark costs almost nothing to paint.
    The panel takes focus when the drawer opens, so the close button shows its ring only when tabbed to. */
 .jn-menu .jn-panel:focus{outline:none}
-.jn-menu .jn-wordmark .jn-wordmark-text{
- position:relative;
- font-size:38px;
- font-weight:900;
- line-height:1.04;
- letter-spacing:-.09em;
- }
 
 /* The w is drawn as an angular blade W with a diagonal cut; it sits on the baseline and inherits the letter colour. */
-
-
-
-.jn-menu .jn-wordmark .cowcos-char{display:inline-block;transform-origin:50% 78%;color:var(--cw,#67b8ff)}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(1){--cw:#67b8ff;--cowcos-step:0}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(2){--cw:#9fd0f6;--cowcos-step:1}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(3){--cw:#d0e5d0;--cowcos-step:2}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(4){--cw:#f3f2d2;--cowcos-step:3}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(5){--cw:#ffffff;--cowcos-step:4}
-.jn-menu .jn-wordmark .cowcos-char:nth-child(6){--cw:#c9ccd2;--cowcos-step:5}
-@media(prefers-reduced-motion:no-preference){
- /* Entrance: the letters rise into place one after another, once each time the drawer opens. */
- .jn-menu[open] .jn-wordmark .cowcos-char{animation:cowcos-hue 14s linear infinite;animation-delay:calc(var(--cowcos-step,0) * -1.4s)}
- .jn-menu[open] .jn-wordmark-text.is-entering .cowcos-char{animation:cowcos-hue 14s linear infinite,cowcos-enter .65s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--cowcos-step,0) * -1.4s),calc(120ms + var(--cowcos-step,0) * 65ms)}
- /* Every 5 seconds (script adds .is-swapping): the first C and the c of "cos" trade places, one over the top, one underneath.
-    Each letter keeps its own slow colour swipe while it travels, so the colours never jump. */
- .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1),
- .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){position:relative;animation:cowcos-hue 14s linear infinite,cowcos-swap-a 1.15s cubic-bezier(.62,0,.3,1) 1 both;animation-delay:calc(var(--cowcos-step,0) * -1.4s),0s}
- .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(1){z-index:2}
- .jn-menu[open] .jn-wordmark-text.is-swapping .cowcos-char:nth-child(4){animation-name:cowcos-hue,cowcos-swap-b}
-}
-@keyframes cowcos-hue{0%,100%{color:#67b8ff}10%,90%{color:#9fd0f6}20%,80%{color:#d0e5d0}30%,70%{color:#f3f2d2}40%,60%{color:#fff}50%{color:#c9ccd2}}
-@keyframes cowcos-enter{from{opacity:0;translate:0 .4em}}
-@keyframes cowcos-swap-a{
- 0%{translate:0 0;scale:1}
- 50%{translate:calc(var(--swap-dx,0px) * .5) -.46em;scale:.96}
- 100%{translate:var(--swap-dx,0px) 0;scale:var(--swap-shrink,.74)}
-}
-@keyframes cowcos-swap-b{
- 0%{translate:0 0;scale:1}
- 50%{translate:calc(var(--swap-dx,0px) * -.5) .12em;scale:1.12}
- 100%{translate:calc(var(--swap-dx,0px) * -1) 0;scale:var(--swap-grow,1.35)}
-}
-@media(max-width:370px){
- .jn-menu .jn-wordmark .jn-wordmark-text{font-size:35px}
-}
 
 /* Queries & Support — black-glass contact desk */
 #jayeSupport .jv-body{max-width:720px}
@@ -885,13 +832,6 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .jv{height:100vh;height:100dvh;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
 
 /* Policies & Support — legal document system */
-.jlegal-intro{max-width:62ch;padding:16px 0 24px;border-bottom:1px solid var(--k2)}
-.jlegal-intro p{margin:0;color:#b8b8b8;font-size:14px;font-weight:300;line-height:1.8}
-.jlegal-intro p:nth-child(2){max-width:56ch;color:#e5e5e5;font-size:15.5px;line-height:1.75}
-.jlegal-kicker,.jlegal-updated{color:#888;font-size:9px;font-weight:600;letter-spacing:.18em}
-.jlegal-intro .jlegal-updated{margin-top:15px;font-size:8.5px;color:#777}
-.jlegal-index{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}
-.jlegal-index a{display:inline-flex;align-items:center;min-height:34px;padding:0 11px;border:1px solid #292929;border-radius:2px;color:#c8c8c8;font-size:10px;text-decoration:none;transition:background .18s ease,color .18s ease}
 .jlegal-section{padding:28px 0;border-bottom:1px solid var(--k2);scroll-margin-top:82px}
 
 .jlegal-section h2{margin:0 0 17px;color:#fff;font:500 25px/1.25 Georgia,'Times New Roman',serif;letter-spacing:-.03em}
@@ -904,14 +844,10 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 .jlegal-section .jlegal-note{color:#818181;font-size:12px}
 .jlegal-disclaimer{margin:24px 0 0;color:#777;font-size:11px;font-weight:300;line-height:1.7}
 .jv .jv-foot{display:flex;flex-direction:column;align-items:center;gap:12px}
-
-@media(hover:hover){.jlegal-index a:hover{background:#fff;color:#000}}
 @media(max-width:520px){
  .jlegal-section{padding:24px 0}
  .jlegal-section h2{font-size:23px}
  .jlegal-section p{font-size:12.8px;line-height:1.78}
- .jlegal-index{gap:6px}
- .jlegal-index a{min-height:32px;padding:0 9px;font-size:9px}
 }
 
 /* Legal/support links inside Learn */
@@ -919,24 +855,6 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 @media(hover:hover){.jl-legal-action:hover{background:#fff;transform:translateY(-1px)}}
 
 /* Legal document typography: clear hierarchy, high contrast, restrained signal-red accents. */
-#jayeSupport .jlegal-intro{
- max-width:68ch;margin-top:48px;padding:20px 0 23px;
- border-top:2px solid rgba(195,38,48,.72);
- border-bottom:1px solid rgba(13,14,18,.13);
-}
-#jayeSupport .jlegal-intro p{margin:0;color:#5b5e65;font-size:13px;font-weight:400;line-height:1.8}
-#jayeSupport .jlegal-intro p:nth-child(2){max-width:62ch;margin-top:8px;color:#17191e;font-size:15px;line-height:1.8}
-#jayeSupport .jlegal-kicker,#jayeSupport .jlegal-updated{
- color:#a52a32;font-size:9px;font-weight:700;letter-spacing:.16em
-}
-#jayeSupport .jlegal-intro .jlegal-updated{margin-top:14px;color:#777b83;font-size:8px}
-#jayeSupport .jlegal-index{display:flex;flex-wrap:wrap;gap:7px;margin:17px 0 5px}
-#jayeSupport .jlegal-index a{
- display:inline-flex;align-items:center;min-height:32px;padding:0 10px;
- border:1px solid rgba(195,38,48,.22);border-radius:2px;
- background:rgba(195,38,48,.035);color:#34363c;font-size:9px;
- text-decoration:none;transition:background .18s ease,color .18s ease,border-color .18s ease
-}
 #jayeSupport .jlegal-section{
  padding:26px 0;border-bottom:1px solid rgba(13,14,18,.13);
  scroll-margin-top:82px
@@ -970,16 +888,10 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
  background:rgba(195,38,48,.045);color:#646871;
  font-size:10px;font-weight:400;line-height:1.75
 }
-@media(hover:hover){
- #jayeSupport .jlegal-index a:hover{border-color:rgba(195,38,48,.55);background:rgba(195,38,48,.12);color:#8e2028}
-}
 @media(max-width:520px){
- #jayeSupport .jlegal-intro{margin-top:38px;padding:17px 0 19px}
  #jayeSupport .jlegal-section{padding:22px 0}
  #jayeSupport .jlegal-section h2{font-size:22px}
  #jayeSupport .jlegal-section p{font-size:12px;line-height:1.82}
- #jayeSupport .jlegal-index{gap:6px}
- #jayeSupport .jlegal-index a{min-height:31px;padding:0 8px;font-size:8.5px}
 }
 
 /* Final Policies & Support cleanup: unframed contact form and no oversized page masthead. */
@@ -989,15 +901,10 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 
 /* Code & Software Licence: a summary table first, then the clauses. */
 #jayeSupport .jlegal-section .jlegal-lead{max-width:62ch;color:#2c2f36;font-size:13.5px;line-height:1.8}
-#jayeSupport .jlegal-terms{max-width:68ch;margin:20px 0 6px;border-top:2px solid #121318}
-#jayeSupport .jlegal-terms div{display:grid;grid-template-columns:1fr;gap:3px;padding:11px 0;border-bottom:1px solid rgba(13,14,18,.13)}
-#jayeSupport .jlegal-terms dt{margin:0;color:#5f636b;font-size:9.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
-#jayeSupport .jlegal-terms dd{margin:0;color:#1c1e24;font-size:12.5px;line-height:1.7;overflow-wrap:anywhere}
-#jayeSupport .jlegal-terms a,#jayeSupport .jlegal-section p a{color:#17191e;font-weight:650;text-decoration-color:rgba(195,38,48,.55);text-underline-offset:4px}
+#jayeSupport .jlegal-section p a{color:#17191e;font-weight:650;text-decoration-color:rgba(195,38,48,.55);text-underline-offset:4px}
 #jayeSupport .jlegal-section ul{max-width:64ch;margin:0 0 12px;padding-left:19px;color:#50535b;font-size:12.5px;line-height:1.85}
 #jayeSupport .jlegal-section li{margin:0 0 3px;padding-left:2px}
 #jayeSupport .jlegal-section li::marker{color:rgba(195,38,48,.75)}
-@media(min-width:520px){#jayeSupport .jlegal-terms div{grid-template-columns:168px 1fr;gap:18px;align-items:baseline}}
 #jayeSupport .jlegal-pdf-link{display:inline-flex;align-items:center;gap:9px;min-height:40px;margin:14px 0 8px;padding:0 15px 0 13px;border:1px solid rgba(13,14,18,.28);border-radius:2px;color:#14161b;font-size:12.5px;font-weight:600;letter-spacing:.01em;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background .18s ease,border-color .18s ease}
 #jayeSupport .jlegal-pdf-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #jayeSupport .jlegal-pdf-link:hover{background:rgba(13,14,18,.05);border-color:rgba(13,14,18,.55)}

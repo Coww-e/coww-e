@@ -9,8 +9,9 @@
   const img=new Image();
   // CORS mode keeps the canvas clean so it can be exported. If the image host refuses, the card is drawn without the picture.
   img.crossOrigin='anonymous';
-  img.onload=()=>resolve(img);
-  img.onerror=()=>resolve(null);
+  const patience=setTimeout(()=>resolve(null),10000);
+  img.onload=()=>{clearTimeout(patience);resolve(img)};
+  img.onerror=()=>{clearTimeout(patience);resolve(null)};
   img.src=src;
  });
 

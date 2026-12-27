@@ -103,29 +103,29 @@ async function fetchEntries(){
   last=data[data.length-1];
  }
 }
-let loadRequest=0,entriesLoaded=false;
-// A failed first load (weak signal, tunnel, sleeping tab) retries by itself instead of waiting for a manual refresh.
+let loadRequest=0,entriesLoaded=false,needsLoad=true;
+// A failed load (weak signal, tunnel, sleeping tab) retries by itself instead of waiting for a manual refresh.
 let retryTimer=0,retryCount=0;
 function retryLoad(){
- if(entriesLoaded||retryTimer)return;
+ if(!needsLoad||retryTimer)return;
  const wait=[3000,8000,20000,45000][Math.min(retryCount++,3)];
- retryTimer=setTimeout(()=>{retryTimer=0;if(!entriesLoaded)load()},wait);
+ retryTimer=setTimeout(()=>{retryTimer=0;if(needsLoad)load()},wait);
 }
 async function load(){
  const request=++loadRequest;
  let fetched;
  try{fetched=await fetchEntries()}
- catch(error){console.error(error);if(request===loadRequest){$('count').textContent='ARCHIVE UNAVAILABLE';retryLoad()}return false}
+ catch(error){console.error(error);if(request===loadRequest){needsLoad=true;$('count').textContent='ARCHIVE UNAVAILABLE';retryLoad()}return false}
  // A slower, older request must never replace newer results.
  if(request!==loadRequest)return false;
- entries=fetched;entriesLoaded=true;window.COWCOS_ARCHIVE_ENTRIES=entries;$('count').textContent='ENTRIES';
+ entries=fetched;entriesLoaded=true;needsLoad=false;retryCount=0;window.COWCOS_ARCHIVE_ENTRIES=entries;$('count').textContent='ENTRIES';
  syncPlayerWithEntries();render();
  window.dispatchEvent(new CustomEvent('cowcos:archive-updated',{detail:{entries}}));
  return true;
 }
 // ordering:end
-addEventListener('online',()=>{if(!entriesLoaded){clearTimeout(retryTimer);retryTimer=0;load()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!entriesLoaded&&!retryTimer)load()});
+addEventListener('online',()=>{if(needsLoad){clearTimeout(retryTimer);retryTimer=0;load()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&needsLoad&&!retryTimer)load()});
 window.COWCOS_OPEN_ENTRY=id=>{const entry=entries.find(item=>item.id===id);if(entry)openEntryViewer(entry)};
 let focusedImageId=null;
 function applyImageFocus(){
@@ -189,6 +189,7 @@ function render(){
  shownHtml=html;
  // Hold the old height while the new cards are measured, so the page does not jump to the top.
  $('grid').style.minHeight=$('grid').offsetHeight+'px';
+ endSwipe(false);
  $('grid').innerHTML=html;gridVersion++;
  cardSizes.disconnect();
  $('grid').classList.toggle('is-ordered',list.length>0);
@@ -630,7 +631,11 @@ const viewerEntry=()=>entries.find(e=>e.id===$('entryViewer').dataset.entryId);
 $('shareViewer').onclick=()=>{const entry=viewerEntry();if(entry)shareCard(entry,$('shareViewer'))};
 function viewerToast(text,sticky){
  let t=$('viewerToast');
- if(!t){t=document.createElement('div');t.id='viewerToast';t.className='viewer-toast';t.setAttribute('role','status');$('entryViewer').appendChild(t)}
+ if(!t){t=document.createElement('div');t.id='viewerToast';t.className='viewer-toast';t.setAttribute('role','status')}
+ // inside the open viewer (a modal covers everything else), otherwise on the page: sharing also starts from a picture card
+ const host=$('entryViewer').open?$('entryViewer'):document.body;
+ if(t.parentNode!==host)host.appendChild(t);
+ t.style.position=host===document.body?'fixed':'';
  t.textContent=text;t.classList.add('show');clearTimeout(viewerToast.t);viewerToast.t=setTimeout(()=>t.classList.remove('show'),sticky?1200:2200);
 }
 $('closeViewer').onclick=()=>$('entryViewer').close();
@@ -870,13 +875,15 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(pageMotion);ti
 // Keep the decorative feed video idle when it cannot be seen, motion is not wanted, or a dialog (the music viewer covers the whole screen) is open over it.
 let stageInView=false;
 function syncStagePlayback(){
- const shouldPlay=stageInView&&!document.hidden&&!calmMotion.matches&&!document.querySelector('dialog[open]');
+ const shouldPlay=stageInView&&!document.hidden&&!calmMotion.matches&&!document.querySelector('dialog[open]')&&!document.documentElement.classList.contains('jv-lock');
  if(!shouldPlay){if(!stageVideo.paused)stageVideo.pause();return}
  if(stageVideo.paused){
   const attempt=stageVideo.play();
   if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
  }
 }
+// Studio, Learn and the other pages are not dialogs; they lock the page with a class on <html>.
+new MutationObserver(syncStagePlayback).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 if('IntersectionObserver' in window){
  const stagePlaybackObserver=new IntersectionObserver(records=>{
   stageInView=records.some(record=>record.isIntersecting);
@@ -929,7 +936,7 @@ function observeItems(){
  document.querySelectorAll('.item img').forEach(img=>{const ready=()=>img.classList.add('image-loaded');if(img.complete&&img.naturalWidth)ready();else{img.addEventListener('load',ready,{once:true});img.addEventListener('error',ready,{once:true})}});
 }
 // Swipe left or right across the entries to move between sections.
-let swipe=null;
+var swipe=null;   // var: render() may ask endSwipe() before this line has run
 const SWIPE_DISTANCE=64;
 function endSwipe(commit){
  const done=swipe;swipe=null;
@@ -974,7 +981,14 @@ function neighbourTrack(step){
  const tracks=entries.filter(playable),at=tracks.findIndex(x=>x.id===persistentAudio.dataset.entryId);
  return at<0?null:tracks[at+step]||null;
 }
-persistentAudio.addEventListener('ended',()=>{const finished=persistentAudio.dataset.entryId,next=neighbourTrack(1);if(!next)return;const viewer=$('entryViewer');if(viewer.open&&viewer.classList.contains('music-view')&&viewer.dataset.entryId===finished)openEntryViewer(next);startAudio(next)});
+// Play another track; a viewer that is showing the current one moves with it.
+function followTrack(next){
+ if(!next)return;
+ const viewer=$('entryViewer');
+ if(viewer.open&&viewer.classList.contains('music-view')&&viewer.dataset.entryId===persistentAudio.dataset.entryId)openEntryViewer(next);
+ startAudio(next);
+}
+persistentAudio.addEventListener('ended',()=>followTrack(neighbourTrack(1)));
 if(navigator.mediaSession&&window.MediaMetadata){
  const session=navigator.mediaSession;
  const on=(action,handler)=>{try{session.setActionHandler(action,handler)}catch{}};
@@ -1001,13 +1015,13 @@ if(navigator.mediaSession&&window.MediaMetadata){
   if(!entry)return;
   updateMediaMetadata(entry);
   try{session.playbackState='playing'}catch{}
-  on('nexttrack',()=>{const next=neighbourTrack(1);if(next)startAudio(next)});
+  on('nexttrack',()=>followTrack(neighbourTrack(1)));
   updateMediaPosition();
  });
  persistentAudio.addEventListener('play',()=>{try{session.playbackState='playing'}catch{}});
  persistentAudio.addEventListener('pause',()=>{try{session.playbackState=persistentAudio.dataset.entryId?'paused':'none'}catch{}});
  ['loadedmetadata','durationchange','timeupdate','seeked'].forEach(name=>persistentAudio.addEventListener(name,updateMediaPosition));
- on('previoustrack',()=>{const back=neighbourTrack(-1);if(persistentAudio.currentTime>3||!back)persistentAudio.currentTime=0;else startAudio(back)});
+ on('previoustrack',()=>{const back=neighbourTrack(-1);if(persistentAudio.currentTime>3||!back)persistentAudio.currentTime=0;else followTrack(back)});
  on('play',()=>persistentAudio.play().catch(console.warn));
  on('pause',()=>persistentAudio.pause());
  on('stop',stopPlayer);

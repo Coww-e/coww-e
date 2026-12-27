@@ -89,7 +89,7 @@ test('a message gets a short reply, a signed httpOnly cookie, and the key stays 
   assert.equal(ai.state.calls.length, 1);
   assert.equal(ai.state.calls[0].headers['x-api-key'], FAKE_KEY);                              // the provider got the key, from the server
   assert.ok(!r.text.includes(FAKE_KEY) && ![...r.headers.values()].some(v => v.includes(FAKE_KEY)), 'the key is not in the response');
-  assert.ok(ai.state.calls[0].body.max_tokens <= 100); assert.match(ai.state.calls[0].body.system, /at most 30 words/);
+  assert.ok(ai.state.calls[0].body.max_tokens <= 100); assert.match(ai.state.calls[0].body.system, /at most 15 words/);
   assert.equal(ai.state.calls[0].body.messages.at(-1).content, 'hey, what is this place?');
 });
 
@@ -100,16 +100,35 @@ test('the OpenAI-compatible provider works too', async () => {
   assert.equal(ai.state.calls[0].headers.authorization, 'Bearer ' + FAKE_KEY); assert.equal(ai.state.calls[0].body.messages[0].role, 'system');
 });
 
-test('a reply is never more than 40 words, whatever the model returns', async () => {
+test('a reply is never more than one sentence of 15 words, whatever the model returns', async () => {
   setup();
   const long = Array.from({ length: 120 }, (_, i) => 'word' + i).join(' ') + '.';
   ai.state.reply = long;
-  let r = await say('tell me everything'); assert.ok(handler.words(r.json.reply) <= 40, r.json.reply); assert.ok(r.json.reply.endsWith('…'));
+  let r = await say('tell me everything'); assert.ok(handler.words(r.json.reply) <= 15, r.json.reply); assert.ok(r.json.reply.endsWith('…'));
   const sentences = 'This is the first sentence about the archive. ' + 'Here is a second sentence that keeps going on and on and on for a while now, ' + 'and then a third part that is far too long '.repeat(6) + 'end.';
   ai.state.reply = sentences;
-  r = await say('another', { cookie: r.cookie }); assert.ok(handler.words(r.json.reply) <= 40); assert.equal(r.json.reply, 'This is the first sentence about the archive.');
-  ai.state.reply = '**Hey!** _you_ `there`\n\n- one\n- two'; r = await say('md', { cookie: r.cookie }); assert.equal(r.json.reply, 'Hey! you there - one - two');
-  assert.equal(handler.words(handler.limitWords('a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f g h i j k l m n o p q r s t u v w x y z')), 40);
+  r = await say('another', { cookie: r.cookie }); assert.ok(handler.words(r.json.reply) <= 15); assert.equal(r.json.reply, 'This is the first sentence about the archive.');
+  ai.state.reply = '**Hey!** _you_ `there`\n\n- one\n- two'; r = await say('md', { cookie: r.cookie }); assert.equal(r.json.reply, 'you there');
+  assert.equal(handler.words(handler.limitWords('a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f g h i j k l m n o p q r s t u v w x y z')), 15);
+});
+
+test('only the first real sentence is kept', () => {
+  const cases = [
+    ['Music is in the menu. Notes are there too. Have fun!', 'Music is in the menu.'],
+    ['Nice pick! Want another one?', 'Nice pick!'],
+    ['Hey there! Tap Music in the menu. It is easy.', 'Tap Music in the menu.'],
+    ['Haha! nice one. Bye.', 'nice one.'],
+    ['Hi!', 'Hi!'],
+    ['Songs live in Music\nNotes live in Notes', 'Songs live in Music'],
+    ['1. Open the menu.\n2. Tap Music.', 'Open the menu.'],
+    ['Try this:\nopen the menu. Then tap Music.', 'Try this: open the menu.'],
+    ['Pictures open big, e.g. on hold. Try it.', 'Pictures open big, e.g. on hold.'],
+    ['Version 2.5 is live. Enjoy.', 'Version 2.5 is live.'],
+    ['It is... quiet here. Very.', 'It is... quiet here.'],
+    ['गाने मेनू में हैं। वहाँ देखो।', 'गाने मेनू में हैं।'],
+    ['Menu kholo! Wahan Music hai.', 'Menu kholo!'],
+  ];
+  for (const [from, to] of cases) assert.equal(handler.limitWords(from), to, JSON.stringify(from));
 });
 
 test('the 11th message is refused with the exact limit message and never reaches the AI', async () => {
