@@ -59,12 +59,13 @@ test.before(async () => {
 test.after(async () => { if (browser) await browser.close(); });
 
 async function boot(options = {}) {
-  const { profileDown = false, viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
+  const { profileRow = null, profileDown = false, viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
   const data = extraTracks ? rows.concat(Array.from({ length: extraTracks }, (_, i) => ({ ...rows[0], id: 'x' + i, title: 'Extra ' + i, artist_name: i % 5 ? 'Extra artist' : null, created_at: new Date(2026, 9, 1 + (i % 28)).toISOString() }))) : rows;
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
   // the first entrance (black screen, once per browser session) is left out unless the test is about it
   if (!entrance) await context.addInitScript(() => { try { sessionStorage.setItem('navone-entered', '1'); } catch (_) { /* private mode */ } });
   if (profileDown) await context.addInitScript(() => { window.__profileDown = true; });
+  if (profileRow) await context.addInitScript(row => { window.__profileRow = row; }, profileRow);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push('pageerror: ' + error.message));
@@ -75,7 +76,7 @@ async function boot(options = {}) {
     errors.push('console: ' + text.slice(0, 200));
   });
   const supabase = `(()=>{const rows=${JSON.stringify(data)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
-    window.supabase={createClient:()=>({rpc:async()=>({data:${Boolean(options.owner)},error:null}),from:t=>{if(t==='archive_profiles'&&window.__profileDown){const o=new Proxy({},{get:(_,k)=>k==='then'?(res=>{window.__profileReads=(window.__profileReads||0)+1;setTimeout(()=>res({data:null,error:{message:'down'}}),window.__profileDelay||0)}):()=>o});return o}return q()},storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
+    window.supabase={createClient:()=>({rpc:async(n,a)=>(window.__rpc&&n!=='archive_owner_status')?window.__rpc(n,a):{data:${Boolean(options.owner)},error:null},from:t=>{if(t==='archive_profiles'&&window.__profileDown){const o=new Proxy({},{get:(_,k)=>k==='then'?(res=>{window.__profileReads=(window.__profileReads||0)+1;setTimeout(()=>res({data:null,error:{message:'down'}}),window.__profileDelay||0)}):()=>o});return o}if(t==='archive_profiles'&&window.__profileRow){const o=new Proxy({},{get:(_,k)=>k==='then'?(res=>res({data:window.__profileRow,error:null})):()=>o});return o}return q()},storage:{from:()=>({upload:async p=>{(window.__uploads=window.__uploads||[]).push(p);return{error:null}},remove:async l=>{(window.__removed=window.__removed||[]).push(...l);return{data:l,error:null}},getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
   const signedIn = options.owner ? '{id:"owner-1"}' : 'null';
   const clerk = 'window.__auth=[];window.Clerk={async load(){},user:' + signedIn + ',session:null,addListener(f){window.__auth.push(f);f({user:this.user})},mountSignIn(){},unmountSignIn(){}};';
   await page.route('**/*', async route => {
@@ -1621,5 +1622,47 @@ test('a profile that failed to load cannot be edited over', async () => {
   await page.waitForFunction(() => document.getElementById('jayeProfileEditor').open);
   assert.strictEqual(alerts.length, 1);
   assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+const savedProfile = { display_name: 'Jay', bio: '', gender: 'none', language: '', avatar_path: null, social_links: [], use_avatar_as_logo: false, room: { enabled: true, label: 'My room', pages: [{ title: 'Page one', text: 'kept' }] } };
+const openProfileEditor = async page => {
+  await page.waitForSelector('#jayeProfile [data-edit-profile]:not([hidden])', { state: 'attached' });
+  await page.evaluate(() => { document.getElementById('jayeProfile').showModal(); document.querySelector('#jayeProfile [data-edit-profile]').click(); });
+  await page.waitForFunction(() => document.getElementById('jayeProfileEditor').open);
+};
+
+test('saving the profile keeps the Room pages', async () => {
+  const { page, context, errors } = await boot({ noWebGL: true, owner: true, profileRow: savedProfile });
+  await openProfileEditor(page);
+  // The database answers a profile save without the Room.
+  await page.evaluate(() => { window.__rpc = async () => ({ data: { display_name: 'Jay', bio: 'new', gender: 'none', language: '', avatar_path: null, social_links: [], use_avatar_as_logo: false }, error: null }); });
+  await page.evaluate(() => document.querySelector('#jayeProfileEditor .jp-save').click());
+  await page.waitForFunction(() => !document.getElementById('jayeProfileEditor').open);
+  await page.evaluate(() => document.querySelector('#jayeProfile [data-edit-room]').click());
+  assert.deepStrictEqual(await page.$$eval('[data-room-page] [data-title]', list => list.map(x => x.value)), ['Page one']);
+  assert.deepStrictEqual(errors, []);
+  await context.close();
+});
+
+test('a new photo is only removed when the save really failed', async () => {
+  const { page, context } = await boot({ noWebGL: true, owner: true, profileRow: savedProfile });
+  const photo = { name: 'me.png', mimeType: 'image/png', buffer: Object.values(IMAGES)[0] };
+  const save = () => page.evaluate(() => document.querySelector('#jayeProfileEditor .jp-save').click());
+  // Refused by the database: the upload is taken back.
+  await openProfileEditor(page);
+  await page.setInputFiles('#jpAvatarFile', photo);
+  await page.evaluate(() => { window.__rpc = async () => ({ data: null, error: { message: 'refused', code: '23514' } }); });
+  await save();
+  await page.waitForFunction(() => !document.getElementById('jpEditorError').hidden);
+  assert.deepStrictEqual(await page.evaluate(() => window.__removed), await page.evaluate(() => window.__uploads));
+  // Saved, but the reply was lost: the photo stays and the editor closes.
+  await page.evaluate(() => {
+    window.__removed = []; window.__uploads = [];
+    window.__rpc = async (name, args) => { window.__profileRow = { ...window.__profileRow, avatar_path: args.p_avatar_path }; return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } }; };
+  });
+  await save();
+  await page.waitForFunction(() => !document.getElementById('jayeProfileEditor').open);
+  assert.deepStrictEqual(await page.evaluate(() => window.__removed), []);
   await context.close();
 });
