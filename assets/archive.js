@@ -982,13 +982,26 @@ function neighbourTrack(step){
  return at<0?null:tracks[at+step]||null;
 }
 // Play another track; a viewer that is showing the current one moves with it.
-function followTrack(next){
+// autoMove remembers a track the queue moved to by itself (or from the lock screen), so that a file which will not play is passed over.
+let autoMove=null,skipped=0;
+function followTrack(next,step=1){
  if(!next)return;
+ autoMove={id:next.id,step};
  const viewer=$('entryViewer');
  if(viewer.open&&viewer.classList.contains('music-view')&&viewer.dataset.entryId===persistentAudio.dataset.entryId)openEntryViewer(next);
  startAudio(next);
 }
 persistentAudio.addEventListener('ended',()=>followTrack(neighbourTrack(1)));
+persistentAudio.addEventListener('playing',()=>{autoMove=null;skipped=0});
+// Offline every file fails, so nothing is skipped then; and never more than three in a row.
+persistentAudio.addEventListener('error',()=>{
+ const id=persistentAudio.dataset.entryId,move=autoMove;
+ if(!move||move.id!==id)return;
+ autoMove=null;
+ if(navigator.onLine===false||skipped>=3)return;
+ const next=trackBeside(id,move.step);
+ if(next){skipped++;followTrack(next,move.step)}
+});
 if(navigator.mediaSession&&window.MediaMetadata){
  const session=navigator.mediaSession;
  const on=(action,handler)=>{try{session.setActionHandler(action,handler)}catch{}};
@@ -1021,7 +1034,7 @@ if(navigator.mediaSession&&window.MediaMetadata){
  persistentAudio.addEventListener('play',()=>{try{session.playbackState='playing'}catch{}});
  persistentAudio.addEventListener('pause',()=>{try{session.playbackState=persistentAudio.dataset.entryId?'paused':'none'}catch{}});
  ['loadedmetadata','durationchange','timeupdate','seeked'].forEach(name=>persistentAudio.addEventListener(name,updateMediaPosition));
- on('previoustrack',()=>{const back=neighbourTrack(-1);if(persistentAudio.currentTime>3||!back)persistentAudio.currentTime=0;else followTrack(back)});
+ on('previoustrack',()=>{const back=neighbourTrack(-1);if(persistentAudio.currentTime>3||!back)persistentAudio.currentTime=0;else followTrack(back,-1)});
  on('play',()=>persistentAudio.play().catch(console.warn));
  on('pause',()=>persistentAudio.pause());
  on('stop',stopPlayer);
