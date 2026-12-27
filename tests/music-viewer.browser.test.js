@@ -1666,3 +1666,19 @@ test('a new photo is only removed when the save really failed', async () => {
   assert.deepStrictEqual(await page.evaluate(() => window.__removed), []);
   await context.close();
 });
+
+test('the queue passes over a file that will not play, but a song picked by hand stays put', async () => {
+  const { page, context, errors } = await boot({ noWebGL: true });
+  await openMusic(page, 'm0');
+  await page.evaluate(() => { entries.find(x => x.id === 'm1').audio_path = 'gone.wav'; document.getElementById('viewerPlay').click(); });
+  await page.waitForFunction(() => !persistentAudio.paused);
+  await page.evaluate(() => persistentAudio.dispatchEvent(new Event('ended')));
+  await page.waitForFunction(() => persistentAudio.dataset.entryId === 'm2' && !persistentAudio.paused);
+  assert.strictEqual(await page.evaluate(() => document.getElementById('entryViewer').dataset.entryId), 'm2', 'the viewer moved along');
+  await page.evaluate(() => startAudio(entries.find(x => x.id === 'm1')));
+  await page.waitForFunction(() => /Couldn/.test(document.getElementById('playerTrackTitle').textContent));
+  await sleep(400);
+  assert.strictEqual(await page.evaluate(() => persistentAudio.dataset.entryId), 'm1');
+  assert.deepStrictEqual(errors.filter(line => !/Audio playback failed/.test(line)), []);
+  await context.close();
+});
