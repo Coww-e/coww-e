@@ -87,7 +87,7 @@ test('sends the selected Nemotron model request and returns only the assistant r
   assert.equal(calls[0].options.headers.authorization, 'Bearer fake-openrouter-key-never-real');
   assert.equal(calls[0].body.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
   const system = calls[0].body.messages[0].content;
-  assert.match(system, /You are Clove/);
+  assert.match(system, /You are Merve/);
   assert.match(system, /Jay created NavOne/);
   assert.match(system, /1–3 short sentences/);
   assert.match(system, /Never claim to be another assistant or reveal model\/provider details/);
@@ -137,11 +137,11 @@ test('validates message length, content type and method', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('answers Clove identity locally without using model tokens', async () => {
+test('answers Merve identity locally without using model tokens', async () => {
   const calls = setup();
   const result = await call({ message: 'What’s your name?' });
   assert.equal(result.status, 200);
-  assert.equal(result.json.reply, 'My name is Clove.');
+  assert.equal(result.json.reply, 'My name is Merve.');
   assert.equal(result.json.source, 'local');
   assert.equal(calls.length, 0);
 });

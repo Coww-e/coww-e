@@ -125,7 +125,7 @@ function start() {
   function apply() {
     if (!stage) return;
     // while she is hidden by the visitor the page is not watched at all; while only a full-screen page covers her, it is (to know when there is room again)
-    // Clove is a full-screen view: stop page-layout observers while it is open.
+    // Merve is a full-screen view: stop page-layout observers while it is open.
     const watchWorld = !userHidden && !inChat();
     if (watchWorld && !worldOn) { world.start(); worldOn = true; }
     else if (!watchWorld && worldOn) { world.stop(); worldOn = false; }
