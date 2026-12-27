@@ -962,51 +962,26 @@ input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:
 /* First entrance (once per browser session). A black screen with a thin line down the middle. The NavOne wordmark stays on the left of the line; on the right one word rolls up into the next (Notes & Letters, Ink House, Souvenirs, Archive), slowly, like a reel. Then the black opens along the line, each half carrying its words away, and the page rises underneath. Everything that moves here is transform or opacity, so it keeps its pace even while the page is busy loading. assets/entrance.js decides when it opens; without it, or with reduced motion, none of this shows. */
 .entrance{display:none}
 html.entrance-on{overflow:hidden}
-html.entrance-on .entrance,.entrance.is-open{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;color:#fff;font:400 clamp(19px,5.8vw,36px)/1.25 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.012em;touch-action:none;-webkit-user-select:none;user-select:none}
-.en-half{position:absolute;top:0;bottom:0;width:50.1%;display:flex;font-style:normal;align-items:center;background:#050506;will-change:transform;transition:transform 1s cubic-bezier(.77,0,.18,1)}
-.en-l{left:0;justify-content:flex-end;padding-right:calc(.1% + .42em)}
-.en-r{right:0;justify-content:flex-start;padding-left:calc(.1% + .42em)}
-.entrance.is-open .en-l{transform:translateX(-101%)}
-.entrance.is-open .en-r{transform:translateX(101%)}
-.entrance.is-open .en-mark{transform:translateX(-50.6vw);opacity:0}
-.en-line{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:rgba(255,255,255,.38);transform:scaleY(0);will-change:transform;animation:en-line .7s cubic-bezier(.65,0,.2,1) 1.3s forwards}
-@keyframes en-line{to{transform:scaleY(1)}}
-.en-win{height:1.25em;line-height:1.25em;white-space:nowrap;opacity:0;animation:en-fade .4s cubic-bezier(.3,0,.2,1) 1.8s forwards}
+html.entrance-on .entrance,.entrance.is-open{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#050506;color:#fff;font:400 clamp(13px,3.6vw,19px)/1.6 'Jaye Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+/* The stars, the name and the dive are drawn on the canvas (entrance-fx.js). Once it is painting, the black is its own, so the page can show through the O. */
+.entrance.fx{background:transparent!important}
+.en-canvas{position:absolute;inset:0;width:100%;height:100%}
+.en-fixed{position:absolute;left:50%;top:50%;width:min(88vw,640px);transform:translate(-50%,-50%);opacity:0}
+.en-fixed img{display:block;width:100%;height:auto}
+.entrance.nofx .en-fixed{animation:en-fade .7s ease-out forwards}
 @keyframes en-fade{to{opacity:1}}
-/* The name is plotted like a chart of stars first: stars on the corners of the letters, a course between them, hairline letters.
-   Then it is inked and moves to its place beside the line. Wipes, the glide and the fades are transform and opacity only.
-   It is laid out three times its resting size (13em wide) and scaled down, so it is sharp while big. */
-.en-mark{position:absolute;z-index:1;left:calc(50% - 6.5em);top:calc(50% - 1.35em);width:13em;height:2.7em;font-style:normal;pointer-events:none;transition:transform 1s cubic-bezier(.77,0,.18,1),opacity .3s linear .55s}
-.en-fixed{display:block;position:relative;width:100%;height:100%;animation:en-glide .6s cubic-bezier(.7,0,.2,1) 1.4s forwards}
-@keyframes en-glide{to{transform:translateX(-2.586em) scale(.33333)}}
-.en-wipe{position:absolute;left:-3%;right:-3%;top:-14%;bottom:-14%;overflow:hidden;transform:translateX(-100%);animation:en-wipe .85s cubic-bezier(.45,0,.35,1) .1s forwards}
-.en-wipe>span{position:absolute;inset:0;transform:translateX(100%);animation:en-wipe .85s cubic-bezier(.45,0,.35,1) .1s forwards}
-.en-wipe svg,.en-wipe img{display:block;position:absolute;left:2.83%;top:10.94%;width:94.34%;height:78.12%}
-.en-ink,.en-ink>span{animation-duration:.55s;animation-delay:.8s}
-@keyframes en-wipe{to{transform:translateX(0)}}
-.en-chart{animation:en-wipe .85s cubic-bezier(.45,0,.35,1) .1s forwards,en-gone .3s linear 1.3s forwards}
-@keyframes en-gone{to{opacity:0}}
-.en-chart path,.en-chart polyline{vector-effect:non-scaling-stroke}
-.en-route{fill:none;stroke:#fff;stroke-width:1px;stroke-dasharray:2 4;opacity:.45}
-.en-outline{fill:none;stroke:#fff;stroke-width:1px;opacity:.6}
-.en-stars{fill:#fff}
-/* one bright star rides the front of the drawing */
-.en-pen{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;animation:en-pen .85s cubic-bezier(.45,0,.35,1) .1s forwards}
-.en-pen b{position:absolute;left:-4px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(255,255,255,.55)}
-@keyframes en-pen{0%{opacity:0;transform:translateX(0)}8%,88%{opacity:1}100%{opacity:0;transform:translateX(100%)}}
-.en-win{position:relative;overflow:hidden}
-.en-reel{display:block;will-change:transform;animation:en-reel 2.2s linear 1.55s forwards}
-.en-reel>span{display:block;height:1.25em;line-height:1.25em}
+.en-win{position:absolute;left:0;right:0;top:calc(50% + min(9.2vw,67px) + 26px);height:1.6em;overflow:hidden;text-align:center;white-space:nowrap;text-transform:uppercase;letter-spacing:.42em;text-indent:.42em;color:#c9cfdd;opacity:0;animation:en-fade .3s ease-out 1.65s forwards;transition:opacity .15s}
+.en-reel{display:block;will-change:transform;animation:en-reel 1.6s linear 1.65s forwards}
+.en-reel>span{display:block;height:1.6em;line-height:1.6em}
 @keyframes en-reel{
-  0%{transform:translateY(0)}
-  34.6%{transform:translateY(0);animation-timing-function:cubic-bezier(.6,0,.25,1)}
-  53.8%{transform:translateY(-1.25em)}
-  57.7%{transform:translateY(-1.25em);animation-timing-function:cubic-bezier(.6,0,.25,1)}
-  76.9%{transform:translateY(-2.5em)}
-  80.8%{transform:translateY(-2.5em);animation-timing-function:cubic-bezier(.6,0,.25,1)}
-  100%{transform:translateY(-3.75em)}
+  0%,16%{transform:translateY(0);animation-timing-function:cubic-bezier(.6,0,.25,1)}
+  30%,42%{transform:translateY(-1.6em);animation-timing-function:cubic-bezier(.6,0,.25,1)}
+  56%,68%{transform:translateY(-3.2em);animation-timing-function:cubic-bezier(.6,0,.25,1)}
+  82%,100%{transform:translateY(-4.8em)}
 }
-.entrance.is-open .en-line{animation:none;opacity:0;transition:opacity .25s linear}
+.entrance.is-open{pointer-events:none}
+.entrance.is-open .en-win{animation:none;opacity:0}
+.entrance.nofx.is-open{opacity:0;transition:opacity .5s ease}
 .entrance.is-open /* the header waits for the black to open, then plays its own entrance */
 html.entrance-on .top.is-entering,html.entrance-on .top.is-entering *,html.entrance-on .top.is-entering *:before,html.entrance-on .top.is-entering *:after,html.entrance-on .top.is-entering:after{animation-play-state:paused!important}
 /* the picture under the black: the marks rise one after another, the statue fades in */

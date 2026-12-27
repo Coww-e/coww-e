@@ -970,12 +970,13 @@ test('the home picture is the looping video with a still statue over it: placed 
   }
 });
 
-test('the first entrance (black screen, a line, one word rolling into the next) opens by itself, leaves the page working, and is not shown again in the same tab, on a link with a hash, or with reduced motion', { skip }, async () => {
+test('the first entrance (stars gather into the name, words roll, a dive through the O) opens by itself, leaves the page working, and is not shown again in the same tab, on a link with a hash, or with reduced motion', { skip }, async () => {
   const { page, context, errors } = await boot({ entrance: true });
   const first = await page.evaluate(() => window.__first);
   assert.ok(first.on && first.covers, 'the entrance covers the whole screen when the page is first drawn');
   assert.strictEqual(first.words, 'NavOne|Notes & Letters|Ink House|Souvenirs|Archive');
   assert.strictEqual(first.logoOpacity, '0', 'the logo waits under the black');
+  await page.waitForSelector('#entrance.fx', { state: 'attached', timeout: 4000 });   // the worker is painting it
   await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 9000 });
   const opened = await page.evaluate(() => ({ at: window.__enteredAt, on: document.documentElement.classList.contains('entrance-on'), flag: sessionStorage.getItem('navone-entered') }));
   assert.ok(opened.at > 1600 && opened.at < 6600, 'it opens by itself after the minimum time and well before the 6.5 second safety stop (opened at ' + Math.round(opened.at) + ' ms)');
