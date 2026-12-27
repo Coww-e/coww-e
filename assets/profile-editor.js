@@ -203,12 +203,18 @@
  }
  function renumberRoomRows(){roomRows.querySelectorAll('[data-room-page] summary strong').forEach((node,i)=>node.textContent='Page '+(i+1))}
  // An editor filled with the stand-in values would overwrite the saved profile on Save, so it opens only once the real one is here.
+ let opening=false;
  async function whenLoaded(open){
-  if(!profileLoaded){
-   await loadProfile();
-   if(!profileLoaded){alert('Your saved profile could not be loaded. Check your connection and try again.');return}
-  }
-  open();
+  if(opening)return;                                      // a second tap while the profile is on its way
+  opening=true;
+  try{
+   if(!profileLoaded){
+    await loadProfile();
+    if(!dialog.open)return;                               // closed while waiting
+    if(!profileLoaded){alert('Your saved profile could not be loaded. Check your connection and try again.');return}
+   }
+   open();
+  }finally{opening=false}
  }
  function openRoomEditor(){
   if(!isOwner)return;
@@ -239,7 +245,7 @@
   try{
    const result=await client.rpc('save_archive_room',{p_room:draft,p_display_name:(profile.display_name||config.name||'Jaye').trim().slice(0,40)});
    if(result.error)throw result.error;
-   profile.room=result.data;profileExists=true;
+   profileVersion++;profile.room=result.data;profileExists=true;
    const used=new Set(roomPaths(draft.pages));
    removeRoomFiles([...new Set([...before,...roomUploads])].filter(path=>!used.has(path)));
    roomUploads.clear();render();roomEditor.close();
@@ -440,7 +446,7 @@
     p_use_avatar_as_logo:useAvatarAsLogo.checked
    });
    if(result.error)throw result.error;
-   profile=result.data;profileExists=true;
+   profileVersion++;profile=result.data;profileExists=true;
    if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.startsWith('profile/')){
     const removed=await client.storage.from('archive-media').remove([oldAvatar]);
     if(removed.error)console.warn('Old profile image could not be removed:',removed.error);
@@ -489,17 +495,26 @@
   if(!isOwner&&roomEditor.open)roomEditor.close();
   render();
  }
- async function loadProfile(){
-  try{
-   const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo,room').limit(1).maybeSingle();
-   if(result.error)throw result.error;
-   if(result.data){profile={...profile,...result.data};profileExists=true;}
-   profileLoaded=true;
-  }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
-  render();
+ // One read at a time: every caller shares the request in flight. A read that was overtaken by a save is thrown away.
+ let profileRequest=null,profileVersion=0;
+ function loadProfile(){
+  if(profileRequest)return profileRequest;
+  const version=profileVersion;
+  profileRequest=(async()=>{
+   try{
+    const result=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo,room').limit(1).maybeSingle();
+    if(result.error)throw result.error;
+    if(result.data&&version===profileVersion){profile={...profile,...result.data};profileExists=true;}
+    profileLoaded=true;
+   }catch(error){console.warn('Saved profile is not available yet; using the current profile defaults.',error)}
+   finally{profileRequest=null}
+   render();
+  })();
+  return profileRequest;
  }
  loadProfile();
- window.addEventListener('online',()=>{if(!profileLoaded)loadProfile()});
+ // Back online while a doomed read is still in flight: let it end, then try again.
+ window.addEventListener('online',()=>{Promise.resolve(profileRequest).then(()=>{if(!profileLoaded)loadProfile()})});
  // Keep the profile overview in sync with the Feed's published-entry list.
  window.addEventListener('cowcos:archive-updated',render);
  window.addEventListener('load',render,{once:true});

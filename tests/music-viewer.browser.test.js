@@ -75,7 +75,7 @@ async function boot(options = {}) {
     errors.push('console: ' + text.slice(0, 200));
   });
   const supabase = `(()=>{const rows=${JSON.stringify(data)};const q=()=>{const o=new Proxy({},{get:(t,k)=>k==='then'?(res=>res({data:rows,error:null,count:rows.length})):()=>o});return o};
-    window.supabase={createClient:()=>({rpc:async()=>({data:${Boolean(options.owner)},error:null}),from:t=>{if(t==='archive_profiles'&&window.__profileDown){const o=new Proxy({},{get:(_,k)=>k==='then'?(res=>res({data:null,error:{message:'down'}})):()=>o});return o}return q()},storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
+    window.supabase={createClient:()=>({rpc:async()=>({data:${Boolean(options.owner)},error:null}),from:t=>{if(t==='archive_profiles'&&window.__profileDown){const o=new Proxy({},{get:(_,k)=>k==='then'?(res=>{window.__profileReads=(window.__profileReads||0)+1;setTimeout(()=>res({data:null,error:{message:'down'}}),window.__profileDelay||0)}):()=>o});return o}return q()},storage:{from:()=>({getPublicUrl:p=>({data:{publicUrl:'https://site.test/'+p}})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})}})();`;
   const signedIn = options.owner ? '{id:"owner-1"}' : 'null';
   const clerk = 'window.__auth=[];window.Clerk={async load(){},user:' + signedIn + ',session:null,addListener(f){window.__auth.push(f);f({user:this.user})},mountSignIn(){},unmountSignIn(){}};';
   await page.route('**/*', async route => {
@@ -1596,18 +1596,30 @@ test('a profile that failed to load cannot be edited over', async () => {
   const { page, context, errors } = await boot({ noWebGL: true, owner: true, profileDown: true });
   const alerts = [];
   page.on('dialog', dialog => { alerts.push(dialog.message()); dialog.accept(); });
-  const press = () => page.evaluate(() => { const b = document.querySelector('[data-edit-profile]'); if (b) b.click(); return !!b; });
-  await page.evaluate(() => document.getElementById('tab-profile')?.click());
-  await page.waitForSelector('[data-edit-profile]', { state: 'attached' });
-  const editorOpen = () => page.evaluate(() => [...document.querySelectorAll('dialog[open]')].some(d => d.querySelector('input[name=display_name], input[type=file]')));
+  const press = () => page.evaluate(() => document.querySelector('#jayeProfile [data-edit-profile]').click());
+  const editorOpen = () => page.evaluate(() => document.getElementById('jayeProfileEditor').open);
+  await page.waitForSelector('#jayeProfile [data-edit-profile]', { state: 'attached' });
+  await page.waitForFunction(() => window.__profileReads === 1);
+  // Slow and failing: taps and reconnects while a read is in flight share it.
+  await page.evaluate(() => { window.__profileDelay = 600; document.getElementById('jayeProfile').showModal(); });
   await press();
-  await sleep(500);
+  await press();
+  await page.evaluate(() => { dispatchEvent(new Event('online')); dispatchEvent(new Event('online')); });
+  assert.strictEqual(await page.evaluate(() => window.__profileReads), 2, 'one read in flight, however many ask');
+  await sleep(1600);
+  assert.strictEqual(await page.evaluate(() => window.__profileReads), 3, 'reconnecting during a failing read tries once more afterwards');
   assert.strictEqual(await editorOpen(), false, 'no editor on fallback values');
-  assert.match(alerts[0] || '', /could not be loaded/);
-  await page.evaluate(() => { window.__profileDown = false; });
+  assert.strictEqual(alerts.length, 1, 'one message, not one per tap');
+  assert.match(alerts[0], /could not be loaded/);
+  // Closed while waiting: the editor does not pop up on its own.
   await press();
-  await sleep(500);
-  assert.strictEqual(await editorOpen(), true, 'the editor opens once the profile has loaded');
+  await page.evaluate(() => { window.__profileDown = false; document.getElementById('jayeProfile').close(); });
+  await sleep(900);
+  assert.strictEqual(await editorOpen(), false);
+  await page.evaluate(() => document.getElementById('jayeProfile').showModal());
+  await press();
+  await page.waitForFunction(() => document.getElementById('jayeProfileEditor').open);
+  assert.strictEqual(alerts.length, 1);
   assert.deepStrictEqual(errors, []);
   await context.close();
 });

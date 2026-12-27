@@ -8,7 +8,7 @@
 import { FAQ, PLACES } from './faq.js';
 
 const API = '/api/plana-chat';
-const MAX_WORDS = 40;                                   // an answer is never longer than this (the server enforces it too; this only guards the display)
+const MAX_WORDS = 15;                                   // an answer is never longer than this (the server enforces it too; this only guards the display)
 const LIMIT_TEXT = 'Your message limit has been reached.';
 const MARGIN = 8, GAP = 6;
 const CTX_OK = new Set(['archive', 'images', 'music', 'notes', 'learn', 'studio', 'support', 'profile', 'menu', 'music-popup', 'note-popup']);
