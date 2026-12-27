@@ -155,7 +155,7 @@
  const roomPage=byId('roomPage'),roomCount=byId('roomCount'),roomNav=byId('roomNav'),roomPrev=byId('roomPrev'),roomNext=byId('roomNext');
  let roomItems=[],roomAt=0;
  // Only https (or this site's own) addresses are used for media; anything else is dropped.
- const roomUrl=value=>{try{const u=new URL(String(value||'').trim(),location.href);return u.protocol==='https:'||u.origin===location.origin?u.href:''}catch{return ''}};
+ const roomUrl=value=>{const text=String(value||'').trim();if(!text)return '';try{const u=new URL(text,location.href);return u.protocol==='https:'||u.origin===location.origin?u.href:''}catch{return ''}};
  const roomText=(value,max)=>String(value??'').replace(/\r\n?/g,'\n').trim().slice(0,max);
  function roomPages(){
   const source=window.JAYE_ROOM||me.room||{};
@@ -239,6 +239,7 @@
   if(top!=='agent'){stopAgentViewport();resetAgent()}else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
   document.documentElement.classList.toggle('jv-agent',top==='agent');
   if(top!=='learn')cleanupLearnDemo();
+  if(top!=='room')roomPage.querySelectorAll('video').forEach(video=>video.pause());
   Object.entries(pages).forEach(([name,el])=>{
    const open=name===top;
    if(open&&el.hidden){el.hidden=false;fresh.push(el);if(name==='studio')drawStudio();if(name==='learn')fillDemo();if(name==='room'){loadSign();drawRoom(0)}}
@@ -296,27 +297,6 @@
   el.addEventListener('close',()=>{if(!el.open&&stack[stack.length-1]===name)back()});
   el.addEventListener('click',ev=>{if(ev.target===el)back()});
  });
-// Cowcos wordmark: while the drawer is open, the first C and the c of "cos" trade places every 5 seconds.
- // The C shrinks to a c as it crosses and the c grows into a C, so the word always reads Cowcos with a capital first letter.
- (()=>{
-  const text=menu.querySelector('.jn-wordmark-text'),chars=text?text.querySelectorAll('.cowcos-char'):[];
-  if(chars.length<6)return;
-  const first=chars[0],third=chars[3];let first_t=0,every=0;
-  const measure=()=>{
-   const cs=getComputedStyle(first),pen=document.createElement('canvas').getContext('2d');
-   pen.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
-   const tall=pen.measureText('C').actualBoundingBoxAscent,low=pen.measureText('c').actualBoundingBoxAscent;
-   const shrink=tall>0&&low>0?Math.min(.9,Math.max(.55,low/tall)):.74;
-   text.style.setProperty('--swap-dx',((third.offsetLeft+third.offsetWidth/2)-(first.offsetLeft+first.offsetWidth/2))+'px');
-   text.style.setProperty('--swap-shrink',shrink.toFixed(3));
-   text.style.setProperty('--swap-grow',(1/shrink).toFixed(3));
-  };
-  const swap=()=>{if(!menu.open||calm.matches)return;measure();text.classList.remove('is-swapping');void text.offsetWidth;text.classList.add('is-swapping')};
-  let entering=0;
-  const stop=()=>{clearTimeout(first_t);clearTimeout(entering);clearInterval(every);text.classList.remove('is-swapping','is-entering')};
-  text.addEventListener('animationend',ev=>{if(ev.animationName==='cowcos-swap-a')text.classList.remove('is-swapping')});
-  new MutationObserver(()=>{stop();if(menu.open){if(!calm.matches&&!menu.classList.contains('is-returning')){text.classList.add('is-entering');entering=setTimeout(()=>text.classList.remove('is-entering'),1300)}first_t=setTimeout(()=>{swap();every=setInterval(swap,5000)},2200)}}).observe(menu,{attributes:true,attributeFilter:['open']});
- })();
  [menu,profile,studio,learn,support,agent,room].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
