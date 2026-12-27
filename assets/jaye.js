@@ -72,7 +72,7 @@
    '<div class="jl-demo-wrap"><p class="jl-demo-heading">Section navigation demonstration</p><div class="jl-demo" id="swipeDemo"><div class="jl-tabs" role="group" aria-label="Demo sections">'+['Images','Music','Notes','All'].map((n,i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+n+'</button>').join('')+'</div><div class="jl-pad" aria-live="polite"><strong>Images</strong><span>Swipe here</span></div></div></div>')+
   lesson('05','Getting around','The header is your quiet control strip.','<div class="jl-feature"><div class="jl-feature-copy"><h3>The header</h3><p>The NavOne mark returns you to the top of the archive. Search opens the quick search for entries, while the menu reveals Feed, Studio, Profile and Learn, alongside Sign In and Policies &amp; Support. On smaller screens, the menu takes the place of the About control.</p></div><div class="jl-demo-wrap"><p class="jl-demo-heading">Header detail</p><div class="jl-header-art" aria-label="Illustration of the NavOne header"><span class="jl-header-mark"><i></i><b></b></span><span class="jl-header-word"><strong>NavOne</strong><small>COLLECTED MEMORIES</small></span><span class="jl-header-spacer"></span><span class="jl-header-search" aria-hidden="true"></span><span class="jl-header-menu" aria-hidden="true"><i></i><i></i></span></div></div></div><p>Use the back arrow or your phone’s Back control to close the current view and return to the previous one.</p>')+
   lesson('06','Profile','A personal identity, shaped by NavOne.','<p>Choose Profile from the menu to open the compact profile card. NavOne can update its details at any time using Edit; visitors see only the information that has been added.</p>'+feature('Identity','Set a display name, add an optional profile picture and write a short bio. A gender symbol can appear beside the name when selected; it can also be hidden.',null)+feature('Language &amp; links','Choose a language or enter another one. Add up to five social links from the supported platforms; only links added by NavOne appear on the public profile.',null)+feature('Profile photo as header mark','NavOne can switch on “Use profile photo as logo”. When enabled, the photo appears inside the existing square in the header. Switch it off to restore the original NavOne mark. This setting is optional and can be changed later.',{heading:'Profile identity preview',content:'<div class="jl-profile-art"><div class="jl-profile-art-head"><span class="jl-profile-art-avatar">C</span><div><strong>Display name <em>♂</em></strong><small>ENGLISH</small></div></div><p>A short introduction, written by NavOne.</p><div class="jl-profile-art-links"><i></i><i></i><i></i></div><div class="jl-profile-art-rule"></div><small class="jl-profile-art-foot">OPTIONAL DETAILS · NAVONE CONTROLLED</small></div>'})+ '<p class="jl-profile-note">The profile also includes a live Archive Index, built from the published entries already loaded for the Feed. It shows the total entry count, separate Image / Music / Note counts, a collection fingerprint bar with the visual, text and sound percentages, the latest addition with its type and date, and the first-entry and last-updated dates. The overview refreshes when the Feed archive list updates; it does not create a second copy of the archive or require extra profile fields. Profile details remain separate from archive entries.</p>')+
-  lesson('07','Guided help','Explore with a little guidance when you need it.','<div class="jl-guide-grid"><article class="jl-guide-card jl-guide-pixe"><span class="jl-guide-kicker">ON-PAGE GUIDE</span><h3>Pixe</h3><p>A quiet visual guide for exploring the archive. Tap the character to open quick help and follow simple pointers around the page.</p><p class="jl-guide-note">Pixe stays out of the way when a full-screen view is open.</p></article><article class="jl-guide-card jl-guide-clove"><span class="jl-guide-kicker">AI ASSISTANT</span><h3>Clove</h3><p>Ask about NavOne, archive features or a problem you are trying to solve. Clove can explain how things work, but does not make changes to your archive.</p><button type="button" class="jl-guide-action" data-go="agent">Ask Clove <span aria-hidden="true">↗</span></button></article></div>')+
+  lesson('07','Guided help','Explore with a little guidance when you need it.','<div class="jl-guide-grid"><article class="jl-guide-card jl-guide-pixe"><span class="jl-guide-kicker">ON-PAGE GUIDE</span><h3>Pixe</h3><p>A quiet visual guide for exploring the archive. Tap the character to open quick help and follow simple pointers around the page.</p><p class="jl-guide-note">Pixe stays out of the way when a full-screen view is open.</p></article><article class="jl-guide-card jl-guide-merve"><span class="jl-guide-kicker">AI ASSISTANT</span><h3>Merve</h3><p>Ask about NavOne, archive features or a problem you are trying to solve. Merve can explain how things work, but does not make changes to your archive.</p><button type="button" class="jl-guide-action" data-go="agent">Ask Merve <span aria-hidden="true">↗</span></button></article></div>')+
   lesson('08','Access','How archive permissions work.','<h3>Access &amp; Permissions</h3><p>Archive management and personalisation features are available only to accounts specifically authorised by NavOne.</p><p>To request access, sign in using the account you wish to have authorised. Visit <strong>Policies &amp; Support</strong> and submit an access request using the same account. This allows NavOne to identify it and review your request.</p><p>Once approved, you will receive your own personal archive link. This link gives you access to your designated archive space, which you can use and share as needed.</p><p>With access enabled, you can manage your archive and personalise its appearance. This includes making changes to details such as the archive heading, displayed name and other available profile elements, as well as adding, editing, publishing and removing your own entries.</p><p>Permissions are linked to the account approved by NavOne. Signing in alone does not grant management access, and sharing your archive link does not automatically authorise another account to make changes.</p><h3>Account Security</h3><p>Your password, one-time sign-in codes and recovery credentials are never required when requesting access. NavOne only needs to identify the account you used to sign in. Never share your password, one-time sign-in codes or recovery credentials. Keep your sign-in details private and use your personal archive link responsibly.</p>')+
   lesson('09','Managing the archive','NavOne controls stay out of the way until needed.','<p>Only an approved NavOne account sees the management controls. The <strong>Manage</strong> button is beside <strong>+ Add</strong> in the Feed toolbar. It is off by default, so Edit and Delete stay hidden while visitors browse. Turn on Manage to reveal the Edit and Delete controls on entries; choose Done to hide them again. This applies across Images, Music and Notes. Use + Add to create a new entry. Edit opens the entry editor, where you can update its content and optional details; Delete starts the separate removal confirmation. Signing in alone does not grant NavOne permissions.</p>')+  lesson('10','Policies &amp; Support','A clear route for questions and reports.','<p>Use Policies &amp; Support for technical issues, questions about an entry, feedback, access requests, permission enquiries or copyright concerns. Identify the relevant page or entry and explain the issue clearly so it can be reviewed.</p><button type="button" class="jl-legal-action" data-go="support">Open Policies &amp; Support</button>')+
 
@@ -90,7 +90,7 @@
  // Agent: one framed panel. The orb and the ring around the panel are the only decoration; the rest is plain text on dark.
  const SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg>';   // a plain asterisk
  const AGENT_PROMPTS=[['About NavOne','How does NavOne work?'],['Archive access','I need help with my Archive access.'],['Troubleshoot a problem','Help me troubleshoot a page that will not load.'],['Contact NavOne','How can I contact NavOne?']];
- const agent=page('jayeAgent','Clove','',
+ const agent=page('jayeAgent','Merve','',
   '<section class="ja-chat" aria-label="Agent chat">'+
   '<div class="ja-stage">'+
   '<div class="ja-welcome" id="agentWelcome"><span class="ja-orb" aria-hidden="true">'+SPARK+'</span><p class="ja-hello" id="agentHello">Hello!</p><h2 class="ja-ask">How can I help?</h2>'+
@@ -308,7 +308,7 @@
  let agentBusy=false,agentRequest=null,agentHistory=[];
  const agentGreeting=()=>{const user=window.Clerk&&window.Clerk.user,name=user?String(user.firstName||user.username||'').trim():'';return name?'Hello, '+name+'!':'Hello!'};
  const agentSync=()=>{agentInput.style.height='auto';agentInput.style.height=!agent.hidden&&agentInput.value?Math.min(agentInput.scrollHeight,120)+'px':'';agentSend.disabled=agentBusy||!agentInput.value.trim()};
- // Clove never types an address or a link to reach Jay: "[contact]" in a reply becomes this card.
+ // Merve never types an address or a link to reach Jay: "[contact]" in a reply becomes this card.
  const CONTACT_MARK=/\s*\[contact\]/gi,CONTACT_RAW=/(?:mailto:)?telekinesisk8@gmail\.com|(?:https?:\/\/)?(?:www\.)?instagram\.com\/cvechz\/?/gi;
  const contactCard=()=>{
   const box=document.createElement('div');box.className='ja-contact';
@@ -327,10 +327,10 @@
   if(role==='user')item.append(make('p','',value));
   else if(state==='error'){const card=make('div','ja-card');card.insertAdjacentHTML('afterbegin',icon('<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16.300v.2"/>'));card.append(make('p','',value));item.append(card)}
   else{
-   const orb=make('span','ja-orb ja-orb-xs');orb.setAttribute('aria-hidden','true');orb.innerHTML='<img src="/assets/clove-avatar.jpg" alt="" aria-hidden="true">';
+   const orb=make('span','ja-orb ja-orb-xs');orb.setAttribute('aria-hidden','true');orb.innerHTML='<img src="/assets/merve-avatar.jpg" alt="" aria-hidden="true">';
    const card=make('div','ja-card');
    if(state==='pending'){const line=make('p','ja-thinking','Thinking');line.insertAdjacentHTML('beforeend','<span class="ja-dots" aria-hidden="true"><i></i><i></i><i></i></span>');card.append(line)}
-   else{card.append(make('span','ja-who','Clove'));agentReply(card,value)}
+   else{card.append(make('span','ja-who','Merve'));agentReply(card,value)}
    item.append(orb,card);
   }
   agentChat.append(item);
@@ -356,7 +356,7 @@
    if(!liveText){
     const card=pending.querySelector('.ja-card');
     card.replaceChildren();
-    const who=document.createElement('span');who.className='ja-who';who.textContent='Clove';
+    const who=document.createElement('span');who.className='ja-who';who.textContent='Merve';
     liveText=document.createElement('p');liveText.style.whiteSpace='pre-wrap';
     card.append(who,liveText);
    }
@@ -366,7 +366,7 @@
   const finishReply=reply=>{
    const card=pending.querySelector('.ja-card');
    card.replaceChildren();
-   const who=document.createElement('span');who.className='ja-who';who.textContent='Clove';card.append(who);
+   const who=document.createElement('span');who.className='ja-who';who.textContent='Merve';card.append(who);
    agentReply(card,reply);
    pending.classList.remove('is-pending');
    agentChat.scrollTop=agentChat.scrollHeight;
@@ -400,7 +400,7 @@
    }
    buffer+=decoder.decode();
    if(buffer.trim())consume(buffer);
-   if(!completed)throw new Error('The response ended before Clove finished. Please try again.');
+   if(!completed)throw new Error('The response ended before Merve finished. Please try again.');
    if(!finalReply.trim())throw new Error('Agent returned an empty response. Please try again.');
    finishReply(finalReply.trim());
    agentHistory.push({role:'user',content:question},{role:'assistant',content:finalReply.trim()});if(agentHistory.length>8)agentHistory.splice(0,agentHistory.length-8);

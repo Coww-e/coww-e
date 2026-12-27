@@ -13,7 +13,7 @@ export const FAQ = [
   { q: 'What is Studio?', a: 'Search by title, artist, note text or tag, and filter by images, music or notes.', go: 'studio' },
   { q: 'What is Learn?', a: 'A short guide to the archive: the feed, search, music, notes and getting around.', go: 'learn' },
   { q: 'Who is Pixe?', a: 'That’s me, the little guide who lives on this site.' },
-  { q: 'Who is Clove?', a: 'NavOne’s AI assistant. Open the menu and choose Ask Clove.', go: 'agent' },
+  { q: 'Who is Merve?', a: 'NavOne’s AI assistant. Open the menu and choose Agent.', go: 'agent' },
   { q: 'How do I get around?', a: 'The menu at the top opens Feed, Studio, Profile, Learn and Support. The tabs switch between images, music and notes.', point: 'menu' },
   { q: 'Do I need to sign in?', a: 'No, anyone can browse. Signing in is only for approved accounts.' },
   { q: 'Can I reuse something?', a: 'Please ask first. Permission has to come from whoever owns the rights.', go: 'support' },
@@ -22,4 +22,4 @@ export const FAQ = [
 ];
 
 // the visitor-facing names of the places a question can lead to, used in the "take you there" button's label
-export const PLACES = { learn: 'Learn', profile: 'Profile', studio: 'Studio', support: 'Policies & Support', agent: 'Clove' };
+export const PLACES = { learn: 'Learn', profile: 'Profile', studio: 'Studio', support: 'Policies & Support', agent: 'Merve' };
