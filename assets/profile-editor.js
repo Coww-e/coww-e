@@ -420,7 +420,9 @@
   catch(error){setError(error.message);return}
   if(lang.length>60){setError('Language must be 60 characters or fewer.');return}
   saving=true;saveButton.disabled=true;saveButton.textContent='Saving…';setError('');
-  let uploadedPath=null;
+  // Read the whole form before the first wait: closing and reopening the editor refills it.
+  const sex=gender.value,asLogo=useAvatarAsLogo.checked;
+  let uploadedPath=null,keepUpload=false;
   const oldAvatar=profile.avatar_path||null;
   let nextAvatar=removeAvatar?null:oldAvatar;
   try{
@@ -435,25 +437,32 @@
     if(upload.error)throw /row-level security|unauthorized/i.test(upload.error.message||'')?new Error('The database is not allowing photo uploads yet, so nothing was saved.'):new Error('The photo upload failed, so nothing was saved. ('+upload.error.message+')');
     nextAvatar=uploadedPath;
    }
-   if(useAvatarAsLogo.checked&&!nextAvatar)throw new Error('Add a profile picture before using it as the header logo.');
-   const result=await client.rpc('save_archive_profile',{
+   if(asLogo&&!nextAvatar)throw new Error('Add a profile picture before using it as the header logo.');
+   let {data:saved,error}=await client.rpc('save_archive_profile',{
     p_display_name:name,
     p_bio:about,
-    p_gender:gender.value,
+    p_gender:sex,
     p_language:lang,
     p_avatar_path:nextAvatar,
     p_social_links:socialLinks,
-    p_use_avatar_as_logo:useAvatarAsLogo.checked
+    p_use_avatar_as_logo:asLogo
    });
-   if(result.error)throw result.error;
-   profileVersion++;profile=result.data;profileExists=true;
+   // No database code means the reply may have been lost after the save: look before removing the new photo.
+   if(error&&uploadedPath&&!error.code){
+    const check=await client.from('archive_profiles').select('display_name,bio,gender,language,avatar_path,social_links,use_avatar_as_logo').limit(1).maybeSingle();
+    if(check.error){keepUpload=true;throw new Error('The save could not be confirmed. Check your connection and refresh before trying again.')}
+    if(check.data?.avatar_path===uploadedPath){saved=check.data;error=null}
+   }
+   if(error)throw error;
+   // The reply has no Room in it, so it is laid over what is already here.
+   profileVersion++;profile={...profile,...saved};profileExists=true;
    if(oldAvatar&&oldAvatar!==nextAvatar&&oldAvatar.startsWith('profile/')){
     const removed=await client.storage.from('archive-media').remove([oldAvatar]);
     if(removed.error)console.warn('Old profile image could not be removed:',removed.error);
    }
    render();editor.close();
   }catch(error){
-   if(uploadedPath){
+   if(uploadedPath&&!keepUpload){
     try{
      const cleanup=await client.storage.from('archive-media').remove([uploadedPath]);
      if(cleanup.error)console.warn('Temporary profile image could not be removed after save failure.');
