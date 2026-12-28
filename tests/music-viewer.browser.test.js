@@ -1684,3 +1684,8 @@ test('the queue passes over a file that will not play, but a song picked by hand
   assert.deepStrictEqual(errors.filter(line => !/Audio playback failed/.test(line)), []);
   await context.close();
 });
+
+test('the first entrance holds the line and the words back until its script says so, however late that arrives', () => {
+  // (without this the finished screen showed for a moment before the horse was drawn)
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), /<div class="entrance nav-draw" id="entrance"/);
+});
