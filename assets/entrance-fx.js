@@ -192,7 +192,8 @@ function frame(now) {
   }
 
   if (!said.ready) { said.ready = 1; postMessage('ready'); }
-  if (!said.settle && t >= GLIDE + .32) { // the line and words come as the name is nearly home, so they do not cross it said.settle = 1; postMessage('settle'); }
+  // the line and words come when the name is nearly home, so they do not cross it
+  if (!said.settle && t >= GLIDE + .32) { said.settle = 1; postMessage('settle'); }
   if (t < END) requestAnimationFrame(frame); else postMessage('done');
 }
 onmessage = e => { if (e.data && e.data.canvas) start(e.data).catch(() => postMessage('failed')); };
