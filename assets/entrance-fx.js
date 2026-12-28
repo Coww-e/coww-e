@@ -46,7 +46,7 @@ function trace(pts, run, goal) {
 // the engraving and the strands are painted once, then only uncovered, which costs a phone next to nothing per frame
 const AREA = { x: -260, y: -60, w: 960, h: 660 };
 function sheet(k, paint, area = AREA) {
-  const c = new OffscreenCanvas(Math.ceil(area.w * k), Math.ceil(area.h * k)), g = c.getContext('2d');
+  const c = new OffscreenCanvas(Math.ceil(area.w * k), Math.ceil(area.h * k)), g = c.getContext('2d', paint && { willReadFrequently: true }); // painted by the processor, once
   g.setTransform(k, 0, 0, k, -area.x * k, -area.y * k); g.strokeStyle = '#fff';
   if (paint) paint(g);
   return { canvas: c, g, k };
@@ -55,30 +55,37 @@ function sheet(k, paint, area = AREA) {
 // fine curved lines across the inside of a shape, heavier where the light falls; the horse and the name share them,
 // so the two have one tone
 function engrave(g, inside, base = 0) {
-  g.save(); g.clip(inside, 'evenodd'); g.lineCap = 'butt';
+  g.lineCap = 'butt';
   if (base) { g.globalAlpha = base; g.fillStyle = '#fff'; g.fillRect(AREA.x, AREA.y, AREA.w + 400, AREA.h); }
-  const cx = -90, cy = 690;
+  // pieces of line that are lit alike are stroked together, then everything outside the shape is wiped off in one go:
+  // thousands of separate clipped strokes stall a weak phone
+  const cx = -90, cy = 690, shades = Array.from({ length: 10 }, () => new Path2D());
   for (let r = 180; r < 1260; r += 12.5)
     for (let a = -1.62; a < 0; a += .045) {
       const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
       if (x < -60 || x > 1150 || y < -60 || y > 610) continue; // nothing to engrave out there
-      const light = clamp(1 - Math.hypot(x - 520, y - 80) / 520);
-      g.globalAlpha = .22 + light * .68 + (base ? .3 : 0); g.lineWidth = .7 + light * 5.6 + (base ? 2.4 : 0);
-      g.beginPath(); g.arc(cx, cy, r, a, a + .048); g.stroke();
+      const light = clamp(1 - Math.hypot(x - 520, y - 80) / 520), path = shades[Math.round(light * 9)];
+      path.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); path.arc(cx, cy, r, a, a + .048);
     }
-  g.restore();
+  shades.forEach((path, n) => {
+    const light = n / 9;
+    g.globalAlpha = .22 + light * .68 + (base ? .3 : 0); g.lineWidth = .7 + light * 5.6 + (base ? 2.4 : 0); g.stroke(path);
+  });
+  g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.fill(inside, 'evenodd'); g.globalCompositeOperation = 'source-over';
 }
 
 // long strands that leave the mane and the tail and thin out to nothing
 function comb(g) {
   g.lineCap = 'round';
-  for (const s of strands) {
-    let last = s.curve[0];
-    for (let i = 1; i <= 40; i++) {
-      const u = i / 40, q = bend(s.curve, u);
-      g.globalAlpha = s.alpha * (1 - u) ** .7; g.lineWidth = s.width * (1 - u) + .3;
-      g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(q[0], q[1]); g.stroke();
-      last = q;
+  const kinds = [...new Set(strands.map(s => s.width))];
+  for (const width of kinds) {
+    const same = strands.filter(s => s.width === width);
+    // one stroke for the same step of every strand of this kind
+    for (let i = 1; i <= 26; i++) {
+      const u = i / 26;
+      g.globalAlpha = same[0].alpha * (1 - u) ** .7; g.lineWidth = width * (1 - u) + .3; g.beginPath();
+      for (const s of same) { const from = bend(s.curve, (i - 1) / 26), to = bend(s.curve, u); g.moveTo(from[0], from[1]); g.lineTo(to[0], to[1]); }
+      g.stroke();
     }
   }
 }
@@ -179,7 +186,7 @@ async function start({ canvas, w, h, dpr, to }) {
 
 function frame(now) {
   // a hitch makes the drawing wait for a moment instead of jumping ahead
-  if (last !== null) t += Math.min(now - last, 50) / 1000;
+  if (last !== null) t += Math.min(now - last, 100) / 1000; // (a slow phone still keeps time down to ten frames a second)
   last = now;
   const m = glide(span(t, GLIDE, END)), away = inOut(span(t, GLIDE, GLIDE + .55)), fade = 1 - away;
   const u = big.unit;
