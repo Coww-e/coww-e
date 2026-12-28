@@ -1689,3 +1689,21 @@ test('the first entrance holds the line and the words back until its script says
   // (without this the finished screen showed for a moment before the horse was drawn)
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), /<div class="entrance nav-draw" id="entrance"/);
 });
+
+test('on the live site a card asks for a lighter copy of an uploaded photo, and falls back to the original if that fails', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  const seen = await page.evaluate(() => {
+    window.imageUrl = p => 'https://vobfgcrkmsjbqkzhfdsu.supabase.co/storage/v1/object/public/archive-media/' + p;
+    return { here: cardSource('u/a.png', 1200, 'site.test'), live: cardSource('u/a.png', 1200, 'coww-e.vercel.app') };
+  });
+  assert.ok(!seen.here.includes('/_vercel/image') && !seen.here.includes('data-full'), 'elsewhere the original is used');
+  assert.ok(seen.live.startsWith('src="/_vercel/image?url=https%3A%2F%2Fvobf') && /&amp;w=1200&amp;q=85" data-full="https:\/\/vobf[^"]+u\/a\.png"$/.test(seen.live), seen.live);
+  const after = await page.evaluate(async () => {
+    const img = document.createElement('img'); img.dataset.full = 'https://site.test/assets/navone-wordmark.webp';
+    document.body.append(img); img.src = 'https://site.test/not-there.png';
+    await new Promise(done => { img.onload = done; setTimeout(done, 3000); });
+    return img.src;
+  });
+  assert.strictEqual(after, 'https://site.test/assets/navone-wordmark.webp');
+  await context.close();
+});
