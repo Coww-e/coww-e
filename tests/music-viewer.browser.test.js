@@ -1011,6 +1011,7 @@ test('a tap on the first entrance skips it', { skip }, async () => {
   await page.touchscreen.tap(195, 420);
   await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 3000 });
   assert.ok(await page.evaluate(() => window.__enteredAt) - tappedAt < 900, 'it opened at the tap, not after the full time');
+  assert.deepStrictEqual(page.workers().map(w => w.url()).filter(u => u.includes('entrance-fx')), [], 'a skipped entrance does not go on drawing unseen');
   await context.close();
   assert.deepStrictEqual(errors, []);
 });

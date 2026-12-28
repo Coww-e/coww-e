@@ -15,7 +15,7 @@ const glide = p => { p = clamp(p); return p * p * p * (p * (p * 6 - 15) + 10); }
 const span = (t, from, to) => clamp((t - from) / (to - from));
 let seed = 11;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // the same strands every time
-let ctx, K, W, H, big, home, name, shape, outline, eye, letters, word, lettering, gleam, engraving, strands, dust, t0 = null, said = {};
+let ctx, K, W, H, big, home, name, shape, outline, eye, letters, word, lettering, gleam, engraving, strands, dust, last = null, t = 0, said = {};
 
 const bend = (c, t) => [0, 1].map(k => { const v = 1 - t; return v * v * v * c[0][k] + 3 * v * v * t * c[1][k] + 3 * v * t * t * c[2][k] + t * t * t * c[3][k]; });
 
@@ -59,10 +59,12 @@ function engrave(g, inside, base = 0) {
   if (base) { g.globalAlpha = base; g.fillStyle = '#fff'; g.fillRect(AREA.x, AREA.y, AREA.w + 400, AREA.h); }
   const cx = -90, cy = 690;
   for (let r = 180; r < 1260; r += 12.5)
-    for (let a = -1.62; a < 0; a += .03) {
-      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, light = clamp(1 - Math.hypot(x - 520, y - 80) / 520);
+    for (let a = -1.62; a < 0; a += .045) {
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (x < -60 || x > 1150 || y < -60 || y > 610) continue; // nothing to engrave out there
+      const light = clamp(1 - Math.hypot(x - 520, y - 80) / 520);
       g.globalAlpha = .22 + light * .68 + (base ? .3 : 0); g.lineWidth = .7 + light * 5.6 + (base ? 2.4 : 0);
-      g.beginPath(); g.arc(cx, cy, r, a, a + .033); g.stroke();
+      g.beginPath(); g.arc(cx, cy, r, a, a + .048); g.stroke();
     }
   g.restore();
 }
@@ -143,7 +145,7 @@ function write(t, fade) {
 const ROOM = { x: 30, y: 254, w: 1090, h: 258 };
 
 async function start({ canvas, w, h, dpr, to }) {
-  const reply = await fetch('navone-wordmark.webp');
+  const reply = await fetch('navone-wordmark.webp', { cache: 'force-cache' }); // the page has just loaded it
   if (!reply.ok) throw new Error('no name');
   const picture = await createImageBitmap(await reply.blob());
   K = Math.min(dpr || 1, 2); W = w; H = h; canvas.width = Math.round(W * K); canvas.height = Math.round(H * K);
@@ -176,8 +178,10 @@ async function start({ canvas, w, h, dpr, to }) {
 }
 
 function frame(now) {
-  if (t0 === null) t0 = now;
-  const t = (now - t0) / 1000, m = glide(span(t, GLIDE, END)), away = inOut(span(t, GLIDE, GLIDE + .55)), fade = 1 - away;
+  // a hitch makes the drawing wait for a moment instead of jumping ahead
+  if (last !== null) t += Math.min(now - last, 50) / 1000;
+  last = now;
+  const m = glide(span(t, GLIDE, END)), away = inOut(span(t, GLIDE, GLIDE + .55)), fade = 1 - away;
   const u = big.unit;
   // the whole picture creeps closer until it leaves, so nothing ever stands quite still
   const near = 1 + .045 * inOut(t / GLIDE), ux = u * near, bx = W / 2 + (big.x - W / 2) * near, by = H / 2 + (big.y - H / 2) * near;
