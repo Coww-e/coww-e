@@ -48,11 +48,12 @@
     if (!canvas.transferControlToOffscreen || !window.Worker) throw new Error('no worker drawing');
     const worker = new Worker('assets/entrance-fx.js');
     const plain = () => { worker.terminate(); box.classList.remove('nav-move'); canvas.remove(); begin(); };
-    let patience = setTimeout(plain, 900);
+    let patience = setTimeout(plain, 1500);
     worker.onerror = () => { clearTimeout(patience); plain(); };
     worker.onmessage = ({ data }) => {
       clearTimeout(patience);
-      if (data === 'ready') patience = setTimeout(plain, 2500);
+      if (data === 'failed') plain();
+      else if (data === 'ready') patience = setTimeout(plain, 2500);
       else if (data === 'settle') { box.classList.add('nav-move'); begin(); patience = setTimeout(plain, 1500); }
       else if (data === 'done') { box.classList.remove('nav-move'); box.classList.add('nav-here'); worker.terminate(); }
     };
