@@ -987,6 +987,12 @@ html.entrance-on .entrance,.entrance.is-open{display:block;position:fixed;inset:
   100%{transform:translateY(-3.75em)}
 }
 .entrance.is-open .en-line{animation:none;opacity:0;transition:opacity .25s linear}
+/* the NavOne moment (assets/entrance-fx.js draws it on the canvas): the line and the words wait for it, and the picture of the name takes over once it has arrived */
+.en-nav{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;transition:opacity .2s linear}
+.entrance.nav-draw .en-line,.entrance.nav-draw .en-win,.entrance.nav-draw .en-reel{animation:none}
+.entrance.nav-draw .en-fixed,.entrance.nav-move .en-fixed{animation:none;opacity:0}
+.entrance.nav-here .en-fixed{animation:none;opacity:1}
+.entrance.nav-here .en-nav,.entrance.is-open .en-nav{opacity:0}
 .entrance.is-open /* the header waits for the black to open, then plays its own entrance */
 html.entrance-on .top.is-entering,html.entrance-on .top.is-entering *,html.entrance-on .top.is-entering *:before,html.entrance-on .top.is-entering *:after,html.entrance-on .top.is-entering:after{animation-play-state:paused!important}
 /* the picture under the black: the marks rise one after another, the statue fades in */

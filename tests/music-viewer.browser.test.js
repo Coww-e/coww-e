@@ -976,6 +976,7 @@ test('the first entrance (black screen, a line, one word rolling into the next) 
   assert.ok(first.on && first.covers, 'the entrance covers the whole screen when the page is first drawn');
   assert.strictEqual(first.words, 'NavOne|Notes & Letters|Ink House|Souvenirs|Archive');
   assert.strictEqual(first.logoOpacity, '0', 'the logo waits under the black');
+  await page.waitForSelector('#entrance.nav-here', { state: 'attached', timeout: 5000 });   // the worker drew the name and it reached its place
   await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 9000 });
   const opened = await page.evaluate(() => ({ at: window.__enteredAt, on: document.documentElement.classList.contains('entrance-on'), flag: sessionStorage.getItem('navone-entered') }));
   assert.ok(opened.at > 1600 && opened.at < 6600, 'it opens by itself after the minimum time and well before the 6.5 second safety stop (opened at ' + Math.round(opened.at) + ' ms)');
@@ -1010,6 +1011,7 @@ test('a tap on the first entrance skips it', { skip }, async () => {
   await page.touchscreen.tap(195, 420);
   await page.waitForFunction(() => !document.getElementById('entrance'), null, { timeout: 3000 });
   assert.ok(await page.evaluate(() => window.__enteredAt) - tappedAt < 900, 'it opened at the tap, not after the full time');
+  assert.deepStrictEqual(page.workers().map(w => w.url()).filter(u => u.includes('entrance-fx')), [], 'a skipped entrance does not go on drawing unseen');
   await context.close();
   assert.deepStrictEqual(errors, []);
 });
