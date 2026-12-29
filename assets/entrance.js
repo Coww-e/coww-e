@@ -1,8 +1,11 @@
 // First entrance, once per browser session. What it looks like is in index.html and archive.css, and all of its motion is CSS (so it stays even while the page is busy). This only decides when the black opens: after the last word has rolled into place and rested, once the fonts and the logo picture are ready.
 // A tap or a key skips it, a slow connection cannot hold it for long, and ?entrance=1 plays it again.
+// index.html loads this right after the black box, not deferred: deferred, it waited for every script of the page, and a
+// slow connection sat on plain black until the 8 second limit cut the drawing off half way.
 (() => {
   const root = document.documentElement, box = document.getElementById('entrance');
   if (!box || !root.classList.contains('entrance-on')) return;
+  clearTimeout(window.__enSafety); // that limit is for when this script never comes; from here it has its own
   const REST = 650, PATIENCE = 2000; // how long the last word rests, and the most we wait after that for the fonts and the logo
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   let opened = false;
@@ -31,11 +34,15 @@
     const running = reel && reel.getAnimations ? reel.getAnimations().find(a => a.animationName === 'en-reel') : null;
     return running ? running.finished.catch(() => {}) : wait(2700);
   };
-  const logo = document.querySelector('.hm-logo');
-  const ready = Promise.all([
-    document.fonts && document.fonts.ready,
-    logo && logo.decode ? logo.decode() : null
-  ].map(x => Promise.resolve(x).catch(() => {})));
+  // the rest of the page is still arriving: wait for it (and its fonts and logo) only as long as PATIENCE allows
+  const parsed = document.readyState === 'loading' ? new Promise(resolve => addEventListener('DOMContentLoaded', resolve, { once: true })) : Promise.resolve();
+  const ready = parsed.then(() => {
+    const logo = document.querySelector('.hm-logo');
+    return Promise.all([
+      document.fonts && document.fonts.ready,
+      logo && logo.decode ? logo.decode() : null
+    ].map(x => Promise.resolve(x).catch(() => {})));
+  });
   let started = false;
   const begin = () => {
     if (started || opened) return;
@@ -54,7 +61,7 @@
     const turned = () => { if (box.clientWidth !== width) plain(); }; // the picture was laid out for the old screen
     stopNav = () => { clearTimeout(patience); worker.onmessage = worker.onerror = null; worker.terminate(); removeEventListener('resize', turned); };
     const plain = () => { stopNav(); box.classList.remove('nav-move'); canvas.remove(); begin(); };
-    patience = setTimeout(plain, 1500);
+    patience = setTimeout(plain, 2500);
     worker.onerror = plain;
     worker.onmessage = ({ data }) => {
       clearTimeout(patience);
@@ -72,8 +79,7 @@
     worker.postMessage({ canvas: screen, w: width, h: band, dpr: devicePixelRatio, to: { x: place.left, y: place.top - top, w: place.width } }, [screen]);
   } catch (_) { begin(); }
 
-  // should the page's own 8 second limit let go first, the black must not come back after it
-  addEventListener('navone:entered', () => { if (!opened) { opened = true; stopNav(); box.remove(); } }, { once: true });
+  setTimeout(open, 10000); // the last word: whatever goes wrong above, the black opens
 
   box.addEventListener('pointerdown', open);
   addEventListener('keydown', open, { once: true });

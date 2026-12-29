@@ -59,7 +59,7 @@ test.before(async () => {
 test.after(async () => { if (browser) await browser.close(); });
 
 async function boot(options = {}) {
-  const { profileRow = null, profileDown = false, viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
+  const { profileRow = null, profileDown = false, viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, scriptDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
   const data = extraTracks ? rows.concat(Array.from({ length: extraTracks }, (_, i) => ({ ...rows[0], id: 'x' + i, title: 'Extra ' + i, artist_name: i % 5 ? 'Extra artist' : null, created_at: new Date(2026, 9, 1 + (i % 28)).toISOString() }))) : rows;
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
   // the first entrance (black screen, once per browser session) is left out unless the test is about it
@@ -85,6 +85,7 @@ async function boot(options = {}) {
     if (url.host === 'site.test') {
       const name = path.basename(url.pathname);
       if (IMAGES[name]) { if (imageDelay[name]) await sleep(imageDelay[name]); return route.fulfill({ body: IMAGES[name], contentType: 'image/png', headers: cors }); }
+      if (scriptDelay[name]) await sleep(scriptDelay[name]);
       if (name === 't.wav') return route.fulfill({ body: AUDIO, contentType: 'audio/wav', headers: { ...cors, 'accept-ranges': 'bytes' } });
       const file = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname);
       if (file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, headers: { 'cache-control': 'no-store' } });
@@ -1001,6 +1002,18 @@ test('the first entrance (black screen, a line, one word rolling into the next) 
   assert.strictEqual(await calm.page.evaluate(() => window.__first.on), false, 'reduced motion skips it');
   assert.strictEqual(await calm.page.evaluate(() => getComputedStyle(document.querySelector('.hm-logo')).opacity), '1');
   await calm.context.close();
+});
+
+test('on a slow connection the first entrance still plays and opens in full while the page is still arriving', { skip }, async () => {
+  const { page, context, errors } = await boot({ entrance: true, scriptDelay: { 'archive.js': 9000 } });   // boot returns once it has arrived
+  const seen = await page.evaluate(() => ({ entered: window.__enteredAt, parsed: performance.getEntriesByType('navigation')[0].domContentLoadedEventStart, box: Boolean(document.getElementById('entrance')) }));
+  assert.ok(seen.parsed > 8500, 'the page really was held back');
+  assert.ok(seen.entered > 4000 && seen.entered < 8000, 'the whole entrance played, without waiting for the page (opened at ' + Math.round(seen.entered) + ' ms)');
+  assert.strictEqual(seen.box, false);
+  await page.click('#tab-music');   // and the page that arrived afterwards works
+  await page.waitForSelector('[data-open-entry="m0"]');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
 });
 
 test('a tap on the first entrance skips it', { skip }, async () => {
