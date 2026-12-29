@@ -59,7 +59,7 @@ test.before(async () => {
 test.after(async () => { if (browser) await browser.close(); });
 
 async function boot(options = {}) {
-  const { profileRow = null, profileDown = false, viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
+  const { profileRow = null, profileDown = false, viewport = { width: 390, height: 844 }, noThree = false, threeDelay = 0, imageDelay = {}, scriptDelay = {}, reducedMotion = 'no-preference', noWebGL = false, extraTracks = 0, entrance = false } = options;
   const data = extraTracks ? rows.concat(Array.from({ length: extraTracks }, (_, i) => ({ ...rows[0], id: 'x' + i, title: 'Extra ' + i, artist_name: i % 5 ? 'Extra artist' : null, created_at: new Date(2026, 9, 1 + (i % 28)).toISOString() }))) : rows;
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion });
   // the first entrance (black screen, once per browser session) is left out unless the test is about it
@@ -85,6 +85,7 @@ async function boot(options = {}) {
     if (url.host === 'site.test') {
       const name = path.basename(url.pathname);
       if (IMAGES[name]) { if (imageDelay[name]) await sleep(imageDelay[name]); return route.fulfill({ body: IMAGES[name], contentType: 'image/png', headers: cors }); }
+      if (scriptDelay[name]) await sleep(scriptDelay[name]);
       if (name === 't.wav') return route.fulfill({ body: AUDIO, contentType: 'audio/wav', headers: { ...cors, 'accept-ranges': 'bytes' } });
       const file = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname);
       if (file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, headers: { 'cache-control': 'no-store' } });
@@ -1003,6 +1004,18 @@ test('the first entrance (black screen, a line, one word rolling into the next) 
   await calm.context.close();
 });
 
+test('on a slow connection the first entrance still plays and opens in full while the page is still arriving', { skip }, async () => {
+  const { page, context, errors } = await boot({ entrance: true, scriptDelay: { 'archive.js': 9000 } });   // boot returns once it has arrived
+  const seen = await page.evaluate(() => ({ entered: window.__enteredAt, parsed: performance.getEntriesByType('navigation')[0].domContentLoadedEventStart, box: Boolean(document.getElementById('entrance')) }));
+  assert.ok(seen.parsed > 8500, 'the page really was held back');
+  assert.ok(seen.entered > 4000 && seen.entered < 8000, 'the whole entrance played, without waiting for the page (opened at ' + Math.round(seen.entered) + ' ms)');
+  assert.strictEqual(seen.box, false);
+  await page.click('#tab-music');   // and the page that arrived afterwards works
+  await page.waitForSelector('[data-open-entry="m0"]');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
 test('a tap on the first entrance skips it', { skip }, async () => {
   const { page, context, errors } = await boot({ entrance: true });
   assert.ok(await page.evaluate(() => window.__first.on));
@@ -1688,4 +1701,22 @@ test('the queue passes over a file that will not play, but a song picked by hand
 test('the first entrance holds the line and the words back until its script says so, however late that arrives', () => {
   // (without this the finished screen showed for a moment before the horse was drawn)
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), /<div class="entrance nav-draw" id="entrance"/);
+});
+
+test('on the live site a card asks for a lighter copy of an uploaded photo, and falls back to the original if that fails', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  const seen = await page.evaluate(() => {
+    window.imageUrl = p => 'https://vobfgcrkmsjbqkzhfdsu.supabase.co/storage/v1/object/public/archive-media/' + p;
+    return { here: cardSource('u/a.png', 1200, 'site.test'), live: cardSource('u/a.png', 1200, 'coww-e.vercel.app') };
+  });
+  assert.ok(!seen.here.includes('/_vercel/image') && !seen.here.includes('data-full'), 'elsewhere the original is used');
+  assert.ok(seen.live.startsWith('src="/_vercel/image?url=https%3A%2F%2Fvobf') && /&amp;w=1200&amp;q=85" data-full="https:\/\/vobf[^"]+u\/a\.png"$/.test(seen.live), seen.live);
+  const after = await page.evaluate(async () => {
+    const img = document.createElement('img'); img.dataset.full = 'https://site.test/assets/navone-wordmark.webp';
+    document.body.append(img); img.src = 'https://site.test/not-there.png';
+    await new Promise(done => { img.onload = done; setTimeout(done, 3000); });
+    return img.src;
+  });
+  assert.strictEqual(after, 'https://site.test/assets/navone-wordmark.webp');
+  await context.close();
 });

@@ -53,6 +53,15 @@ const date=t=>{const d=new Date(t||NaN);return Number.isNaN(d.getTime())?'':new 
 // A Spotify cover is a full address; everything else is a file in the archive's storage.
 const remoteCover=path=>/^https:\/\//.test(path||'');
 function imageUrl(path){return !path?'':remoteCover(path)?path:client.storage.from('archive-media').getPublicUrl(path).data.publicUrl}
+// On the live site the cards ask Vercel for a lighter copy of an uploaded photo, sized for a card (allowed in vercel.json);
+// the viewer still opens the original. If that copy cannot be had, the card loads the original instead.
+const PHOTO_STORE='https://vobfgcrkmsjbqkzhfdsu.supabase.co/storage/v1/object/public/archive-media/';
+function cardSource(path,width,host=location.hostname){
+ const full=imageUrl(path);
+ const light=host.endsWith('.vercel.app')&&full.startsWith(PHOTO_STORE)?'/_vercel/image?url='+encodeURIComponent(full)+'&w='+width+'&q=85':full;
+ return 'src="'+safe(light)+'"'+(light===full?'':' data-full="'+safe(full)+'"');
+}
+document.addEventListener('error',event=>{const img=event.target;if(img.tagName==='IMG'&&img.dataset.full){const full=img.dataset.full;delete img.dataset.full;img.src=full}},true);
 function audioUrl(path){return path?client.storage.from('archive-media').getPublicUrl(path).data.publicUrl:''}
 // A music entry can be a Spotify link instead of an uploaded file: audio_path then holds "spotify:<type>:<id>".
 const spotifyRef=path=>{const m=/^spotify:(track|album|playlist):([A-Za-z0-9]{22})$/.exec(path||'');return m?{type:m[1],id:m[2],url:'https://open.spotify.com/'+m[1]+'/'+m[2]}:null};
@@ -178,9 +187,9 @@ function render(){
   const caption=e.title&&e.kind==='image'?'<div class="caption">'+safe(e.title)+'</div>':'';
   const watermark=e.show_watermark&&String(e.watermark||'').trim()?'<div class="entry-watermark">'+safe(String(e.watermark).trim())+'</div>':'';
   const content=e.kind==='image'
-   ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" decoding="async" draggable="false" src="'+safe(imageUrl(e.image_path))+'" alt="'+safe(e.title||'Archived image')+'"></div>'
+   ?'<div class="archive-frame" role="button" tabindex="0" aria-pressed="false" data-focus-image="true" aria-label="Hold for 2 seconds to focus, or press Enter: '+safe(e.title||'Archived image')+'"><img class="archive-image" loading="lazy" decoding="async" draggable="false" '+cardSource(e.image_path,1200)+' alt="'+safe(e.title||'Archived image')+'"></div>'
    :e.kind==='music'
-    ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" src="'+safe(imageUrl(e.image_path))+'" alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button>'+(spotifyRef(e.audio_path)?'<span class="music-source">Spotify</span>':'')+'</div>'
+    ?'<div class="music-entry'+(e.card_style==='black_glass'?' black-glass':'')+'"><button class="music-card-open" type="button" data-open-entry="'+safe(e.id)+'"><span class="music-card-copy"><span class="music-card-art">'+(e.image_path?'<img loading="lazy" '+cardSource(e.image_path,256)+' alt="">':'<span aria-hidden="true">♪</span>')+'</span><span class="music-copy-text"><span class="music-title">'+safe(e.title||'Untitled track')+'</span>'+(e.artist_name?'<span class="music-artist">'+safe(e.artist_name)+'</span>':'')+'</span></span></button><button class="music-card-play" type="button" data-play-entry="'+safe(e.id)+'" data-track-title="'+safe(e.title||'audio track')+'" aria-label="Play '+safe(e.title||'audio track')+'" aria-pressed="false"><span class="music-card-play-label">Play</span></button>'+(spotifyRef(e.audio_path)?'<span class="music-source">Spotify</span>':'')+'</div>'
     :'<button class="note note-card-open" type="button" data-open-entry="'+safe(e.id)+'"><h2 class="note-title">'+safe(e.title||'Untitled note')+'</h2><span class="note-card-preview">'+safe((e.body||'').slice(0,150))+'</span><span class="note-card-hint">Read note</span></button>';
   const shareBtn=e.kind==='image'&&e.card_style==='share'?'<button class="image-share" type="button" data-share-entry="'+safe(e.id)+'" aria-label="Share as a card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>':'';
   return '<article class="item" data-entry-id="'+safe(e.id)+'" data-entry-kind="'+safe(e.kind)+'">'+content+shareBtn+caption+watermark+meta+(owner?'<div class="itemtools"><button data-edit="'+safe(e.id)+'" aria-label="Edit '+safe(e.title||e.kind)+'">Edit</button><button data-del="'+safe(e.id)+'" aria-label="Delete '+safe(e.title||e.kind)+'">Delete</button></div>':'')+'</article>';
