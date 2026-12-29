@@ -1720,3 +1720,41 @@ test('on the live site a card asks for a lighter copy of an uploaded photo, and 
   assert.strictEqual(after, 'https://site.test/assets/navone-wordmark.webp');
   await context.close();
 });
+
+test('two fingers on a picture zoom the page, and while zoomed a sideways drag does not change section', { skip }, async () => {
+  const { page, context, errors } = await boot();
+  const frame = await page.waitForSelector('.archive-frame');
+  await frame.scrollIntoViewIfNeeded();
+  const box = await frame.boundingBox();
+  const cdp = await context.newCDPSession(page);
+  // fingers are sent one by one: Chrome's own pinch gesture does not run in a headless browser
+  const drag = async (from, to) => {
+    const points = step => from.map((p, id) => ({ x: p[0] + (to[id][0] - p[0]) * step, y: p[1] + (to[id][1] - p[1]) * step, id }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
+    for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(i / 10) }); await sleep(25); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(500);
+  };
+  const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+  await drag([[x - 30, y], [x + 30, y]], [[x - 80, y], [x + 80, y]]);
+  const zoomed = await page.evaluate(() => ({ scale: visualViewport.scale, x: visualViewport.offsetLeft, marked: document.documentElement.classList.contains('is-zoomed') }));
+  assert.ok(zoomed.scale > 1.3 && zoomed.marked, 'the page zoomed (scale ' + zoomed.scale + ')');
+  await drag([[x + 40, y]], [[x - 40, y]]);
+  assert.strictEqual(await page.evaluate(() => document.querySelector('.tab.active').id), 'tab-images', 'the drag moved the zoomed page, not the section');
+  assert.ok(await page.evaluate(() => visualViewport.offsetLeft) > zoomed.x, 'the zoomed page can be moved sideways over a picture');
+  await context.close();
+  assert.deepStrictEqual(errors, []);
+});
+
+test('the site can be put on the home screen as an app: a manifest with its name and icons of the sizes it claims', () => {
+  const root = path.join(__dirname, '..');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /<link rel="manifest" href="manifest.webmanifest">/);
+  assert.strictEqual(manifest.short_name, 'NavOne');
+  assert.strictEqual(manifest.display, 'standalone');
+  assert.ok(manifest.icons.some(icon => icon.purpose === 'maskable'));
+  for (const icon of manifest.icons) {
+    const png = fs.readFileSync(path.join(root, icon.src));
+    assert.strictEqual(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), icon.sizes, icon.src);
+  }
+});

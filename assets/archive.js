@@ -961,8 +961,12 @@ function endSwipe(commit){
  switchArchiveTab(next);
  tapEffect(next,{detail:0});navigator.vibrate?.(8);
 }
+// Zoomed in, a sideways drag is for looking round a picture, not for changing section.
+const zoomed=()=>(window.visualViewport?.scale||1)>1.01;
+window.visualViewport?.addEventListener('resize',()=>document.documentElement.classList.toggle('is-zoomed',zoomed()),{passive:true});
 $('archiveMain').addEventListener('touchstart',ev=>{
  if(ev.touches.length!==1){endSwipe(false);return}
+ if(zoomed())return;
  const touch=ev.touches[0];
  // The screen edges belong to the phone's own back gesture.
  if(touch.clientX<24||touch.clientX>innerWidth-24)return;
