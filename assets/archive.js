@@ -1021,7 +1021,7 @@ if(navigator.mediaSession&&window.MediaMetadata){
  // Keep lock-screen metadata in sync with the selected archive entry, including its real cover.
  function updateMediaMetadata(entry){
   if(!entry)return;
-  const cover=entry.image_path?imageUrl(entry.image_path):new URL('assets/icon-512.png',location.href).href;
+  const cover=entry.image_path?imageUrl(entry.image_path):new URL('assets/app-icon-512.png',location.href).href;
   try{
    session.metadata=new MediaMetadata({
     title:entry.title||'Untitled track',

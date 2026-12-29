@@ -780,6 +780,8 @@ dialog.jn-dialog.jn-menu.is-returning:not(.is-leaving),.jn-menu.is-returning:not
 #jayeLearn .jl-number{color:var(--lr-cobalt)}
 #jayeLearn .jl-deck,#jayeLearn .jl-demo-heading,#jayeLearn .jl-demo .jl-say,#jayeLearn .jl-pad span,#jayeLearn .jl-music small,#jayeLearn .jv-foot{color:var(--kg)}
 #jayeLearn .jl-content>p,#jayeLearn .jl-feature p{color:var(--lr-body)}
+#jayeLearn .jl-steps{max-width:58ch;margin:8px 0 0;padding-left:18px;color:var(--lr-body);font-size:13px;font-weight:300;line-height:1.8}
+#jayeLearn .jl-steps+p:empty{display:none}
 #jayeLearn .jl-demo{border-color:var(--k2);background:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff,0 12px 32px rgba(40,44,60,.08)}
 #jayeLearn .jl-tile{border-color:rgba(13,14,18,.12);background:#d6d9e1}
 #jayeLearn .jl-tile.t2{background:#c4c9d3}
