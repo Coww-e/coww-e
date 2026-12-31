@@ -120,9 +120,9 @@ const loadChessEngine = async () => {
   }
   async function loadMessages() {
     if(!s.db||!s.room)return;
-    const {data,error}=await s.db.from("chess_messages").select("id,room_id,sender_id,body,created_at").eq("room_id",s.room.id).order("created_at",{ascending:true}).limit(150);
+    const {data,error}=await s.db.from("chess_messages").select("id,room_id,sender_id,body,created_at").eq("room_id",s.room.id).order("created_at",{ascending:false}).limit(150);
     if(error){connection("Chat unavailable",true);return;}
-    (data||[]).forEach(addMessage);
+    (data||[]).reverse().forEach(addMessage);
   }
   function stopSubscriptions() {
     if(s.channel)s.db.removeChannel(s.channel);
@@ -211,7 +211,7 @@ const loadChessEngine = async () => {
   });
   el("ncCopyInvite").addEventListener("click",async()=>{if(await copy(el("ncInviteLink").value))status("Invitation link copied.");});
   el("ncWaitingCopy").addEventListener("click",async()=>{if(await copy(el("ncWaitingLink").value))status("Invitation link copied.");});
-  el("ncLeave").addEventListener("click",()=>{stopSubscriptions();s.room=null;s.game=null;s.messages=[];el("ncMatch").hidden=true;el("ncLobby").hidden=false;status("You left the room.");});
+  el("ncLeave").addEventListener("click",()=>{stopSubscriptions();s.room=null;s.game=null;s.messages=[];const clean=new URL(location.href);clean.searchParams.delete("chess");clean.searchParams.delete("invite");history.replaceState(history.state,"",clean.pathname+clean.search+clean.hash);el("ncMatch").hidden=true;el("ncLobby").hidden=false;el("ncInviteResult").hidden=true;status("You left the room.");});
   el("ncFlip").addEventListener("click",()=>{s.orientation=s.orientation==="white"?"black":"white";renderRoom();});
   el("ncDraw").addEventListener("click",async()=>{try{const action=s.room.draw_offer_by&&s.room.draw_offer_by!==s.user?"accept_draw":"offer_draw";const r=await call(action,{room_id:s.room.id,expected_version:s.room.version});s.room=r.room;renderRoom();}catch(e){status(e.message,true);}});
   el("ncResign").addEventListener("click",async()=>{if(!confirm("Resign this match?"))return;try{const r=await call("resign",{room_id:s.room.id,expected_version:s.room.version});s.room=r.room;renderRoom();}catch(e){status(e.message,true);}});
@@ -246,8 +246,14 @@ const loadChessEngine = async () => {
   el("ncChatForm").addEventListener("submit",async event=>{
     event.preventDefault();const input=el("ncChatInput"),body=input.value.trim();
     if(!body||!s.room||!s.room.player_black)return;
-    input.disabled=true;const {error}=await s.db.from("chess_messages").insert({room_id:s.room.id,sender_id:s.user,body});input.disabled=false;
-    if(error){status("Message could not be sent. Check your connection and try again.",true);return;}input.value="";input.focus();
+    input.disabled=true;
+    try {
+      const {error}=await s.db.from("chess_messages").insert({room_id:s.room.id,sender_id:s.user,body});
+      if(error)throw error;
+      input.value="";input.focus();
+    } catch {
+      status("Message could not be sent. Check your connection and try again.",true);
+    } finally { input.disabled=false; }
   });
   const visibility = new MutationObserver(() => {
     const visible = page && !page.hidden;
