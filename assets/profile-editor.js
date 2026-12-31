@@ -88,6 +88,7 @@
    '<div class="jp-zone jp-latest"><div class="jp-section-label"><span>LATEST ADDITION</span><span>'+(newest?archiveDate(newest.created_at):'—')+'</span></div>'+
     '<div class="jp-latest-card">'+latestVisual+'<div class="jp-latest-copy"><span>'+esc(newestKind)+'</span><strong>'+esc(newestTitle)+'</strong></div></div>'+
     (room.enabled?'<div class="jp-room-wrap"><button type="button" class="jp-room" data-go="room">'+esc(room.label)+'</button></div>':'')+(isOwner?'<div class="jp-room-edit-wrap"><button type="button" class="jp-room-edit" data-edit-room>Edit room</button></div>':'')+'</div>'+
+   (window.NAVONE_SKY?window.NAVONE_SKY.markup(items):'')+
    '<div class="jp-zone jp-chronology">'+
     '<div><span>FIRST ENTRY</span><strong>'+(oldest?archiveDate(oldest.created_at):'—')+'</strong></div>'+
     '<div><span>LAST UPDATED</span><strong>'+(lastUpdated?archiveDate(lastUpdated):'—')+'</strong></div>'+

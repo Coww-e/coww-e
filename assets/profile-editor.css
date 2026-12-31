@@ -454,3 +454,10 @@ dialog.jn-profile::backdrop{background:#ECECE7}
 .jr-page-tools button:disabled{opacity:.45}
 #jrAddPage{display:block;margin:0 20px 16px}
 #jrPages{border-bottom:1px solid rgba(20,25,29,.08);margin-bottom:12px}
+
+/* Archive sky: one still drawing, so it costs nothing while scrolling. */
+.jn-profile .jp-card .jp-zone.jp-sky{content-visibility:auto;contain-intrinsic-size:auto 500px;padding:0;background:#060607}
+.jp-sky svg{display:block;width:100%;height:auto}
+.jp-sky .sky-star{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.jp-sky .sky-star:focus-visible .sky-ring{stroke:#f2f1ec}
+.jp-sky text{fill:#c9c8c2;font-family:var(--serif);font-style:italic}
