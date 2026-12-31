@@ -1,13 +1,24 @@
 let ChessClass = null;
+let chessLoadPromise = null;
 const loadChessEngine = async () => {
-  if (!ChessClass) { const module = await import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm"); ChessClass = module.Chess; }
-  return ChessClass;
+  if (ChessClass) return ChessClass;
+  if (!chessLoadPromise) {
+    chessLoadPromise = import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm")
+      .then(module => {
+        if (typeof module.Chess !== "function") throw new Error("The chess engine could not be loaded.");
+        ChessClass = module.Chess;
+        return ChessClass;
+      })
+      .catch(error => { chessLoadPromise = null; throw error; });
+  }
+  return chessLoadPromise;
 };
 
 (() => {
   const root = document.getElementById("navoneChessRoot");
   if (!root || root.dataset.ready) return;
   root.dataset.ready = "true";
+  const page = document.getElementById("jayeChess");
   const URL_BASE = "https://vobfgcrkmsjbqkzhfdsu.supabase.co";
   const API_KEY = "sb_publishable_QZknOPRolkaz-az8Qo62EA_EQF7ufjj";
   const names = { k:"king", q:"queen", r:"rook", b:"bishop", n:"knight", p:"pawn" };
@@ -82,7 +93,7 @@ const loadChessEngine = async () => {
 
   function renderRoom() {
     if(!s.room)return;
-    s.game=new Chess(s.room.fen);s.selected=null;s.legal=[];
+    s.game=new ChessClass(s.room.fen);s.selected=null;s.legal=[];
     const r=s.room,me=r.player_white===s.user?"w":"b",turn=s.game.turn()===me,ended=r.status==="completed";
     el("ncLobby").hidden=true;el("ncMatch").hidden=false;el("ncWaiting").hidden=!!r.player_black;
     el("ncMatchStatus").textContent=ended?(r.result==="1/2-1/2"?"Draw":"Match complete"):r.player_black?(turn?"Your move":"Opponent’s move"):"Waiting for the second player";
@@ -136,15 +147,52 @@ const loadChessEngine = async () => {
     if(link){el("ncInviteLink").value=link;el("ncWaitingLink").value=link;}
     renderRoom();subscribeRoom();await loadMessages();
   }
+  let starting = false;
+  let ready = false;
   async function start() {
-    if(!window.supabase?.createClient){status("Chess data service is unavailable. Refresh and try again.",true);return;}
-    if(!(await waitClerk())){status("Sign-in could not be checked. Refresh the page.",true);return;}
-    s.user=window.Clerk?.user?.id||null;
-    if(!s.user||!(await jwt())){status("Sign in to create or join a private match.");return;}
-    s.db=window.supabase.createClient(URL_BASE,API_KEY,{accessToken:jwt,auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    status("Ready for a private match.");
-    const params=new URLSearchParams(location.search);
-    if(params.get("chess")&&params.get("invite")){el("ncInvite").value=location.href;status("Joining the private invitation…");el("ncJoin").click();}
+    if (starting || ready || !page || page.hidden) return;
+    starting = true;
+    try {
+      await loadChessEngine();
+      if (!window.supabase?.createClient) { status("Chess data service is unavailable. Refresh and try again.", true); return; }
+      if (!(await waitClerk())) { status("Sign-in could not be checked. Refresh the page.", true); return; }
+      if (page.hidden) return;
+      s.user = window.Clerk?.user?.id || null;
+      if (!s.user || !(await jwt())) { status("Sign in to create or join a private match."); return; }
+      s.db = window.supabase.createClient(URL_BASE, API_KEY, {
+        accessToken: jwt,
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      ready = true;
+      status("Ready for a private match.");
+
+      const params = new URLSearchParams(location.search);
+      const roomId = params.get("chess");
+      const inviteToken = params.get("invite");
+      if (roomId) {
+        try {
+          const resumed = await call("resume", { room_id: roomId });
+          await openRoom(resumed.room, inviteToken);
+          status("Private match restored.");
+        } catch (resumeError) {
+          if (!inviteToken) {
+            status(resumeError.message || "This private room could not be restored.", true);
+            return;
+          }
+          try {
+            const joined = await call("join", { room_id: roomId, invite_token: inviteToken });
+            await openRoom(joined.room);
+            status("You joined the private match.");
+          } catch (joinError) {
+            status(joinError.message || "This invitation could not be used.", true);
+          }
+        }
+      }
+    } catch (error) {
+      status(error.message || "Chess could not start.", true);
+    } finally {
+      starting = false;
+    }
   }
 
   el("ncCreate").addEventListener("click",async()=>{
@@ -201,13 +249,20 @@ const loadChessEngine = async () => {
     input.disabled=true;const {error}=await s.db.from("chess_messages").insert({room_id:s.room.id,sender_id:s.user,body});input.disabled=false;
     if(error){status("Message could not be sent. Check your connection and try again.",true);return;}input.value="";input.focus();
   });
-  const page=document.getElementById("jayeChess");
-  const visibility=new MutationObserver(()=>{
-    const visible=page&&!page.hidden;
-    if(visible&&s.room&&!s.channel){subscribeRoom();loadMessages();}
-    if(!visible&&s.channel)stopSubscriptions();
+  const visibility = new MutationObserver(() => {
+    const visible = page && !page.hidden;
+    if (visible && !ready) start();
+    else if (visible && s.room && !s.channel) { subscribeRoom(); loadMessages(); }
+    if (!visible && s.channel) stopSubscriptions();
   });
-  if(page)visibility.observe(page,{attributes:true,attributeFilter:["hidden"]});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&s.room&&page&&!page.hidden&&!s.channel){subscribeRoom();loadMessages();}});
-  start().catch(e=>status(e.message||"Chess could not start.",true));
+  if (page) {
+    visibility.observe(page, { attributes: true, attributeFilter: ["hidden"] });
+    if (!page.hidden) start();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && page && !page.hidden) {
+      if (!ready) start();
+      else if (s.room && !s.channel) { subscribeRoom(); loadMessages(); }
+    }
+  });
 })();
