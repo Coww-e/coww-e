@@ -138,12 +138,15 @@ Deno.serve(async req => {
       const moving = game.get(from);
       if (!moving || moving.color !== expectedColor) return fail("You can only move your own piece.", 403);
       if (moving.type === "p" && (to.endsWith("1") || to.endsWith("8")) && !promotion) return fail("Choose a piece for pawn promotion.");
-      let move;
+      let move: any;
       try { const moveInput: { from: string; to: string; promotion?: "q" | "r" | "b" | "n" } = { from, to }; if (promotion) moveInput.promotion = promotion as "q" | "r" | "b" | "n"; move = game.move(moveInput); }
       catch { return fail("That is not a legal chess move.", 422); }
       if (!move) return fail("That is not a legal chess move.", 422);
 
-      let status = "active", result = null, termination = null, ended_at = null;
+      let status = "active";
+      let result: string | null = null;
+      let termination: string | null = null;
+      let ended_at: string | null = null;
       if (game.isCheckmate()) {
         status = "completed"; result = game.turn() === "b" ? "1-0" : "0-1"; termination = "checkmate"; ended_at = now();
       } else if (game.isStalemate()) {
