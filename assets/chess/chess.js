@@ -38,7 +38,7 @@ const loadChessEngine = async () => {
   const el = id => root.querySelector("#" + id);
   const status = (message, error) => { el("ncStatus").textContent = message; el("ncStatus").classList.toggle("is-error", !!error); };
   const jwt = async () => { try { return await window.Clerk?.session?.getToken() || null; } catch { return null; } };
-  const waitClerk = async () => { for (let i=0;i<80;i++) { if (window.Clerk?.session) return true; await new Promise(r=>setTimeout(r,250)); } return false; };
+  const waitClerk = async () => { for (let i=0;i<80;i++) { if (window.Clerk?.loaded === true) return true; await new Promise(r=>setTimeout(r,250)); } return false; };
   const call = async (action, payload) => {
     const access = await jwt(); if (!access) throw new Error("Your sign-in session has expired. Sign in again.");
     const response = await fetch(URL_BASE + "/functions/v1/chess", { method:"POST", headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+access, "apikey":API_KEY }, body:JSON.stringify(Object.assign({action:action},payload||{})) });
