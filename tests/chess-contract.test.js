@@ -33,6 +33,7 @@ test("the board uses chess.js and delegates every committed move to the server",
   const server = read("supabase/functions/chess/index.ts");
   assert.match(client, /import\("https:\/\/cdn\.jsdelivr\.net\/npm\/chess\.js@1\.4\.0\/\+esm"\)/);
   assert.match(client, /await loadChessEngine\(\)/, "the engine must load before the first board render");
+  assert.match(client, /window\.Clerk\?\.loaded === true/, "signed-out users must not be mistaken for an uninitialized Clerk SDK");
   assert.match(client, /new ChessClass\(s\.room\.fen\)/, "the client must construct games with the loaded engine");
   assert.match(client, /call\("resume"/, "members must resume rooms after refresh");
   assert.match(client, /call\("join"/, "non-members must use the single-use invitation");
