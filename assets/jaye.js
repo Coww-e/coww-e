@@ -15,6 +15,7 @@
   learn:icon('<path d="M12 6.800C10.200 5.200 7.600 4.500 3 4.500v14c4.600 0 7.200.7 9 2.300 1.800-1.600 4.400-2.300 9-2.300v-14c-4.600 0-7.200.7-9 2.300zM12 6.800v14"/>'),
   support:icon('<circle cx="12" cy="12" r="9"/><path d="M9.300 9.400a2.750 2.750 0 0 1 5.4.7c0 1.900-2.7 2.200-2.7 4"/><circle class="dot" cx="12" cy="17.200" r="1"/>'),
   agent:icon('<path d="M4 5.5h16v11H9l-5 3v-14z"/><path d="M8 9.5h8M8 13h5"/>'),
+  chess:icon('<rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>'),
   signin:icon('<path d="M8.200 8V5.600a1.100 1.100 0 0 1 1.100-1.100h10.100a1.100 1.100 0 0 1 1.100 1.100v12.800a1.100 1.100 0 0 1-1.100 1.100H9.300a1.100 1.100 0 0 1-1.100-1.100V16M2.500 12h8.200M7.700 8.800l3.200 3.200-3.200 3.200"/><path class="dot" d="M13.400 2.600l7.900 2.300v14.700l-7.900-2.500z"/>'),
   back:icon('<path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/>'),
   close:icon('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
@@ -27,7 +28,7 @@
  /* ---------- Frame: the navigation panel, the profile popup and three pages ---------- */
  const links=(me.links||[]).filter(link=>/^https:\/\//.test(link.url||'')),main=links[0];
  const away=url=>'href="'+safe(url)+'" target="_blank" rel="noopener noreferrer"';
- const NAV=[['feed','Feed'],['studio','Studio'],['profile','Profile'],['learn','Learn'],['agent','Agent']];
+ const NAV=[['feed','Feed'],['studio','Studio'],['profile','Profile'],['learn','Learn'],['chess','Chess'],['agent','Agent']];
  const navRow=([key,label])=>'<li><button type="button" class="jn-row" data-go="'+key+'">'+ICONS[key]+'<span class="jn-label">'+label+'</span></button></li>';
  const dialog=(id,className,label,body)=>{const el=document.createElement('dialog');el.id=id;el.className='jn-dialog '+className;el.setAttribute('aria-label',label);el.innerHTML=body;document.body.append(el);return el};
  const menu=dialog('jayeMenu','jn-menu','Navigation',
@@ -56,6 +57,8 @@
   '<div class="js-field">'+ICONS.studio+'<input type="search" id="studioInput" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off" enterkeyhint="search"><button type="button" id="studioClear" aria-label="Clear search" hidden>'+ICONS.close+'</button></div>'+
   '<div class="js-kinds" role="group" aria-label="Show">'+[['all','All'],['image','Images'],['music','Music'],['note','Notes']].map(([k,l],i)=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(i===0)+'">'+l+'</button>').join('')+'</div>'+
   '<div class="js-tags" id="studioTags" aria-label="Tags"></div><div id="studioResults" aria-live="polite"></div>');
+
+ const chess=page('jayeChess','Chess','Chess','<div id="navoneChessRoot" class="nc-root" aria-live="polite"></div>');
 
  const lesson=(number,title,deck,content)=>'<section class="jl'+(title==='Access'?' jl-access':'')+'"><div class="jl-heading"><span class="jl-number">'+number+'</span><div class="jl-heading-copy"><h2>'+title+'</h2><p class="jl-deck">'+deck+'</p></div></div><div class="jl-content">'+content+'</div></section>';
  const feature=(title,text,demo)=>'<div class="jl-feature"><div class="jl-feature-copy"><h3>'+title+'</h3><p>'+text+'</p></div>'+(demo?'<div class="jl-demo-wrap"><p class="jl-demo-heading">'+demo.heading+'</p>'+demo.content+'</div>':'')+'</div>';
@@ -203,7 +206,7 @@
  });
 
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
- const dialogs={menu,profile},pages={studio,learn,support,agent,room};
+ const dialogs={menu,profile},pages={studio,learn,support,agent,room,chess};
  const known=name=>name in dialogs||name in pages;
  // The wordmark is set in the 700 weight, which nothing on the page uses until the drawer opens. Fetch it shortly after load so the letters do not reflow on the first open.
  setTimeout(()=>{if(document.fonts&&document.fonts.load)document.fonts.load('700 38px "Jaye Sans"','Cowcos').catch(()=>{})},1000);
@@ -301,7 +304,7 @@
   el.addEventListener('close',()=>{if(!el.open&&stack[stack.length-1]===name)back()});
   el.addEventListener('click',ev=>{if(ev.target===el)back()});
  });
- [menu,profile,studio,learn,support,agent,room].forEach(el=>el.addEventListener('click',ev=>{
+ [menu,profile,studio,learn,support,agent,room,chess].forEach(el=>el.addEventListener('click',ev=>{
   if(ev.target.closest('[data-close]'))back();
   else if(ev.target.closest('[data-menu]'))go('menu',true);
   else if(el!==menu){const destination=ev.target.closest('[data-go]')?.dataset.go;if(destination&&destination in pages)go(destination,el===profile);}
