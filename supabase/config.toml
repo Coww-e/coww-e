@@ -1,2 +1,4 @@
+# Sign-in tokens come from Clerk. The platform check only accepts Supabase-signed ones, so the
+# function verifies the Clerk token itself (issuer and signature) before doing anything.
 [functions.chess]
-verify_jwt = true
+verify_jwt = false

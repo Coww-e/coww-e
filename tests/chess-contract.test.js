@@ -18,14 +18,13 @@ test("Chess is registered in the existing navigation stack only", () => {
   assert.match(html, /assets\/chess\/chess\.js/);
 });
 
-test("all twelve original Sahne SVG assets are local and retain their 100px viewBox", () => {
-  for (const id of pieceIds) {
-    const svg = read("assets/chess/sahne/" + id + ".svg");
-    assert.match(svg, /<svg\b/);
-    assert.match(svg, /viewBox=["']0 0 100 100["']/);
-    assert.doesNotMatch(svg, /<image\b|<foreignObject\b/i);
-  }
-  assert.match(read("assets/chess/sahne/LICENSE"), /MIT No Attribution/);
+test("all twelve piece images, the board and the lobby picture are local", () => {
+  const webp = name => {
+    const file = fs.readFileSync(path.join(__dirname, "..", "assets/chess/set", name + ".webp"));
+    assert.equal(file.toString("latin1", 8, 12), "WEBP", name);
+    assert.ok(file.length < 40000, name + " must stay small on a phone");
+  };
+  [...pieceIds, "board", "hero"].forEach(webp);
 });
 
 test("the board uses chess.js and delegates every committed move to the server", () => {
@@ -67,7 +66,11 @@ test("clients cannot directly write chess state and chat is member-scoped", () =
   assert.match(migration, /grant select on public\.chess_rooms to authenticated/i);
   assert.match(migration, /grant select, insert on public\.chess_messages to authenticated/i);
   assert.match(migration, /sender_id = \(select auth\.jwt\(\) ->> 'sub'\)/i);
-  assert.match(read("supabase/config.toml"), /verify_jwt = true/);
+  // Clerk signs the tokens, so the platform check (Supabase keys only) is off and the function does its own.
+  assert.match(read("supabase/config.toml"), /\[functions\.chess\]\nverify_jwt = false/);
+  const server = read("supabase/functions/chess/index.ts");
+  assert.match(server, /jwtVerify\(match\[1\], CLERK_JWKS, \{ issuer: CLERK_ISSUER \}\)/);
+  assert.ok(server.indexOf("await authenticate(req)") < server.indexOf("await req.json()"), "nobody unverified reaches an action");
 });
 
 test("room and chat subscriptions are separate and are cleaned up on exit", () => {
@@ -86,4 +89,8 @@ test("mobile layout keeps the board full width and stacks chat below it", () => 
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /\.nc-layout\{grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /aspect-ratio:1/);
+});
+
+test("an invite link opens the Chess page", () => {
+  assert.match(read("assets/jaye.js"), /URLSearchParams\(location\.search\)\.has\('chess'\)/);
 });

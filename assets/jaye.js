@@ -623,7 +623,10 @@
 
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cleanupLearnDemo()});
  // A link such as /#learn opens that page directly.
- const asked=location.hash.slice(1);
+ // A chess invite has no #, only ?chess=…; one set aside for signing in is waiting in this tab.
+ let invited=new URLSearchParams(location.search).has('chess');
+ try{invited=invited||!!sessionStorage.getItem('navone-chess-invite')}catch(_){}
+ const asked=location.hash.slice(1)||(invited?'chess':'');
  const kept=history.state?.jaye;
  if(known(asked)&&!(kept&&kept[kept.length-1]===asked)){
   const first=asked==='profile'?['menu','profile']:[asked];

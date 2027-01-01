@@ -1,13 +1,11 @@
 # NavOne Chess assets
 
-The twelve chess piece SVGs in `sahne/` are the original Sahne chess artwork from
-[BarioIsCoding/Sahne-Chess-Checkers-Pieces](https://github.com/BarioIsCoding/Sahne-Chess-Checkers-Pieces).
+`set/` holds NavOne's own art, rendered for this page with Blender (Cycles) and saved as WebP:
 
-The source collection is released under the MIT No Attribution (MIT-0) licence.
-The original licence text is preserved in `sahne/LICENSE`. The SVG artwork is
-copied without edits and served locally; no piece image is fetched from a third
-party at runtime.
+- twelve pieces (160 × 216, transparent, contact shadow baked in). The board draws each one
+  1.35 squares tall, standing on the lower edge of its square. The knight is shaped from the
+  NavOne horse in `assets/entrance-fx.js`.
+- `board.webp`, the stone board (800 × 800, a1 dark).
+- `hero.webp`, the lobby picture.
 
-The pieces use a 100 × 100 viewBox. The board displays the king, queen, rook,
-bishop and knight at 90% of a square and pawns at 95%, preserving the artwork's
-original transparent padding.
+They are still images: no 3D code runs in the browser.
