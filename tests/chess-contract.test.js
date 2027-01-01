@@ -36,7 +36,7 @@ test("the board uses chess.js and delegates every committed move to the server",
   assert.match(client, /new ChessClass\(s\.room\.fen\)/, "the client must construct games with the loaded engine");
   assert.match(client, /call\("resume"/, "members must resume rooms after refresh");
   assert.match(client, /call\("join"/, "non-members must use the single-use invitation");
-  assert.match(client, /order\("created_at",\{ascending:false\}\)\.limit\(150\)/, "chat reload should fetch the newest messages");
+  assert.match(server, /order\("created_at", \{ ascending: false \}\)\.limit\(150\)/, "chat reload should fetch the newest messages");
   assert.match(client, /expected_version/);
   assert.match(server, /from "npm:chess\.js@1\.4\.0"/);
   assert.match(server, /game\.move\(moveInput\)/);
@@ -53,19 +53,17 @@ test("private invitations are stored as hashes and membership is checked server-
   assert.match(server, /token_hash/);
   assert.match(server, /member\(room, user\)/);
   assert.match(migration, /public\.chess_invites/);
-  assert.match(migration, /private\.is_chess_room_member/);
-  assert.match(migration, /using \(private\.is_chess_room_member\(id\)\)/);
-  assert.match(migration, /using \(private\.is_chess_room_member\(room_id\)\)/);
 });
 
-test("clients cannot directly write chess state and chat is member-scoped", () => {
+test("browsers have no direct access to any chess table", () => {
   const migration = read("supabase/migrations/20261231010000_add_private_chess.sql");
-  assert.match(migration, /alter table public\.chess_rooms enable row level security/i);
-  assert.match(migration, /alter table public\.chess_messages enable row level security/i);
-  assert.match(migration, /revoke all on public\.chess_rooms from anon, authenticated/i);
-  assert.match(migration, /grant select on public\.chess_rooms to authenticated/i);
-  assert.match(migration, /grant select, insert on public\.chess_messages to authenticated/i);
-  assert.match(migration, /sender_id = \(select auth\.jwt\(\) ->> 'sub'\)/i);
+  for (const table of ["chess_rooms", "chess_messages", "chess_invites"]) {
+    assert.match(migration, new RegExp("alter table public\\." + table + " enable row level security", "i"));
+    assert.match(migration, new RegExp("revoke all on public\\." + table + " from [a-z, ]*anon, authenticated", "i"));
+  }
+  assert.doesNotMatch(migration, /create policy/i);
+  assert.doesNotMatch(migration, /grant [^;]* to [^;]*\b(anon|authenticated|public)\b/i);
+  assert.doesNotMatch(read("assets/chess/chess.js"), /\.from\(/, "every read and write goes through the function");
   // Clerk signs the tokens, so the platform check (Supabase keys only) is off and the function does its own.
   assert.match(read("supabase/config.toml"), /\[functions\.chess\]\nverify_jwt = false/);
   const server = read("supabase/functions/chess/index.ts");
@@ -73,15 +71,23 @@ test("clients cannot directly write chess state and chat is member-scoped", () =
   assert.ok(server.indexOf("await authenticate(req)") < server.indexOf("await req.json()"), "nobody unverified reaches an action");
 });
 
-test("room and chat subscriptions are separate and are cleaned up on exit", () => {
+test("the room channel only carries a ping, and is cleaned up on exit", () => {
   const client = read("assets/chess/chess.js");
-  assert.match(client, /chess-room-/);
-  assert.match(client, /chess-chat-/);
-  assert.match(client, /table:"chess_rooms"/);
-  assert.match(client, /table:"chess_messages"/);
+  const server = read("supabase/functions/chess/index.ts");
+  assert.match(client, /channel\("chess-"\+s\.room\.id\)\.on\("broadcast",\{event:"changed"\}/);
+  assert.match(server, /topic: "chess-" \+ roomId, event: "changed", payload: \{\}/);
   assert.match(client, /function stopSubscriptions/);
+  assert.match(client, /clearInterval\(timer\)/);
   assert.match(client, /removeChannel/);
   assert.match(client, /MutationObserver/);
+});
+
+test("an invited guest can play without an account but cannot create rooms", () => {
+  const client = read("assets/chess/chess.js");
+  const server = read("supabase/functions/chess/index.ts");
+  assert.match(server, /if \(player\.guest\) return fail\("Sign in to start a game\.", 401\)/);
+  assert.match(server, /"guest_" \+ \(await hashInvite\(secret\)\)/, "a guest's public id must not be the secret");
+  assert.match(client, /crypto\.getRandomValues\(new Uint8Array\(32\)\)/);
 });
 
 test("mobile layout keeps the board full width and stacks chat below it", () => {

@@ -244,7 +244,8 @@
   });
   const top=[...stack].reverse().find(name=>name in pages);
   if(top!=='agent'){stopAgentViewport();resetAgent()}else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
-  document.documentElement.classList.toggle('jv-agent',top==='agent');
+  // Chess takes the whole screen like the Agent chat does: Plana stays out of both.
+  document.documentElement.classList.toggle('jv-agent',top==='agent'||top==='chess');
   if(top!=='learn')cleanupLearnDemo();
   if(top!=='room')roomPage.querySelectorAll('video').forEach(video=>video.pause());
   Object.entries(pages).forEach(([name,el])=>{

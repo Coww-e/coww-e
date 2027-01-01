@@ -25,7 +25,7 @@ const loadChessEngine = async () => {
   const PENDING_INVITE = "navone-chess-invite";
   const names = { k:"king", q:"queen", r:"rook", b:"bishop", n:"knight", p:"pawn" };
   const worth = { p:1, n:3, b:3, r:5, q:9, k:0 };
-  const s = { db:null, user:null, room:null, game:null, last:null, channel:null, chat:null, selected:null, legal:[], orientation:"white", messages:[], tab:"chat", unread:0, busy:false };
+  const s = { db:null, user:null, signedIn:false, room:null, game:null, last:null, channel:null, selected:null, legal:[], orientation:"white", messages:[], tab:"chat", unread:0, busy:false };
 
   const svg = path => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
   const tool = (id, label, inner) => '<button type="button" class="nc-tool" id="' + id + '" aria-label="' + label + '" title="' + label + '">' + inner + '</button>';
@@ -34,7 +34,7 @@ const loadChessEngine = async () => {
     '<section class="nc-lobby" id="ncLobby">' +
       '<img class="nc-hero" src="' + ART + 'hero.webp" width="780" height="463" loading="lazy" alt="A white knight and a black knight facing each other on a stone board">' +
       '<button class="nc-primary" id="ncCreate" type="button">Start a game</button>' +
-      '<a class="nc-primary" id="ncSignIn" href="signin.html" hidden>Sign in to play</a>' +
+      '<a class="nc-primary" id="ncSignIn" href="signin.html" hidden>Sign in to start a game</a>' +
       '<div class="nc-join"><input id="ncInvite" type="url" aria-label="Invite link" placeholder="Paste an invite link"><button id="ncJoin" type="button">Join</button></div>' +
       '<p class="nc-status" id="ncStatus" role="status">Checking sign-in…</p>' +
     '</section>' +
@@ -68,10 +68,27 @@ const loadChessEngine = async () => {
   const status = (message, error) => { el("ncStatus").textContent = message; el("ncStatus").classList.toggle("is-error", !!error); if (s.room) note(message); };
   const jwt = async () => { try { return await window.Clerk?.session?.getToken() || null; } catch { return null; } };
   const waitClerk = async () => { for (let i=0;i<80;i++) { if (window.Clerk?.loaded === true) return true; await new Promise(r=>setTimeout(r,250)); } return false; };
+  // Someone invited by link plays without an account: this secret, kept in their browser, is their seat.
+  const GUEST = "navone-chess-guest";
+  let guestSecret = "";
+  const guestKey = () => {
+    if (guestSecret) return guestSecret;
+    try { guestSecret = localStorage.getItem(GUEST) || ""; } catch {}
+    if (!/^[A-Za-z0-9_-]{43}$/.test(guestSecret)) {
+      guestSecret = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      try { localStorage.setItem(GUEST, guestSecret); } catch {}
+    }
+    return guestSecret;
+  };
   const call = async (action, payload) => {
-    const access = await jwt(); if (!access) throw new Error("Your sign-in session has expired. Sign in again.");
-    const response = await fetch(URL_BASE + "/functions/v1/chess", { method:"POST", headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+access, "apikey":API_KEY }, body:JSON.stringify(Object.assign({action:action},payload||{})) });
-    const data = await response.json().catch(()=>({})); if (!response.ok) throw new Error(data.error || "The chess request could not be completed."); return data;
+    const access = await jwt();
+    if (!access && s.signedIn) throw new Error("Your sign-in session has expired. Sign in again.");
+    const headers = { "Content-Type":"application/json", "apikey":API_KEY };
+    if (access) headers.Authorization = "Bearer " + access; else headers["x-chess-guest"] = guestKey();
+    const response = await fetch(URL_BASE + "/functions/v1/chess", { method:"POST", headers, body:JSON.stringify(Object.assign({action:action},payload||{})) });
+    const data = await response.json().catch(()=>({})); if (!response.ok) throw new Error(data.error || "The chess request could not be completed.");
+    if (data.you) s.user = data.you;
+    return data;
   };
   const pieceSrc = (color,type) => ART + color + type + ".webp";
   const pieceName = (color,type) => (color==="w"?"White ":"Black ") + names[type];
@@ -198,10 +215,14 @@ const loadChessEngine = async () => {
     if(s.messages.length>150)s.messages=s.messages.slice(-150);
     renderMessages();
   }
-  function receive(m) {
-    if(!m||s.messages.some(x=>x.id===m.id))return;
-    if(m.sender_id!==s.user&&s.tab!=="chat"){ s.unread++; el("ncUnread").textContent=s.unread; el("ncUnread").hidden=false; }
-    addMessage(m);
+  // The server's list is the truth; messages still on their way stay at the end.
+  function takeMessages(list, quiet) {
+    const known = new Set(s.messages.map(x=>x.id));
+    const fresh = (list||[]).filter(m=>!known.has(m.id)&&m.sender_id!==s.user).length;
+    if (!quiet && fresh && s.tab!=="chat") { s.unread+=fresh; el("ncUnread").textContent=s.unread; el("ncUnread").hidden=false; }
+    const next = [...(list||[]), ...s.messages.filter(x=>x.pending)];
+    if (next.map(x=>x.id).join() === s.messages.map(x=>x.id).join()) return;
+    s.messages = next; renderMessages();
   }
   function showTab(tab) {
     s.tab=tab;
@@ -210,53 +231,50 @@ const loadChessEngine = async () => {
     if(tab==="chat"){s.unread=0;el("ncUnread").hidden=true;el("ncMessages").scrollTop=el("ncMessages").scrollHeight;}
     else el("ncMovesPane").scrollTop=el("ncMovesPane").scrollHeight;
   }
-  async function loadMessages() {
-    if(!s.db||!s.room)return;
-    const id=s.room.id;
-    const {data,error}=await s.db.from("chess_messages").select("id,room_id,sender_id,body,created_at").eq("room_id",id).order("created_at",{ascending:false}).limit(150);
-    if(s.room?.id!==id)return;
-    if(error){note("Chat is unavailable right now.");return;}
-    (data||[]).reverse().forEach(addMessage);
-  }
-  // A phone that slept or lost signal misses events: ask the server where the game is now.
-  async function resync() {
+  // Fetches the game and chat as they are now: on every ping, on waking up, and on a slow timer in case one was missed.
+  let syncing = false, again = false;
+  async function resync(quiet) {
     if(!s.room||!page||page.hidden)return;
+    if(syncing){again=true;return;}
+    syncing=true;
     const id=s.room.id;
     try {
-      const {room}=await call("resume",{room_id:id});
-      if(s.room?.id!==id)return;
-      if(room.rematch_room_id){const next=await call("resume",{room_id:room.rematch_room_id});if(s.room?.id===id)await openRoom(next.room);return;}
-      if(room.version>s.room.version){s.room=room;renderRoom();}
+      const state=await call("resume",{room_id:id});
+      if(s.room?.id===id){
+        if(state.room.rematch_room_id){
+          const next=await call("resume",{room_id:state.room.rematch_room_id});
+          if(s.room?.id===id)await openRoom(next);
+        }else{
+          if(state.room.version>s.room.version){s.room=state.room;renderRoom();}
+          takeMessages(state.messages,quiet);
+        }
+      }
     } catch {}
-    await loadMessages();
+    finally { syncing=false; if(again){again=false;resync();} }
   }
+  let timer = 0;
   function stopSubscriptions() {
+    clearInterval(timer);timer=0;
     if(s.channel)s.db.removeChannel(s.channel);
-    if(s.chat)s.db.removeChannel(s.chat);
-    s.channel=null;s.chat=null;
+    s.channel=null;
   }
+  // The server sends an empty "changed" ping on the room's channel; the details are then asked for.
   function subscribeRoom() {
     stopSubscriptions();if(!s.db||!s.room||document.getElementById("jayeChess")?.hidden)return;
-    const id=s.room.id;
-    const watch = first => state => {
-      if(state==="SUBSCRIBED"){ if(first) resync(); if(el("ncNote").textContent==="Reconnecting…")note(""); }
+    s.channel=s.db.channel("chess-"+s.room.id).on("broadcast",{event:"changed"},()=>resync()).subscribe(state=>{
+      if(state==="SUBSCRIBED"){ resync(); if(el("ncNote").textContent==="Reconnecting…")note(""); }
       else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT") note("Reconnecting…");
-    };
-    s.channel=s.db.channel("chess-room-"+id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"chess_rooms",filter:"id=eq."+id},async payload=>{
-      const next=payload.new;
-      if(!next||s.room?.id!==id||!(next.version>s.room.version))return;
-      s.room=next;renderRoom();
-      if(next.rematch_room_id){const {data}=await s.db.from("chess_rooms").select("*").eq("id",next.rematch_room_id).maybeSingle();if(data&&s.room?.id===id)openRoom(data);}
-    }).subscribe(watch(true));
-    s.chat=s.db.channel("chess-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"chess_messages",filter:"room_id=eq."+id},payload=>receive(payload.new)).subscribe(watch(false));
+    });
+    timer=setInterval(()=>{if(!document.hidden)resync();},15000);
   }
-  async function openRoom(room, inviteToken) {
-    const invite=inviteToken&&room.player_white===s.user?inviteToken:"";
+  async function openRoom(state, inviteToken) {
+    const room=state.room, invite=inviteToken&&room.player_white===s.user?inviteToken:"";
+    status("");
     s.room=room;s.orientation=room.player_white===s.user?"white":"black";s.messages=[];s.unread=0;
     setAddress(room.id,invite);
     el("ncWaitingLink").value=invite?inviteUrl(room.id,invite):"";
     el("ncPromotion").hidden=true;el("ncUnread").hidden=true;note("");showTab("chat");
-    renderRoom();subscribeRoom();await loadMessages();
+    renderRoom();takeMessages(state.messages,true);subscribeRoom();
   }
   function leave() {
     stopSubscriptions();s.room=null;s.game=null;s.messages=[];setAddress();note("");
@@ -271,41 +289,32 @@ const loadChessEngine = async () => {
     try {
       await loadChessEngine();
       if (!window.supabase?.createClient) { status("Chess data service is unavailable. Refresh and try again.", true); return; }
-      if (!(await waitClerk())) { status("Sign-in could not be checked. Refresh the page.", true); return; }
-      if (page.hidden) return;
       const params = new URLSearchParams(location.search);
       let roomId = params.get("chess"), inviteToken = params.get("invite");
-      s.user = window.Clerk?.user?.id || null;
-      const signedOut = !s.user || !(await jwt());
-      el("ncCreate").hidden=signedOut;el("ncSignIn").hidden=!signedOut;root.querySelector(".nc-join").hidden=signedOut;
-      if (signedOut) { status(roomId ? "You have been invited to a game. Sign in to join." : "Sign in to start a private game."); return; }
-      s.db = window.supabase.createClient(URL_BASE, API_KEY, {
-        accessToken: jwt,
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-      });
+      // An invited friend needs no account, so a sign-in service that will not load is no reason to stop them.
+      if (!(await waitClerk()) && !roomId) { status("Sign-in could not be checked. Refresh the page.", true); return; }
+      if (page.hidden) return;
+      s.signedIn = !!(window.Clerk?.user && await jwt());
+      s.user = s.signedIn ? window.Clerk.user.id : null;
+      el("ncCreate").hidden=!s.signedIn;el("ncSignIn").hidden=s.signedIn;
+      s.db = window.supabase.createClient(URL_BASE, API_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
       ready = true;
-      status("");
+      status(s.signedIn ? "" : "Joining with an invite link needs no sign-in.");
       // an invite opened before signing in was set aside for this moment
       try {
-        const saved = sessionStorage.getItem(PENDING_INVITE); sessionStorage.removeItem(PENDING_INVITE);
+        const saved = sessionStorage.getItem(PENDING_INVITE);
+        if (s.signedIn) sessionStorage.removeItem(PENDING_INVITE);
         if (!roomId && saved) { const u = new URL(saved); roomId = u.searchParams.get("chess"); inviteToken = u.searchParams.get("invite"); }
       } catch {}
 
       if (roomId) {
+        status("Opening the game…");
         try {
-          const resumed = await call("resume", { room_id: roomId });
-          await openRoom(resumed.room, inviteToken);
+          await openRoom(await call("resume", { room_id: roomId }), inviteToken);
         } catch (resumeError) {
-          if (!inviteToken) {
-            status(resumeError.message || "This private room could not be restored.", true);
-            return;
-          }
-          try {
-            const joined = await call("join", { room_id: roomId, invite_token: inviteToken });
-            await openRoom(joined.room);
-          } catch (joinError) {
-            status(joinError.message || "This invitation could not be used.", true);
-          }
+          if (!inviteToken) { status(resumeError.message || "This private room could not be restored.", true); return; }
+          try { await openRoom(await call("join", { room_id: roomId, invite_token: inviteToken })); }
+          catch (joinError) { status(joinError.message || "This invitation could not be used.", true); }
         }
       }
     } catch (error) {
@@ -335,7 +344,7 @@ const loadChessEngine = async () => {
   el("ncSignIn").addEventListener("click",()=>{ try { if (new URLSearchParams(location.search).has("chess")) sessionStorage.setItem(PENDING_INVITE, location.href); } catch {} });
   el("ncCreate").addEventListener("click",async()=>{
     el("ncCreate").disabled=true;status("Setting up the board…");
-    try{const result=await call("create");status("");await openRoom(result.room,result.invite_token);}
+    try{const result=await call("create");status("");await openRoom(result,result.invite_token);}
     catch(e){status(e.message,true);}finally{el("ncCreate").disabled=false;}
   });
   el("ncJoin").addEventListener("click",async()=>{
@@ -344,7 +353,7 @@ const loadChessEngine = async () => {
     const id=u.searchParams.get("chess"),secret=u.searchParams.get("invite");
     if(!id||!secret){status("That invite link is incomplete.",true);return;}
     el("ncJoin").disabled=true;
-    try{const result=await call("join",{room_id:id,invite_token:secret});status("");el("ncInvite").value="";await openRoom(result.room);}
+    try{const result=await call("join",{room_id:id,invite_token:secret});status("");el("ncInvite").value="";await openRoom(result);}
     catch(e){status(e.message,true);}finally{el("ncJoin").disabled=false;}
   });
   el("ncWaitingCopy").addEventListener("click",async()=>{if(await copy(el("ncWaitingLink").value))note("Link copied.");});
@@ -377,7 +386,7 @@ const loadChessEngine = async () => {
     if(!armed){ el("ncResign").classList.add("is-armed"); note("Tap the flag again to resign."); armed=setTimeout(disarm,4000); return; }
     disarm();note("");act("resign");
   });
-  el("ncRematch").addEventListener("click",async()=>{el("ncRematch").disabled=true;try{const r=await call("rematch",{room_id:s.room.id});await openRoom(r.room);}catch(e){status(e.message,true);}finally{el("ncRematch").disabled=false;}});
+  el("ncRematch").addEventListener("click",async()=>{el("ncRematch").disabled=true;try{await openRoom(await call("rematch",{room_id:s.room.id}));}catch(e){status(e.message,true);}finally{el("ncRematch").disabled=false;}});
 
   // The piece moves at once; the server's answer confirms it or puts it back.
   async function sendMove(from,to,promotion) {
@@ -422,9 +431,8 @@ const loadChessEngine = async () => {
     input.value="";addMessage(draft);
     const drop=()=>{s.messages=s.messages.filter(x=>x!==draft);};
     try {
-      const {data,error}=await s.db.from("chess_messages").insert({room_id:roomId,sender_id:s.user,body}).select("id,room_id,sender_id,body,created_at").single();
-      if(error)throw error;
-      drop();if(s.room?.id===roomId){if(data)addMessage(data);renderMessages();}
+      const {message}=await call("chat",{room_id:roomId,body});
+      drop();if(s.room?.id===roomId){addMessage(message);renderMessages();}
     } catch {
       drop();renderMessages();
       if(!input.value)input.value=body;

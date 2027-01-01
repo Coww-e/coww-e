@@ -10,7 +10,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSess
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-chess-guest",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json"
 };
@@ -35,14 +35,37 @@ function constantEqual(a: string, b: string) {
   for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return result === 0;
 }
+// Two kinds of player. A signed-in one is whoever Clerk says. A guest arrived by invite link and
+// holds a random secret in their browser; their id is a hash of it, so seeing the id in a room
+// does not let anyone act as them. Guests can join and play, never create a room.
 async function authenticate(req: Request) {
   const header = req.headers.get("Authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) throw new Error("Sign in is required.");
+  if (!match) {
+    const secret = req.headers.get("x-chess-guest") || "";
+    if (!/^[A-Za-z0-9_-]{43,128}$/.test(secret)) throw new Error("No player identity.");
+    return { id: "guest_" + (await hashInvite(secret)).slice(0, 40), guest: true };
+  }
   const verified = await jwtVerify(match[1], CLERK_JWKS, { issuer: CLERK_ISSUER });
   const subject = typeof verified.payload.sub === "string" ? verified.payload.sub : "";
   if (!subject || subject.length > 255) throw new Error("The sign-in token has no valid user identity.");
-  return subject;
+  return { id: subject, guest: false };
+}
+// Tells both browsers to ask for the latest state. The message carries nothing about the game.
+async function ping(roomId: string) {
+  try {
+    await fetch(SUPABASE_URL + "/realtime/v1/api/broadcast", {
+      method: "POST",
+      headers: { apikey: SERVICE_ROLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ topic: "chess-" + roomId, event: "changed", payload: {}, private: false }] })
+    });
+  } catch (error) { console.warn("[NavOne Chess] ping failed", error); }
+}
+async function recentMessages(roomId: string) {
+  const { data, error } = await admin.from("chess_messages").select("id,room_id,sender_id,body,created_at")
+    .eq("room_id", roomId).order("created_at", { ascending: false }).limit(150);
+  if (error) throw new Error("Could not load the chat.");
+  return (data || []).reverse();
 }
 async function getRoom(id: string) {
   const { data, error } = await admin.from("chess_rooms").select("*").eq("id", id).maybeSingle();
@@ -69,16 +92,18 @@ Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail("Method not allowed.", 405);
 
-  let user: string;
-  try { user = await authenticate(req); }
+  let player: { id: string; guest: boolean };
+  try { player = await authenticate(req); }
   catch { return fail("Your sign-in session is invalid or has expired. Sign in again.", 401); }
 
   let input: any;
   try { input = await req.json(); } catch { return fail("Invalid request body."); }
   const action = String(input?.action || "");
+  const user = player.id;
 
   try {
     if (action === "create") {
+      if (player.guest) return fail("Sign in to start a game.", 401);
       const secret = randomInvite();
       const hash = await hashInvite(secret);
       const { data: room, error } = await admin.from("chess_rooms").insert({
@@ -92,7 +117,7 @@ Deno.serve(async req => {
         await admin.from("chess_rooms").delete().eq("id", room.id);
         throw new Error("The private invitation could not be created.");
       }
-      return reply({ room, invite_token: secret });
+      return reply({ room, invite_token: secret, you: user });
     }
 
     if (action === "join") {
@@ -112,7 +137,8 @@ Deno.serve(async req => {
       }).eq("id", id).eq("status", "waiting").eq("version", room.version).is("player_black", null).select("*").maybeSingle();
       if (joinError || !joined) return fail("Someone else joined this room first, or the invitation expired.", 409);
       await admin.from("chess_invites").delete().eq("room_id", id);
-      return reply({ room: joined });
+      await ping(id);
+      return reply({ room: joined, you: user });
     }
 
     const roomId = String(input.room_id || "");
@@ -120,7 +146,18 @@ Deno.serve(async req => {
     const room = await getRoom(roomId);
     if (!member(room, user)) return fail("You are not a member of this private room.", 403);
 
-    if (action === "resume") return reply({ room });
+    if (action === "resume") return reply({ room, messages: await recentMessages(room.id), you: user });
+
+    if (action === "chat") {
+      if (!room.player_black) return fail("Chat opens when your friend joins.", 409);
+      const body = String(input.body || "").trim();
+      if (!body || body.length > 1000) return fail("A message needs 1 to 1000 characters.");
+      const { data: message, error } = await admin.from("chess_messages")
+        .insert({ room_id: room.id, sender_id: user, body }).select("id,room_id,sender_id,body,created_at").single();
+      if (error || !message) throw new Error("The message could not be sent.");
+      await ping(room.id);
+      return reply({ message });
+    }
 
     if (action === "move") {
       if (room.status !== "active" || !room.player_black) return fail("This match is not active.", 409);
@@ -157,6 +194,7 @@ Deno.serve(async req => {
       const updated = await updateVersioned(room, {
         fen: game.fen(), pgn: game.pgn(), status, result, termination, ended_at, draw_offer_by: null
       });
+      await ping(room.id);
       return reply({ room: updated, move: { san: move.san, from: move.from, to: move.to, captured: move.captured || null } });
     }
 
@@ -165,6 +203,7 @@ Deno.serve(async req => {
       if (input.expected_version !== room.version) return fail("The board changed. Try again.", 409);
       const result = room.player_white === user ? "0-1" : "1-0";
       const updated = await updateVersioned(room, { status: "completed", result, termination: "resignation", ended_at: now(), draw_offer_by: null });
+      await ping(room.id);
       return reply({ room: updated });
     }
 
@@ -173,6 +212,7 @@ Deno.serve(async req => {
       if (input.expected_version !== room.version) return fail("The board changed. Try again.", 409);
       if (room.draw_offer_by && room.draw_offer_by !== user) return fail("Your opponent has offered a draw. Accept it instead.", 409);
       const updated = await updateVersioned(room, { draw_offer_by: user });
+      await ping(room.id);
       return reply({ room: updated });
     }
 
@@ -180,31 +220,33 @@ Deno.serve(async req => {
       if (room.status !== "active" || !room.draw_offer_by || room.draw_offer_by === user) return fail("There is no draw offer from your opponent.", 409);
       if (input.expected_version !== room.version) return fail("The game changed. Try again.", 409);
       const updated = await updateVersioned(room, { status: "completed", result: "1/2-1/2", termination: "agreement", ended_at: now(), draw_offer_by: null });
+      await ping(room.id);
       return reply({ room: updated });
     }
 
     if (action === "rematch") {
       if (room.status !== "completed" || !room.player_black) return fail("Finish the current game before starting a rematch.", 409);
-      if (room.rematch_room_id) return reply({ room: await getRoom(room.rematch_room_id) });
+      if (room.rematch_room_id) return reply({ room: await getRoom(room.rematch_room_id), you: user });
       const { data: existing } = await admin.from("chess_rooms").select("*").eq("rematch_of", room.id).maybeSingle();
-      if (existing) return reply({ room: existing });
+      if (existing) return reply({ room: existing, you: user });
       const { data: next, error } = await admin.from("chess_rooms").insert({
         player_white: room.player_black, player_black: room.player_white, status: "active",
         rematch_of: room.id, expires_at: expiry(24 * 30)
       }).select("*").single();
       if (error || !next) {
         const { data: raced } = await admin.from("chess_rooms").select("*").eq("rematch_of", room.id).maybeSingle();
-        if (raced) return reply({ room: raced });
+        if (raced) return reply({ room: raced, you: user });
         throw new Error("The rematch could not be created.");
       }
       const { data: parent } = await admin.from("chess_rooms").update({ rematch_room_id: next.id, version: room.version + 1, updated_at: now() }).eq("id", room.id).eq("version", room.version).is("rematch_room_id", null).select("id").maybeSingle();
       if (!parent) {
         await admin.from("chess_rooms").delete().eq("id", next.id);
         const latest = await getRoom(room.id);
-        if (latest.rematch_room_id) return reply({ room: await getRoom(latest.rematch_room_id) });
+        if (latest.rematch_room_id) return reply({ room: await getRoom(latest.rematch_room_id), you: user });
         throw new Error("The rematch changed on the other device. Try again.");
       }
-      return reply({ room: next });
+      await ping(room.id);
+      return reply({ room: next, you: user });
     }
 
     return fail("Unknown chess action.", 404);

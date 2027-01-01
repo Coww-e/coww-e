@@ -1,5 +1,4 @@
--- Private 1v1 chess rooms for NavOne. The browser can read member-visible state,
--- but every game-state write is performed by the authenticated chess Edge Function.
+-- Private 1v1 chess rooms for NavOne. Only the chess Edge Function touches these tables.
 create table if not exists public.chess_rooms (
   id uuid primary key default gen_random_uuid(),
   player_white text not null,
@@ -50,51 +49,11 @@ alter table public.chess_rooms enable row level security;
 alter table public.chess_messages enable row level security;
 alter table public.chess_invites enable row level security;
 
-create or replace function private.is_chess_room_member(p_room_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $function$
-  select exists (
-    select 1
-    from public.chess_rooms r
-    where r.id = p_room_id
-      and (
-        r.player_white = (select auth.jwt() ->> 'sub')
-        or r.player_black = (select auth.jwt() ->> 'sub')
-      )
-  );
-$function$;
-
-revoke all on function private.is_chess_room_member(uuid) from public, anon;
-grant execute on function private.is_chess_room_member(uuid) to authenticated;
-
-drop policy if exists "Chess players can read their rooms" on public.chess_rooms;
-create policy "Chess players can read their rooms"
-on public.chess_rooms for select to authenticated
-using (private.is_chess_room_member(id));
-
-drop policy if exists "Chess players can read room chat" on public.chess_messages;
-create policy "Chess players can read room chat"
-on public.chess_messages for select to authenticated
-using (private.is_chess_room_member(room_id));
-
-drop policy if exists "Chess players can send room chat" on public.chess_messages;
-create policy "Chess players can send room chat"
-on public.chess_messages for insert to authenticated
-with check (
-  sender_id = (select auth.jwt() ->> 'sub')
-  and private.is_chess_room_member(room_id)
-  and char_length(btrim(body)) between 1 and 1000
-);
-
--- No direct client writes to game state or invitation hashes.
+-- No policies on purpose: browsers cannot read or write these tables at all. Players may be guests
+-- without a database identity, so every request goes through the chess Edge Function, which checks
+-- membership and uses the service role.
 revoke all on public.chess_rooms from anon, authenticated;
-grant select on public.chess_rooms to authenticated;
 revoke all on public.chess_messages from anon, authenticated;
-grant select, insert on public.chess_messages to authenticated;
 revoke all on public.chess_invites from public, anon, authenticated;
 grant all on public.chess_rooms, public.chess_messages, public.chess_invites to service_role;
 
@@ -154,20 +113,3 @@ begin
   );
 end;
 $schedule$;
-
-do $publication$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'chess_rooms'
-  ) then
-    alter publication supabase_realtime add table public.chess_rooms;
-  end if;
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'chess_messages'
-  ) then
-    alter publication supabase_realtime add table public.chess_messages;
-  end if;
-end;
-$publication$;
