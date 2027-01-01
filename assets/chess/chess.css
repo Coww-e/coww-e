@@ -11,7 +11,6 @@
 /* lobby */
 .nc-lobby{display:grid;gap:14px;max-width:420px;margin:18px auto 0;text-align:center}
 .nc-hero{display:block;width:100%;height:auto;border-radius:14px}
-.nc-lead{margin:2px 0 6px;color:var(--nc-mute);font-size:15px;line-height:1.5}
 .nc-join{display:flex;gap:8px;margin-top:8px}
 .nc-join input,.nc-card input{box-sizing:border-box;min-width:0;flex:1;height:48px;padding:0 14px;border:1px solid var(--nc-line);border-radius:10px;background:var(--nc-soft);font-size:16px}
 .nc-join button,.nc-card button:not(.nc-primary){min-height:48px;padding:0 18px;border:1px solid #333;border-radius:10px;background:transparent;font-weight:600}
@@ -22,7 +21,7 @@
 #jayeChess.is-playing:not([hidden]){display:flex;flex-direction:column;top:var(--nc-top,0px);bottom:auto;height:100vh;height:var(--nc-vh,100dvh);overflow:hidden}
 #jayeChess.is-playing .jv-bar{flex:0 0 auto}
 #jayeChess.is-playing .jv-body{display:flex;flex:1;flex-direction:column;box-sizing:border-box;width:100%;min-height:0;margin:0 auto;padding:0}
-#jayeChess.is-playing .jv-title,#jayeChess.is-playing .jv-foot{display:none}
+#jayeChess.is-playing .jv-title,#jayeChess .jv-foot{display:none}
 #jayeChess.is-playing .nc-root,.is-playing .nc-match,.is-playing .nc-layout{display:flex;flex:1;flex-direction:column;min-height:0}
 body:has(#persistentPlayer:not([hidden])) #jayeChess.is-playing .nc-match{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .nc-play{flex:0 0 auto}
@@ -41,7 +40,7 @@ body:has(#persistentPlayer:not([hidden])) #jayeChess.is-playing .nc-match{paddin
 .is-turn .nc-turn{color:var(--nc-ink);font-weight:600}
 
 /* board: pieces stand a third of a square taller than their square, like a real set seen from a chair */
-.nc-board-frame{position:relative;box-sizing:border-box;width:min(100%,max(240px,calc(var(--nc-vh,100vh) - 326px)));margin:0 auto;padding:14px 6px 6px;background:#121212;border-block:1px solid #2b2b2b}
+.nc-board-frame{position:relative;box-sizing:border-box;width:calc(min(100%,max(240px,calc(var(--nc-vh,100vh) - var(--nc-bar,62px) - var(--nc-names,100px) - 164px)))*var(--nc-size,1));margin:0 auto;padding:14px 6px 6px;background:#121212;border-block:1px solid #2b2b2b}
 .nc-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;background:url(set/board.webp) center/100% 100%}
 .nc-root .nc-square{position:relative;min-width:0;padding:0;border:0;background:transparent}
 .nc-root .nc-square:disabled{opacity:1}
@@ -70,13 +69,13 @@ body:has(#persistentPlayer:not([hidden])) #jayeChess.is-playing .nc-match{paddin
 /* chat and moves */
 .nc-side{display:flex;flex:1;flex-direction:column;min-height:0}
 .nc-toolbar{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;padding:0 6px 0 12px;border-bottom:1px solid var(--nc-line)}
-.nc-tabs{display:flex;gap:18px}
+.nc-tabs{display:flex;gap:14px}
 .nc-tabs button{height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--nc-mute);font-size:14px;font-weight:600}
 .nc-tabs button[aria-selected=true]{border-color:var(--nc-ink);color:var(--nc-ink)}
 .nc-tabs span{font-weight:400}
 .nc-tabs i{display:inline-block;min-width:17px;margin-left:6px;border-radius:9px;background:var(--nc-ink);color:#000;font-size:11px;font-style:normal;line-height:17px}
 .nc-actions{display:flex}
-.nc-tool{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#c9c8c4}
+.nc-tool{display:grid;place-items:center;width:42px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#c9c8c4}
 .nc-tool svg,.nc-compose svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nc-tool b{font-size:19px;font-weight:500}
 .nc-tool:disabled{opacity:.3}
@@ -107,6 +106,26 @@ body:has(#persistentPlayer:not([hidden])) #jayeChess.is-playing .nc-match{paddin
 .nc-moves b{font-weight:500}
 .nc-moves li.nc-empty{display:block;grid-column:1/-1;color:var(--nc-mute);font-size:13px}
 
+/* view choices */
+.nc-match{position:relative}
+.nc-view{position:absolute;z-index:5;left:8px;right:8px;bottom:8px;display:grid;gap:4px;max-width:360px;margin-left:auto;padding:10px 14px 14px;border:1px solid #333;border-radius:14px;background:#111}
+.nc-view label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:14px}
+.nc-view input{accent-color:var(--nc-ink)}
+.nc-view input[type=checkbox]{width:22px;height:22px;margin:0}
+.nc-view input[type=range]{width:55%;height:32px}
+.nc-view .nc-primary{min-height:44px;margin-top:6px}
+.nc-root .nc-back{display:none;min-height:36px;margin:4px 6px 4px 0;padding:0 14px;border:0;border-radius:8px;background:var(--nc-ink);color:#000;font-size:13px;font-weight:600}
+.nc-root .nc-back.is-your-turn::after{content:" · your move"}
+#jayeChess.no-header.is-playing .jv-bar,#jayeChess.is-chat-full .jv-bar{display:none}
+#jayeChess.no-header.is-playing .jv-body,#jayeChess.is-chat-full .jv-body{padding-top:env(safe-area-inset-top,0px)}
+#jayeChess.no-header{--nc-bar:0px}
+#jayeChess.no-names{--nc-names:0px}
+#jayeChess.no-names .nc-player{display:none}
+#jayeChess.no-names .nc-board-frame.is-your-turn{border-bottom:3px solid var(--nc-ink)}
+#jayeChess.is-chat-full .nc-play,#jayeChess.is-chat-full .nc-tool{display:none}
+#jayeChess.is-chat-full .nc-back{display:block}
+#jayeChess.is-chat-full .nc-layout{grid-template-columns:minmax(0,1fr)}
+
 /* with the keyboard up, the board shrinks and the chat keeps its room */
 #jayeChess.is-typing .jv-bar,#jayeChess.is-typing .nc-player,#jayeChess.is-typing .nc-toolbar{display:none}
 #jayeChess.is-typing .nc-board-frame{width:min(100%,max(200px,calc(var(--nc-vh,100vh) - 190px)))}
@@ -117,6 +136,6 @@ body:has(#persistentPlayer:not([hidden])) #jayeChess.is-playing .nc-match{paddin
 @media(min-width:761px){
   #jayeChess.is-playing .jv-body{max-width:1040px}
   .is-playing .nc-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);gap:24px;padding:8px 24px 20px}
-  .nc-board-frame{width:min(100%,calc(var(--nc-vh,100vh) - 196px));border:1px solid #2b2b2b}
+  .nc-board-frame{width:calc(min(100%,calc(var(--nc-vh,100vh) - var(--nc-bar,62px) - var(--nc-names,100px) - 34px))*var(--nc-size,1));border:1px solid #2b2b2b}
   .is-playing .nc-side{border:1px solid var(--nc-line);border-radius:14px}
 }

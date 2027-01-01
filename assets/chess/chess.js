@@ -33,7 +33,6 @@ const loadChessEngine = async () => {
   root.innerHTML =
     '<section class="nc-lobby" id="ncLobby">' +
       '<img class="nc-hero" src="' + ART + 'hero.webp" width="780" height="463" loading="lazy" alt="A white knight and a black knight facing each other on a stone board">' +
-      '<p class="nc-lead">One board, two people. Talk while you play.</p>' +
       '<button class="nc-primary" id="ncCreate" type="button">Start a game</button>' +
       '<a class="nc-primary" id="ncSignIn" href="signin.html" hidden>Sign in to play</a>' +
       '<div class="nc-join"><input id="ncInvite" type="url" aria-label="Invite link" placeholder="Paste an invite link"><button id="ncJoin" type="button">Join</button></div>' +
@@ -49,12 +48,18 @@ const loadChessEngine = async () => {
       '</div>' +
       '<aside class="nc-side">' +
         '<div class="nc-toolbar"><div class="nc-tabs" role="tablist"><button type="button" role="tab" id="ncTabChat" aria-selected="true">Chat<i id="ncUnread" hidden></i></button><button type="button" role="tab" id="ncTabMoves" aria-selected="false">Moves <span id="ncMoveCount">0</span></button></div>' +
-          '<div class="nc-actions">' + tool("ncFlip", "Flip board", svg("M7 4v15M7 19l-3-3M7 19l3-3M17 20V5M17 5l-3 3M17 5l3 3")) + tool("ncDraw", "Offer draw", "<b>½</b>") + tool("ncResign", "Resign", svg("M6 21V4M6 5h11l-2.500 4L17 13H6")) + tool("ncLeave", "Leave room", svg("M14 4H6v16h8M11 12h10M18 9l3 3-3 3")) + '</div></div>' +
+          '<div class="nc-actions">' + tool("ncFlip", "Flip board", svg("M7 4v15M7 19l-3-3M7 19l3-3M17 20V5M17 5l-3 3M17 5l3 3")) + tool("ncDraw", "Offer draw", "<b>½</b>") + tool("ncResign", "Resign", svg("M6 21V4M6 5h11l-2.500 4L17 13H6")) + tool("ncLeave", "Leave room", svg("M14 4H6v16h8M11 12h10M18 9l3 3-3 3")) + tool("ncView", "View options", svg("M4 8h9M19 8h1M4 16h1M11 16h9M16 5.500v5M8 13.500v5")) + '<button type="button" class="nc-back" id="ncShowBoard">Show board</button></div></div>' +
         '<p class="nc-note" id="ncNote" role="status" hidden></p>' +
         '<div class="nc-offer" id="ncOffer" hidden><span>Your opponent offers a draw</span><button type="button" id="ncAccept">Accept</button></div>' +
         '<div class="nc-chat" id="ncChatPane"><ol class="nc-messages" id="ncMessages" aria-live="polite"></ol><form class="nc-compose" id="ncChatForm"><input id="ncChatInput" maxlength="1000" aria-label="Write a message" placeholder="Message" autocomplete="off" enterkeyhint="send" required><button type="submit" aria-label="Send">' + svg("M4 12h15M13 6l6 6-6 6") + '</button></form></div>' +
         '<div class="nc-moves" id="ncMovesPane" hidden><ol id="ncMoves"></ol></div>' +
       '</aside>' +
+      '<div class="nc-view" id="ncViewPanel" role="dialog" aria-label="View options" hidden>' +
+        '<label><span>Header</span><input type="checkbox" role="switch" id="ncShowHeader"></label>' +
+        '<label><span>Player names</span><input type="checkbox" role="switch" id="ncShowNames"></label>' +
+        '<label><span>Board size</span><input type="range" id="ncBoardSize" min="60" max="100" step="5"></label>' +
+        '<button type="button" class="nc-primary" id="ncFullChat">Full screen chat</button>' +
+      '</div>' +
     '</div></section>';
 
   const el = id => root.querySelector("#" + id);
@@ -76,6 +81,25 @@ const loadChessEngine = async () => {
   const setAddress = (id,secret) => { const u=new URL(location.href); u.searchParams.delete("chess"); u.searchParams.delete("invite"); if(id)u.searchParams.set("chess",id); if(secret)u.searchParams.set("invite",secret); history.replaceState(history.state,"",u.pathname+u.search+u.hash); };
   const myColor = () => s.room.player_white===s.user?"w":"b";
   const replay = pgn => { const game=new ChessClass(); try { if(pgn) game.loadPgn(pgn); } catch {} return game; };
+
+  // What to show while playing. The choices are remembered on this device.
+  const VIEW = "navone-chess-view";
+  const view = { header:true, names:true, size:100 };
+  try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW)) || {}); } catch {}
+  function applyView() {
+    page?.classList.toggle("no-header", !view.header);
+    page?.classList.toggle("no-names", !view.names);
+    page?.style.setProperty("--nc-size", String(Math.min(100, Math.max(60, Number(view.size) || 100)) / 100));
+    el("ncShowHeader").checked = !!view.header; el("ncShowNames").checked = !!view.names; el("ncBoardSize").value = view.size;
+  }
+  function setView(key, value) { view[key] = value; applyView(); try { localStorage.setItem(VIEW, JSON.stringify(view)); } catch {} }
+  function viewPanel(open) { el("ncViewPanel").hidden = !open; el("ncView").setAttribute("aria-expanded", String(open)); }
+  function fullChat(on) {
+    page?.classList.toggle("is-chat-full", on); viewPanel(false);
+    if (on) showTab("chat");
+    el("ncMessages").scrollTop = el("ncMessages").scrollHeight;
+  }
+  applyView();
 
   // The 64 buttons are made once; a redraw only touches what changed.
   const squares = [];
@@ -121,6 +145,9 @@ const loadChessEngine = async () => {
     replay(r.pgn).history({verbose:true}).forEach(m=>{ if(m.captured) taken[m.color].push(m.captured); });
     const score=c=>taken[c].reduce((n,t)=>n+worth[t],0);
     const bottomColor=s.orientation==="white"?"w":"b", topColor=bottomColor==="w"?"b":"w";
+    const yours=r.status==="active"&&turn===myColor();
+    root.querySelector(".nc-board-frame").classList.toggle("is-your-turn",yours);
+    el("ncShowBoard").classList.toggle("is-your-turn",yours);
     [["ncTopPlayer",topColor],["ncBottomPlayer",bottomColor]].forEach(([id,color])=>{
       const box=el(id), who=color==="w"?r.player_white:r.player_black, mine=who===s.user, other=color==="w"?"b":"w";
       box.querySelector(".nc-player-name").textContent=mine?"You":who?"Opponent":"Waiting for your friend";
@@ -233,7 +260,7 @@ const loadChessEngine = async () => {
   }
   function leave() {
     stopSubscriptions();s.room=null;s.game=null;s.messages=[];setAddress();note("");
-    el("ncMatch").hidden=true;el("ncLobby").hidden=false;page?.classList.remove("is-playing","is-typing");
+    el("ncMatch").hidden=true;el("ncLobby").hidden=false;viewPanel(false);page?.classList.remove("is-playing","is-typing","is-chat-full");
   }
 
   let starting = false;
@@ -327,6 +354,13 @@ const loadChessEngine = async () => {
     if(await copy(url))note("Link copied.");
   });
   el("ncLeave").addEventListener("click",leave);
+  el("ncView").addEventListener("click",()=>viewPanel(el("ncViewPanel").hidden));
+  el("ncShowHeader").addEventListener("change",event=>setView("header",event.target.checked));
+  el("ncShowNames").addEventListener("change",event=>setView("names",event.target.checked));
+  el("ncBoardSize").addEventListener("input",event=>setView("size",Number(event.target.value)));
+  el("ncFullChat").addEventListener("click",()=>fullChat(true));
+  el("ncShowBoard").addEventListener("click",()=>fullChat(false));
+  el("ncMatch").addEventListener("pointerdown",event=>{ if(!el("ncViewPanel").hidden&&!event.target.closest("#ncViewPanel, #ncView"))viewPanel(false); });
   el("ncFlip").addEventListener("click",()=>{s.orientation=s.orientation==="white"?"black":"white";renderRoom();});
   el("ncTabChat").addEventListener("click",()=>showTab("chat"));
   el("ncTabMoves").addEventListener("click",()=>showTab("moves"));
