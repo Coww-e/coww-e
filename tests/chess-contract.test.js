@@ -14,8 +14,10 @@ test("Chess is registered in the existing navigation stack only", () => {
   assert.match(nav, /const chess=page\('jayeChess'/);
   assert.match(nav, /pages=\{studio,learn,support,agent,room,chess\}/);
   assert.match(nav, /\[menu,profile,studio,learn,support,agent,room,chess\]/);
-  assert.match(html, /assets\/chess\/chess\.css/);
-  assert.match(html, /assets\/chess\/chess\.js/);
+  assert.doesNotMatch(html, /assets\/chess\//, "visitors who never open Chess must not download it");
+  assert.match(nav, /if\(top==='chess'\)loadChess\(\);/);
+  assert.match(nav, /style\.href|add\('stylesheet','assets\/chess\/chess\.css'\)/);
+  assert.match(nav, /import\('\.\/chess\/chess\.js'\)/);
 });
 
 test("all twelve piece images, the board and the lobby picture are local", () => {
@@ -31,7 +33,7 @@ test("the board uses chess.js and delegates every committed move to the server",
   const client = read("assets/chess/chess.js");
   const server = read("supabase/functions/chess/index.ts");
   assert.match(client, /import\("https:\/\/cdn\.jsdelivr\.net\/npm\/chess\.js@1\.4\.0\/\+esm"\)/);
-  assert.match(client, /await loadChessEngine\(\)/, "the engine must load before the first board render");
+  assert.match(client, /const engine = loadChessEngine\(\), clerk = waitClerk\(\);\s*await engine;/, "the engine must load before the first board render");
   assert.match(client, /window\.Clerk\?\.loaded === true/, "signed-out users must not be mistaken for an uninitialized Clerk SDK");
   assert.match(client, /new ChessClass\(s\.room\.fen\)/, "the client must construct games with the loaded engine");
   assert.match(client, /call\("resume"/, "members must resume rooms after refresh");
@@ -77,7 +79,7 @@ test("the room channel only carries a ping, and is cleaned up on exit", () => {
   assert.match(client, /channel\("chess-"\+s\.room\.id\)\.on\("broadcast",\{event:"changed"\}/);
   assert.match(server, /topic: "chess-" \+ roomId, event: "changed", payload: \{\}/);
   assert.match(client, /function stopSubscriptions/);
-  assert.match(client, /clearInterval\(timer\)/);
+  assert.match(client, /clearTimeout\(timer\);clearTimeout\(clockTimer\)/, "both timers must stop with the room");
   assert.match(client, /removeChannel/);
   assert.match(client, /MutationObserver/);
 });
@@ -88,6 +90,20 @@ test("an invited guest can play without an account but cannot create rooms", () 
   assert.match(server, /if \(player\.guest\) return fail\("Sign in to start a game\.", 401\)/);
   assert.match(server, /"guest_" \+ \(await hashInvite\(secret\)\)/, "a guest's public id must not be the secret");
   assert.match(client, /crypto\.getRandomValues\(new Uint8Array\(32\)\)/);
+});
+
+test("3, 7 and 10 minute clocks are kept by the server", () => {
+  const client = read("assets/chess/chess.js");
+  const server = read("supabase/functions/chess/index.ts");
+  const migration = read("supabase/migrations/20261231010000_add_private_chess.sql");
+  assert.match(server, /const MINUTES = \[3, 7, 10\];/);
+  assert.match(migration, /time_limit_ms in \(180000,420000,600000\)/);
+  assert.match(migration, /'timeout'/);
+  assert.match(server, /room = await settle\(room\);/, "a fallen flag is settled before any action");
+  assert.match(server, /termination: "timeout"/);
+  assert.match(client, /call\("create",\{minutes:/);
+  assert.match(client, /performance\.now\(\)/, "the countdown must not follow the phone's wall clock");
+  assert.doesNotMatch(client, /requestAnimationFrame\(paintClocks\)|setInterval\(/, "no loop that runs while nothing changes");
 });
 
 test("mobile layout keeps the board full width and stacks chat below it", () => {

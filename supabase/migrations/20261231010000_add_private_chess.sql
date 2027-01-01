@@ -8,8 +8,14 @@ create table if not exists public.chess_rooms (
   pgn text not null default '',
   version bigint not null default 0 check (version >= 0),
   draw_offer_by text,
+  -- Clocks. All null for a game without one. The server owns the time: white_ms and black_ms are
+  -- what was left when the current turn began, at turn_started_at (null before White's first move).
+  time_limit_ms integer check (time_limit_ms is null or time_limit_ms in (180000,420000,600000)),
+  white_ms integer,
+  black_ms integer,
+  turn_started_at timestamptz,
   result text check (result is null or result in ('1-0','0-1','1/2-1/2')),
-  termination text check (termination is null or termination in ('checkmate','stalemate','draw','resignation','agreement')),
+  termination text check (termination is null or termination in ('checkmate','stalemate','draw','resignation','agreement','timeout')),
   rematch_of uuid references public.chess_rooms(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

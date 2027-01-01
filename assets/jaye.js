@@ -207,6 +207,17 @@
 
  /* ---------- Opening and closing, tied to the phone's back button ---------- */
  const dialogs={menu,profile},pages={studio,learn,support,agent,room,chess};
+ // Chess costs visitors nothing until they open it: its style and code are fetched then.
+ let chessAsked=false;
+ function loadChess(){
+  if(chessAsked)return;chessAsked=true;
+  const add=(rel,href,cors)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(cors)l.crossOrigin='';document.head.append(l);return l};
+  add('preconnect','https://vobfgcrkmsjbqkzhfdsu.supabase.co',true);add('preconnect','https://cdn.jsdelivr.net',true);
+  const failed=()=>{chessAsked=false;const root=document.getElementById('navoneChessRoot');if(root&&!root.dataset.ready)root.textContent='Chess could not load. Check your connection and open it again.'};
+  const style=add('stylesheet','assets/chess/chess.css');
+  style.onerror=failed;
+  style.onload=()=>import('./chess/chess.js').catch(failed);
+ }
  const known=name=>name in dialogs||name in pages;
  // The wordmark is set in the 700 weight, which nothing on the page uses until the drawer opens. Fetch it shortly after load so the letters do not reflow on the first open.
  setTimeout(()=>{if(document.fonts&&document.fonts.load)document.fonts.load('700 38px "Jaye Sans"','Cowcos').catch(()=>{})},1000);
@@ -246,6 +257,7 @@
   if(top!=='agent'){stopAgentViewport();resetAgent()}else if(!agentChat.children.length)agentHello.textContent=agentGreeting();
   // Chess takes the whole screen like the Agent chat does: Plana stays out of both.
   document.documentElement.classList.toggle('jv-agent',top==='agent'||top==='chess');
+  if(top==='chess')loadChess();
   if(top!=='learn')cleanupLearnDemo();
   if(top!=='room')roomPage.querySelectorAll('video').forEach(video=>video.pause());
   Object.entries(pages).forEach(([name,el])=>{
