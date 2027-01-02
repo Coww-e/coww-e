@@ -1238,6 +1238,8 @@ test('profile card: "Visit in room" opens a full-screen Room page, pages come fr
     window.dispatchEvent(new Event('cowcos:archive-updated'));
   });
   await page.click('.jp-room');
+  // the Room is drawn a frame after the tap: the slide first takes its picture of the screen being left
+  await page.waitForFunction(() => !document.getElementById('jayeRoom').hidden, null, { timeout: 5000 });
   await page.waitForFunction(() => document.getElementById('roomCount').textContent === '1/3', null, { timeout: 5000 });
   assert.strictEqual((await room()).media, 1, 'the page image is shown');
   await page.click('#roomNext');

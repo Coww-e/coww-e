@@ -15,7 +15,7 @@
   learn:icon('<path d="M12 6.800C10.200 5.200 7.600 4.500 3 4.500v14c4.600 0 7.200.7 9 2.300 1.800-1.600 4.400-2.300 9-2.300v-14c-4.600 0-7.200.7-9 2.300zM12 6.800v14"/>'),
   support:icon('<circle cx="12" cy="12" r="9"/><path d="M9.300 9.400a2.750 2.750 0 0 1 5.4.7c0 1.900-2.7 2.200-2.7 4"/><circle class="dot" cx="12" cy="17.200" r="1"/>'),
   agent:icon('<path d="M4 5.5h16v11H9l-5 3v-14z"/><path d="M8 9.5h8M8 13h5"/>'),
-  chess:icon('<rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>'),
+  chess:icon('<path d="M8.300 17.500c0-3.100 1.6-4.700 3.700-6.2-1.5.5-2.9 1.5-4.4 1.700-1.5.2-2.8-.8-2.7-2.1.1-1.1 1.3-1.8 2.300-2.9 1-1.2 2.1-2.7 3.800-3.5l.3-2 2.300 1.900c3.5.8 5.600 3.800 5.600 7.700 0 2.2-.7 3.800-1.2 5.400M6.500 17.500h12v3.3h-12z"/><circle class="dot" cx="11" cy="8.200" r="1"/>'),
   signin:icon('<path d="M8.200 8V5.600a1.100 1.100 0 0 1 1.100-1.100h10.100a1.100 1.100 0 0 1 1.100 1.100v12.800a1.100 1.100 0 0 1-1.100 1.100H9.300a1.100 1.100 0 0 1-1.100-1.100V16M2.500 12h8.200M7.700 8.800l3.200 3.200-3.200 3.200"/><path class="dot" d="M13.400 2.600l7.900 2.300v14.700l-7.900-2.500z"/>'),
   back:icon('<path d="M20 12H4.500M10.800 5.700L4.500 12l6.300 6.300"/>'),
   close:icon('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
@@ -233,8 +233,29 @@
   if(hold){hold.classList.remove('has-focus');hold.querySelectorAll('.jl-tile').forEach(tile=>tile.setAttribute('aria-pressed','false'))}
   swipeFrom=null;
  }
+ // Moving from one full screen to another slides like an app: the browser keeps a picture of the old one until
+ // the new one is drawn, so nothing flashes blank in between. The menu keeps its own sliding drawer.
+ const screenOf=names=>names[names.length-1]||'feed';
+ let swapping=false,started=false;
  function show(next,returning){
   const before=stack;stack=next.filter(known);
+  const from=screenOf(before),to=screenOf(stack);
+  if(!started||!document.startViewTransition||calm.matches||document.hidden||from===to||from==='menu'||to==='menu'){paint(before,returning);return Promise.resolve()}
+  const root=document.documentElement.classList;
+  root.toggle('jv-back',Boolean(returning)||to==='feed');
+  // The music player and Plana stay where they are, unless the profile (which covers them) is one side.
+  root.toggle('jv-hold',from!=='profile'&&to!=='profile');
+  const slide=document.startViewTransition(()=>{
+   swapping=true;
+   try{paint(before,returning)}finally{swapping=false}
+   // The new screen arrives complete: its own entrance would fade it in from nothing a second time.
+   document.getAnimations().forEach(animation=>{if(['jv-in','jp-in','about-shade'].includes(animation.animationName))animation.finish()});
+  });
+  // A transition cut short by the next one is not an error.
+  slide.ready.catch(()=>{});slide.finished.catch(()=>{});
+  return slide.updateCallbackDone;
+ }
+ function paint(before,returning){
   // Coming Back to the menu from a section, it is simply there again: its opening animation belongs to the menu button.
   if(!menu.open&&stack.includes('menu'))menu.classList.toggle('is-returning',Boolean(returning&&before.length));
   // A panel is shown unless a page was opened on top of it; Back then brings it back.
@@ -249,7 +270,7 @@
    }else if(el.open&&!leaving.has(el)){
     const done=()=>{leaving.delete(el);el.classList.remove('is-leaving');el.style.translate='';if(el.open)el.close()};
     // A page opening underneath must not wait, or the panel would cover it.
-    if(calm.matches){done();return}
+    if(calm.matches||swapping){done();return}
     el.classList.add('is-leaving');leaving.set(el,setTimeout(done,240));
    }
   });
@@ -302,7 +323,7 @@
  }
  // Close everything, then carry on with what was asked.
  function home(then){
-  const finish=()=>{history.replaceState(null,'',location.pathname+location.search);show([]);if(then)setTimeout(then,90)};
+  const finish=()=>{history.replaceState(null,'',location.pathname+location.search);const drawn=show([]);if(then)drawn.then(()=>setTimeout(then,90))};
   const pushed=history.state?.pushed||0;
   if(pushed){const waiting=whenBack;whenBack=finish;if(!waiting)history.go(-pushed)}else finish();
  }
@@ -645,4 +666,6 @@
   const first=asked==='profile'?['menu','profile']:[asked];
   history.replaceState({jaye:first,pushed:0},'',address(first));show(first);
  }else if(kept)show(kept);
+ // Crossfades are for moving around, not for the first screen.
+ started=true;
 })();

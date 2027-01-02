@@ -1021,3 +1021,18 @@ html.jv-lock:has(#jayeLearn:not([hidden])),html.jv-lock:has(#jayeSupport:not([hi
 /* Merve's chat PFP replaces the sparkle inside the exact same 26px avatar circle. */
 .ja-orb-xs{overflow:hidden;background:#050505;box-shadow:none!important}
 .ja-orb-xs img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;transform:translateY(-2px) scale(1.08)}
+
+/* one screen to another: two still pictures moved by the compositor, so it stays smooth on a slow phone */
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:.28s cubic-bezier(.22,.8,.24,1) both}
+::view-transition-old(root){animation-name:jv-under}
+::view-transition-new(root){animation-name:jv-enter}
+html.jv-back::view-transition-old(root){z-index:1;animation-name:jv-leave}
+html.jv-back::view-transition-new(root){animation-name:jv-reveal}
+html.jv-hold #persistentPlayer{view-transition-name:jv-player}
+html.jv-hold .plana-toggle{view-transition-name:jv-plana-key}
+html.jv-hold .plana-layer{view-transition-name:jv-plana}
+@keyframes jv-enter{from{translate:100% 0}}
+@keyframes jv-under{to{translate:-22% 0;filter:brightness(.72)}}
+@keyframes jv-leave{to{translate:100% 0}}
+@keyframes jv-reveal{from{translate:-22% 0;filter:brightness(.72)}}
