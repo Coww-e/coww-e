@@ -21,6 +21,8 @@ jobs:
         run: node scripts/verify.mjs
       - name: Test the entry ordering
         run: node --test tests/ordering.test.js
+      - name: Test the NavOne Chess integration contracts
+        run: node --test tests/chess-contract.test.js
       - name: Test Merve's streaming agent API
         run: node --test tests/agent.test.js
       - name: Test Plana's chat endpoint and dropped messages

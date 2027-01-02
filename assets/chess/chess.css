@@ -1,0 +1,161 @@
+/* NavOne Chess: a stone board on a black page. Everything around the board stays quiet. */
+.nc-root{--nc-ink:#f3f2ef;--nc-mute:#94938f;--nc-line:#232323;--nc-soft:#141414;color:var(--nc-ink);font-family:Inter,system-ui,sans-serif}
+.nc-root [hidden]{display:none!important}
+.nc-root button,.nc-root input,.nc-root a.nc-primary{font:inherit;color:inherit}
+.nc-root button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.nc-root button:disabled{cursor:default}
+.nc-root :focus-visible{outline:2px solid var(--nc-ink);outline-offset:2px}
+.nc-primary{display:grid;place-items:center;box-sizing:border-box;min-height:52px;padding:0 24px;border:0;border-radius:10px;background:var(--nc-ink);font-weight:600;text-decoration:none}
+.nc-root button.nc-primary,.nc-root a.nc-primary{color:#0b0b0b}
+
+/* lobby */
+.nc-lobby{display:grid;gap:14px;max-width:420px;margin:18px auto 0;text-align:center}
+.nc-hero{display:block;width:100%;height:auto;border-radius:14px}
+.nc-times{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:0;border:0}
+.nc-times legend{margin:0 auto 8px;padding:0;color:var(--nc-mute);font-size:13px}
+.nc-times label{position:relative}
+.nc-times input{position:absolute;opacity:0;pointer-events:none}
+.nc-times span{display:grid;place-items:center;height:44px;border:1px solid var(--nc-line);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+.nc-times input:checked+span{border-color:var(--nc-ink);background:var(--nc-soft);box-shadow:inset 0 0 0 1px var(--nc-ink)}
+.nc-times input:focus-visible+span{outline:2px solid var(--nc-ink);outline-offset:2px}
+.nc-join{display:flex;gap:8px;margin-top:8px}
+.nc-join input,.nc-card input{box-sizing:border-box;min-width:0;flex:1;height:48px;padding:0 14px;border:1px solid var(--nc-line);border-radius:10px;background:var(--nc-soft);font-size:16px}
+.nc-join button,.nc-card button:not(.nc-primary){min-height:48px;padding:0 18px;border:1px solid #333;border-radius:10px;background:transparent;font-weight:600}
+.nc-status{min-height:20px;margin:0;color:var(--nc-mute);font-size:13px}
+.nc-status.is-error{color:#e59a93}
+
+/* while a game is open the page is exactly as tall as the screen */
+#jayeChess.is-playing:not([hidden]){display:flex;flex-direction:column;top:var(--nc-top,0px);bottom:auto;height:100vh;height:var(--nc-vh,100dvh);overflow:hidden}
+#jayeChess.is-playing .jv-bar{flex:0 0 auto}
+#jayeChess.is-playing .jv-body{display:flex;flex:1;flex-direction:column;box-sizing:border-box;width:100%;min-height:0;margin:0 auto;padding:0}
+#jayeChess.is-playing .jv-title,#jayeChess .jv-foot{display:none}
+#jayeChess.is-playing .nc-root,.is-playing .nc-match,.is-playing .nc-layout{display:flex;flex:1;flex-direction:column;min-height:0}
+body:has(#persistentPlayer:not([hidden])) #jayeChess.is-playing .nc-match{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.nc-play{flex:0 0 auto}
+
+/* players */
+.nc-player{display:flex;align-items:center;gap:10px;height:50px;padding:0 12px}
+.nc-avatar{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:#4a4a4c;overflow:hidden;box-shadow:0 0 0 2px transparent}
+.nc-avatar img{width:30px;height:auto;margin-top:-6px}
+.nc-who{display:grid;min-width:0;line-height:1.2}
+.nc-player-name{overflow:hidden;font-size:14px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.nc-captured{display:flex;align-items:flex-end;height:18px;color:var(--nc-mute);font-size:12px}
+.nc-captured img{width:15px;height:auto;margin-right:-2px}
+.nc-captured em{margin-left:8px;font-style:normal}
+.nc-turn{margin-left:auto;font-size:13px;color:var(--nc-mute)}
+.is-turn .nc-avatar{box-shadow:0 0 0 2px var(--nc-ink)}
+.is-turn .nc-turn{color:var(--nc-ink);font-weight:600}
+.nc-clock{flex:0 0 72px;box-sizing:border-box;height:34px;contain:strict;border-radius:8px;background:var(--nc-soft);font-size:20px;line-height:34px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+.nc-clock[hidden]{display:none}
+.nc-clock.is-running{background:var(--nc-ink);color:#0b0b0b}
+.nc-clock.is-low{color:#e59a93}
+.nc-clock.is-running.is-low{background:#a83d34;color:#fff}
+
+/* board: pieces stand a third of a square taller than their square, like a real set seen from a chair */
+.nc-board-frame{position:relative;contain:layout style;box-sizing:border-box;width:calc(min(100%,max(240px,calc(var(--nc-vh,100vh) - var(--nc-bar,62px) - var(--nc-names,100px) - 164px)))*var(--nc-size,1));margin:0 auto;padding:14px 6px 6px;background:#121212;border-block:1px solid #2b2b2b}
+.nc-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;background:url(set/board.webp) center/100% 100%}
+.nc-root .nc-square{position:relative;min-width:0;padding:0;border:0;background:transparent}
+.nc-root .nc-square:disabled{opacity:1}
+.nc-square:focus-visible{z-index:1;outline-offset:-2px}
+.nc-piece{position:absolute;left:0;bottom:0;z-index:1;width:100%;height:135%;pointer-events:none;user-select:none}
+.nc-square.is-last{background:rgba(214,178,98,.48)}
+.nc-square.is-selected{background:rgba(255,255,255,.34);box-shadow:inset 0 0 0 2px #fff}
+.nc-square.is-selected .nc-piece{bottom:7%}
+.nc-square.is-legal::after{content:"";position:absolute;left:50%;top:50%;width:28%;height:28%;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}
+.nc-square.is-capture::before{content:"";position:absolute;inset:4%;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.nc-square.is-check{background:radial-gradient(circle,#b8433a 35%,rgba(184,67,58,.55) 60%,transparent 78%)}
+.nc-rank,.nc-file{position:absolute;font-size:9px;font-weight:600;line-height:1;pointer-events:none}
+.nc-rank{left:2px;top:2px}
+.nc-file{right:3px;bottom:2px}
+.is-dark .nc-rank,.is-dark .nc-file{color:rgba(255,255,255,.6)}
+.is-light .nc-rank,.is-light .nc-file{color:rgba(0,0,0,.55)}
+
+/* cards over the board */
+.nc-card{position:absolute;z-index:3;left:8%;right:8%;top:50%;display:grid;gap:12px;padding:18px;border:1px solid #2e2e2e;border-radius:14px;background:rgba(10,10,10,.96);text-align:center;transform:translateY(-50%)}
+.nc-card p{margin:0;font-size:16px;font-weight:600}
+.nc-card>div{display:flex;justify-content:center;gap:8px}
+.nc-card input{flex:0 0 auto;width:100%;height:44px;color:var(--nc-mute);font-size:13px}
+#ncPromotionChoices button{width:56px;height:72px;padding:0;border:1px solid #333;background:#58585a}
+#ncPromotionChoices img{display:block;width:100%;height:auto}
+
+/* chat and moves */
+.nc-side{display:flex;flex:1;flex-direction:column;min-height:0}
+.nc-toolbar{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;padding:0 6px 0 12px;border-bottom:1px solid var(--nc-line)}
+.nc-tabs{display:flex;gap:14px}
+.nc-tabs button{height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--nc-mute);font-size:14px;font-weight:600}
+.nc-tabs button[aria-selected=true]{border-color:var(--nc-ink);color:var(--nc-ink)}
+.nc-tabs span{font-weight:400}
+.nc-tabs i{display:inline-block;min-width:17px;margin-left:6px;border-radius:9px;background:var(--nc-ink);color:#000;font-size:11px;font-style:normal;line-height:17px}
+.nc-actions{display:flex}
+.nc-tool{display:grid;place-items:center;width:42px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#c9c8c4}
+.nc-tool svg,.nc-compose svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nc-tool b{font-size:19px;font-weight:500}
+.nc-tool:disabled{opacity:.3}
+.nc-tool.is-armed{background:#a83d34;color:#fff}
+.nc-note{flex:0 0 auto;margin:0;padding:7px 12px;background:var(--nc-soft);font-size:13px}
+.nc-offer{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--nc-soft);font-size:13px}
+.nc-offer button{min-height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--nc-ink);color:#000;font-weight:600}
+.nc-chat{display:flex;flex:1;flex-direction:column;min-height:0}
+.nc-messages,.nc-moves{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;list-style:none}
+.nc-messages{display:flex;flex-direction:column;gap:6px;padding:8px 12px}
+.nc-messages li:first-child{margin-top:auto}
+.nc-messages li{contain:content;display:flex;align-items:flex-end;gap:6px;max-width:86%}
+.nc-messages p{margin:0;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#1d1d1e;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.nc-messages time{flex:0 0 auto;color:#6f6e6b;font-size:10px}
+.nc-messages .is-mine{align-self:flex-end;flex-direction:row-reverse}
+.nc-messages .is-mine p{border-radius:16px 16px 4px 16px;background:#e9e8e4;color:#0c0c0c}
+.nc-messages .is-pending p{opacity:.6}
+.nc-messages .nc-empty{align-self:center;margin-bottom:auto;color:var(--nc-mute);font-size:13px}
+.nc-compose{display:flex;flex:0 0 auto;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+.nc-compose input{box-sizing:border-box;min-width:0;flex:1;height:44px;padding:0 16px;border:1px solid var(--nc-line);border-radius:22px;background:var(--nc-soft);font-size:16px}
+.nc-compose input:focus-visible{outline:0;border-color:#6c6b68}
+.nc-compose button{display:grid;place-items:center;flex:0 0 auto;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--nc-ink);color:#000}
+.nc-compose button:disabled,.nc-compose input:disabled{opacity:.45}
+.nc-moves{padding:6px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.nc-moves ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;margin:0;padding:0;list-style:none}
+.nc-moves li{display:grid;grid-template-columns:26px 1fr 1fr;padding:5px 0}
+.nc-moves li span{color:var(--nc-mute)}
+.nc-moves b{font-weight:500}
+.nc-moves li.nc-empty{display:block;grid-column:1/-1;color:var(--nc-mute);font-size:13px}
+
+/* view choices */
+.nc-match{position:relative}
+.nc-view{position:absolute;z-index:5;left:8px;right:8px;bottom:8px;display:grid;gap:4px;max-width:360px;margin-left:auto;padding:10px 14px 14px;border:1px solid #333;border-radius:14px;background:#111}
+.nc-view label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:14px}
+.nc-view input{accent-color:var(--nc-ink)}
+.nc-view input[type=checkbox]{width:22px;height:22px;margin:0}
+.nc-view input[type=range]{width:55%;height:32px}
+.nc-view .nc-primary{min-height:44px;margin-top:6px}
+.nc-root .nc-back{display:none;min-height:36px;margin:4px 6px 4px 0;padding:0 14px;border:0;border-radius:8px;background:var(--nc-ink);color:#000;font-size:13px;font-weight:600}
+.nc-root .nc-back.is-your-turn::after{content:" · your move"}
+#jayeChess.no-header.is-playing .jv-bar,#jayeChess.is-chat-full .jv-bar{display:none}
+#jayeChess.no-header.is-playing .jv-body,#jayeChess.is-chat-full .jv-body{padding-top:env(safe-area-inset-top,0px)}
+#jayeChess.no-header{--nc-bar:0px}
+#jayeChess.no-names{--nc-names:0px}
+#jayeChess.no-names .nc-player{display:none}
+#jayeChess.no-names .nc-board-frame.is-your-turn{border-bottom:3px solid var(--nc-ink)}
+#jayeChess.is-chat-full .nc-play,#jayeChess.is-chat-full .nc-tool{display:none}
+#jayeChess.is-chat-full .nc-back{display:block}
+#jayeChess.is-chat-full .nc-layout{grid-template-columns:minmax(0,1fr)}
+
+/* a timed game keeps its clocks, even with names hidden or the keyboard up */
+#jayeChess.no-names.is-timed{--nc-names:68px}
+#jayeChess.no-names.is-timed .nc-player,#jayeChess.is-typing.is-timed .nc-player{display:flex;justify-content:flex-end;height:34px}
+#jayeChess.no-names.is-timed .nc-player>:not(.nc-clock),#jayeChess.is-typing.is-timed .nc-player>:not(.nc-clock){display:none}
+#jayeChess.no-names.is-timed .nc-clock,#jayeChess.is-typing.is-timed .nc-clock{height:28px;line-height:28px;font-size:17px}
+#jayeChess.is-chat-full.is-timed .nc-back::before{content:attr(data-clock) "  ";font-variant-numeric:tabular-nums}
+
+/* with the keyboard up, the board shrinks and the chat keeps its room */
+#jayeChess.is-typing .jv-bar,#jayeChess.is-typing .nc-player,#jayeChess.is-typing .nc-toolbar{display:none}
+#jayeChess.is-typing .nc-board-frame{width:min(100%,max(200px,calc(var(--nc-vh,100vh) - 190px)))}
+#jayeChess.is-typing.is-timed .nc-board-frame{width:min(100%,max(200px,calc(var(--nc-vh,100vh) - 258px)))}
+
+@media(max-width:760px){
+  .nc-layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:761px){
+  #jayeChess.is-playing .jv-body{max-width:1040px}
+  .is-playing .nc-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);gap:24px;padding:8px 24px 20px}
+  .nc-board-frame{width:calc(min(100%,calc(var(--nc-vh,100vh) - var(--nc-bar,62px) - var(--nc-names,100px) - 34px))*var(--nc-size,1));border:1px solid #2b2b2b}
+  .is-playing .nc-side{border:1px solid var(--nc-line);border-radius:14px}
+}
